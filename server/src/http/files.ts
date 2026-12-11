@@ -2138,7 +2138,7 @@ files.get('/files/:id/url', async (c) => {
  * (`prompt.ts`), and a page of its own (`docHtml.ts`). Whoever may read the
  * document may download it, a token too: the row is read under the
  * reader's own policies, so one they cannot read is not there. Each
- * picture and file in it goes out as its address in Tuff, which lasts and
+ * picture and file in it goes out as its address in Compound, which lasts and
  * opens only for whoever may see it — never a signed link, which dies in
  * an hour and, handed on in a file, opens for anybody until it does. The
  * page carries its pictures' bytes as well, so it is whole on its own.

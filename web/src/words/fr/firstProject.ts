@@ -3,7 +3,7 @@ import type { Words } from '../../data/words.js'
 
 export const FIRST_PROJECT: Words<typeof en.FIRST_PROJECT> = {
   couldNotCreate: 'Impossible de créer le projet. Réessayez.',
-  welcome: 'Bienvenue dans Tuff',
+  welcome: 'Bienvenue dans Compound',
   startYourFirst: 'Créez votre premier projet',
   inOnePlace: 'Tâches, discussion, documents et annonces au même endroit.',
   projectName: 'Nom du projet',

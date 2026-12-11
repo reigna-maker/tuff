@@ -9,7 +9,7 @@ import { ARD, ARD_BEFORE, CATALOG, CONTRACT, SKILL, SKILLS } from './published.j
  * Where an agent finds this server's API and its MCP server without being
  * told.
  *
- * Every server is a Tuff with the REST API at `/api` and the MCP server at
+ * Every server is a Compound with the REST API at `/api` and the MCP server at
  * `/mcp`, the service and a server of one's own alike, so both answers are
  * the core's and name the server they are asked of: the address the world
  * reaches it at (`origin`), never usetuff.com from somebody else's server.
@@ -75,7 +75,7 @@ discovery.get(CATALOG, (c) => {
 /* ---------------------------------------------------------- agent skills */
 
 /*
- * The skill: what Tuff is, how to connect, what the tools are and how to
+ * The skill: what Compound is, how to connect, what the tools are and how to
  * work there. The tools' names and titles are the server's own table and
  * the way of working is what the server says when an agent connects
  * (`mcp/tools.ts`), so the skill cannot promise a tool the server lacks.
@@ -87,16 +87,16 @@ export function skill(at: string): string {
   const paid = edition.plans ? ' Agents connect to a workspace on a paid plan; one on the free plan is refused.' : ''
   return `---
 name: tuff
-description: Work in a Tuff workspace through its MCP server at ${at}/mcp — read and move tasks, write documents, post announcements and send messages. Use when asked about work, tasks, docs or chat kept in Tuff.
+description: Work in a Compound workspace through its MCP server at ${at}/mcp — read and move tasks, write documents, post announcements and send messages. Use when asked about work, tasks, docs or chat kept in Compound.
 ---
 
-# Tuff
+# Compound
 
-Tuff is a project manager for teams and their AI agents: projects hold tasks, documents, announcements and chat. This server is at ${at}.
+Compound is a project manager for teams and their AI agents: projects hold tasks, documents, announcements and chat. This server is at ${at}.
 
 ## Connect
 
-The MCP server is \`${at}/mcp\`: Streamable HTTP, signed in with OAuth. A client finds who signs it in at \`${at}/.well-known/oauth-protected-resource\`, sends the person to Tuff to allow it, and gets a token. Nothing to copy or install.
+The MCP server is \`${at}/mcp\`: Streamable HTTP, signed in with OAuth. A client finds who signs it in at \`${at}/.well-known/oauth-protected-resource\`, sends the person to Compound to allow it, and gets a token. Nothing to copy or install.
 
 - Claude Code: \`claude mcp add --transport http tuff ${at}/mcp\`, then Authenticate in \`/mcp\`.
 - Claude, ChatGPT and other clients: add \`${at}/mcp\` as a custom connector.
@@ -107,7 +107,7 @@ The agent works as the person who connected it, with that person's rights, and t
 
 ${tools}
 
-## How to work in Tuff
+## How to work in Compound
 
 ${INSTRUCTIONS}
 
@@ -128,7 +128,7 @@ export function skillsIndex(at: string): object {
       {
         name: 'tuff',
         type: 'skill-md',
-        description: `Connect to Tuff's MCP server at ${at}/mcp and work in a Tuff workspace: tasks, documents, announcements and chat.`,
+        description: `Connect to Compound's MCP server at ${at}/mcp and work in a Compound workspace: tasks, documents, announcements and chat.`,
         url: SKILL,
         digest: `sha256:${sha256(skill(at))}`,
       },
@@ -163,7 +163,7 @@ export function ardManifest(at: string): object {
     entries: [
       {
         identifier: `urn:air:${host}:mcp`,
-        displayName: 'Tuff MCP server',
+        displayName: 'Compound MCP server',
         type: 'application/mcp-server-card+json',
         data: {
           name: 'tuff',
@@ -173,21 +173,21 @@ export function ardManifest(at: string): object {
           documentation: CONTRACT.mcpDoc,
         },
         description:
-          'Tasks, documents, announcements and chat in a Tuff workspace, read and written as the person who connected the agent.',
+          'Tasks, documents, announcements and chat in a Compound workspace, read and written as the person who connected the agent.',
         capabilities: Object.keys(ABOUT),
         representativeQueries: [
-          'what is assigned to me in Tuff',
-          'move this task to Done in Tuff',
-          'write the meeting notes into a Tuff document',
+          'what is assigned to me in Compound',
+          'move this task to Done in Compound',
+          'write the meeting notes into a Compound document',
         ],
       },
       {
         identifier: `urn:air:${host}:skill:tuff`,
-        displayName: 'Tuff skill',
+        displayName: 'Compound skill',
         type: 'application/agent-skills+json',
         url: `${at}${SKILLS}`,
-        description: "How to connect to Tuff's MCP server and work in a Tuff workspace.",
-        representativeQueries: ['how do I connect an agent to Tuff', 'work on my Tuff tasks'],
+        description: "How to connect to Compound's MCP server and work in a Compound workspace.",
+        representativeQueries: ['how do I connect an agent to Compound', 'work on my Compound tasks'],
       },
     ],
   }

@@ -1,6 +1,6 @@
 import type { Sent } from './en.js'
 
-/** What Tuff sends out, in Indonesian — the English's keys, `en.ts`. */
+/** What Compound sends out, in Indonesian — the English's keys, `en.ts`. */
 export const SENT_ID: Sent = {
   letter: {
     colon: ':',
@@ -8,127 +8,127 @@ export const SENT_ID: Sent = {
     fallback: 'Jika tombol tidak berfungsi, buka tautan ini:',
   },
   mailCode: {
-    subject: (code: string) => `${code} adalah kode Tuff Anda`,
+    subject: (code: string) => `${code} adalah kode Compound Anda`,
     code: (code: string) => `Kode Anda adalah ${code}. Kode ini berlaku selama sepuluh menit.`,
     whoTwofaOff:
-      'Seseorang yang masuk ke akun Tuff Anda meminta untuk menonaktifkan autentikasi dua faktor. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
+      'Seseorang yang masuk ke akun Compound Anda meminta untuk menonaktifkan autentikasi dua faktor. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
     whoTwofa:
-      'Seseorang yang masuk ke akun Tuff Anda meminta untuk mengaktifkan autentikasi dua faktor. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
+      'Seseorang yang masuk ke akun Compound Anda meminta untuk mengaktifkan autentikasi dua faktor. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
     whoWays:
-      'Seseorang yang masuk ke akun Tuff Anda meminta untuk menambahkan atau menghapus cara masuk. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
+      'Seseorang yang masuk ke akun Compound Anda meminta untuk menambahkan atau menghapus cara masuk. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
     whoMail:
-      'Seseorang yang masuk ke akun Tuff Anda meminta untuk mengubah cara server ini mengirim email. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
+      'Seseorang yang masuk ke akun Compound Anda meminta untuk mengubah cara server ini mengirim email. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
     whoLeave:
-      'Seseorang yang masuk ke akun Tuff Anda meminta untuk menghapus akun ini atau menyerahkan ruang kerja. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
-    open: 'Buka Tuff',
+      'Seseorang yang masuk ke akun Compound Anda meminta untuk menghapus akun ini atau menyerahkan ruang kerja. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
+    open: 'Buka Compound',
   },
   factorOn: {
-    subject: 'Autentikasi dua faktor aktif di akun Tuff Anda',
-    what: 'Masuk ke akun Tuff Anda kini meminta kode dari aplikasi autentikator.',
+    subject: 'Autentikasi dua faktor aktif di akun Compound Anda',
+    what: 'Masuk ke akun Compound Anda kini meminta kode dari aplikasi autentikator.',
     then: 'Jika ini bukan Anda, reset kata sandi dari halaman masuk dalam tujuh hari. Ini akan menonaktifkan autentikasi dua faktor dan mengeluarkan semua orang.',
-    open: 'Buka Tuff',
+    open: 'Buka Compound',
   },
   wayIn: {
-    addedSubject: (name: string) => `${name} kini dapat dipakai untuk masuk ke akun Tuff Anda`,
-    removedSubject: (name: string) => `${name} dihapus dari akun Tuff Anda`,
-    added: (who: string) => `${who} ditambahkan sebagai cara masuk ke akun Tuff Anda.`,
-    removed: (who: string) => `${who} tidak dapat lagi dipakai untuk masuk ke akun Tuff Anda.`,
+    addedSubject: (name: string) => `${name} kini dapat dipakai untuk masuk ke akun Compound Anda`,
+    removedSubject: (name: string) => `${name} dihapus dari akun Compound Anda`,
+    added: (who: string) => `${who} ditambahkan sebagai cara masuk ke akun Compound Anda.`,
+    removed: (who: string) => `${who} tidak dapat lagi dipakai untuk masuk ke akun Compound Anda.`,
     then: 'Jika ini bukan Anda, ubah kata sandi dan keluar dari perangkat lain melalui pengaturan akun Anda.',
-    open: 'Buka Tuff',
+    open: 'Buka Compound',
   },
   emailTaken: {
-    subject: 'Seseorang mencoba memakai email ini untuk akun Tuff lain',
-    what: 'Seseorang meminta untuk mengubah email sebuah akun Tuff ke alamat ini. Alamat ini sudah punya akun, jadi tidak ada yang berubah.',
+    subject: 'Seseorang mencoba memakai email ini untuk akun Compound lain',
+    what: 'Seseorang meminta untuk mengubah email sebuah akun Compound ke alamat ini. Alamat ini sudah punya akun, jadi tidak ada yang berubah.',
     then: 'Jika Anda memang ingin memakai alamat ini, masuklah dengan alamat ini. Jika ini bukan Anda, Anda tidak perlu melakukan apa pun.',
     signIn: 'Masuk',
   },
   emailConfirm: {
-    subject: 'Konfirmasi email baru Anda untuk Tuff',
-    what: 'Seseorang meminta untuk mengubah email sebuah akun Tuff ke alamat ini.',
+    subject: 'Konfirmasi email baru Anda untuk Compound',
+    what: 'Seseorang meminta untuk mengubah email sebuah akun Compound ke alamat ini.',
     then: 'Konfirmasi perubahan ini agar mulai sekarang Anda masuk dengan alamat ini. Tautan kedaluwarsa dalam 24 jam. Jika ini bukan Anda, abaikan email ini dan tidak ada yang akan berubah.',
     forward: 'Jangan teruskan email ini kepada siapa pun.',
     confirm: 'Konfirmasi email baru',
   },
   emailApprove: {
-    subject: 'Setujui email baru untuk akun Tuff Anda',
-    what: (to: string) => `Seseorang yang masuk ke akun Tuff Anda meminta untuk mengubah emailnya menjadi ${to}.`,
+    subject: 'Setujui email baru untuk akun Compound Anda',
+    what: (to: string) => `Seseorang yang masuk ke akun Compound Anda meminta untuk mengubah emailnya menjadi ${to}.`,
     then: 'Jika ini Anda, setujui perubahannya dan kami akan mengirim tautan ke alamat baru untuk menyelesaikannya. Jika bukan, abaikan email ini dan tidak ada yang akan berubah. Lalu buka Akun dan keluar dari perangkat yang bukan milik Anda.',
     approve: 'Setujui perubahan',
   },
   emailChanged: {
-    subject: 'Email Tuff Anda telah diubah',
-    what: (masked: string) => `Email akun Tuff Anda telah diubah menjadi ${masked}.`,
+    subject: 'Email Compound Anda telah diubah',
+    what: (masked: string) => `Email akun Compound Anda telah diubah menjadi ${masked}.`,
     thenSupport: (support: string) =>
       `Jika ini Anda, Anda tidak perlu melakukan apa pun. Jika bukan, kirim email ke ${support} dari alamat ini dan kami akan mengembalikannya.`,
     thenOwner: 'Jika ini Anda, Anda tidak perlu melakukan apa pun. Jika bukan, beri tahu pemilik server ini.',
     signIn: 'Masuk',
   },
   emailNowSignsIn: {
-    subject: 'Email ini kini dipakai untuk masuk ke akun Tuff',
-    what: (name: string) => `Alamat ini kini dipakai untuk masuk ke akun Tuff ${name}.`,
+    subject: 'Email ini kini dipakai untuk masuk ke akun Compound',
+    what: (name: string) => `Alamat ini kini dipakai untuk masuk ke akun Compound ${name}.`,
     thenSupport: (support: string) => `Jika ini bukan Anda, jangan gunakan akun itu, dan kirim email ke ${support} dari alamat ini.`,
     thenOwner: 'Jika ini bukan Anda, jangan gunakan akun itu, dan beri tahu pemilik server ini.',
     signIn: 'Masuk',
   },
   passwordChanged: {
-    subject: 'Kata sandi Tuff Anda telah diubah',
-    what: 'Kata sandi akun Tuff Anda baru saja diubah, dan perangkat Anda yang lain telah dikeluarkan.',
+    subject: 'Kata sandi Compound Anda telah diubah',
+    what: 'Kata sandi akun Compound Anda baru saja diubah, dan perangkat Anda yang lain telah dikeluarkan.',
     then: 'Jika ini bukan Anda, reset kata sandi sekarang dan periksa perangkat di Akun.',
     reset: 'Reset kata sandi',
   },
   alreadyHere: {
-    subject: 'Anda sudah punya akun Tuff',
-    what: 'Seseorang mencoba mendaftar ke Tuff dengan alamat email ini, tetapi alamat ini sudah punya akun.',
+    subject: 'Anda sudah punya akun Compound',
+    what: 'Seseorang mencoba mendaftar ke Compound dengan alamat email ini, tetapi alamat ini sudah punya akun.',
     how: (origin: string) => `Masuk dengan alamat ini. Jika Anda lupa kata sandi, setel kata sandi baru di ${origin}/forgot.`,
     then: 'Jika ini bukan Anda, tidak ada yang berubah dan Anda tidak perlu melakukan apa pun.',
     signIn: 'Masuk',
   },
   choosePassword: {
-    subject: 'Konfirmasi email Anda untuk Tuff',
-    what: 'Selamat datang di Tuff. Konfirmasi email Anda dan pilih kata sandi untuk menyelesaikan pendaftaran.',
-    then: 'Tautan kedaluwarsa dalam 24 jam. Jika Anda tidak mendaftar ke Tuff, abaikan email ini. Tidak ada yang terjadi sampai tautan digunakan.',
+    subject: 'Konfirmasi email Anda untuk Compound',
+    what: 'Selamat datang di Compound. Konfirmasi email Anda dan pilih kata sandi untuk menyelesaikan pendaftaran.',
+    then: 'Tautan kedaluwarsa dalam 24 jam. Jika Anda tidak mendaftar ke Compound, abaikan email ini. Tidak ada yang terjadi sampai tautan digunakan.',
     confirm: 'Pilih kata sandi',
   },
   resetLink: {
-    subject: 'Setel kata sandi baru untuk Tuff',
-    what: 'Seseorang meminta untuk menyetel kata sandi baru untuk akun Tuff Anda.',
+    subject: 'Setel kata sandi baru untuk Compound',
+    what: 'Seseorang meminta untuk menyetel kata sandi baru untuk akun Compound Anda.',
     then: 'Tautan kedaluwarsa dalam 1 jam dan hanya dapat digunakan sekali. Jika ini bukan Anda, abaikan email ini dan tidak ada yang akan berubah.',
     set: 'Setel kata sandi baru',
   },
   passwordReset: {
-    subject: 'Kata sandi Tuff Anda telah direset',
+    subject: 'Kata sandi Compound Anda telah direset',
     reset:
-      'Kata sandi akun Tuff Anda baru saja direset. Semua perangkat telah dikeluarkan, dan token untuk alat yang terhubung telah dicabut.',
-    set: 'Kata sandi baru saja disetel untuk akun Tuff Anda. Semua perangkat telah dikeluarkan.',
+      'Kata sandi akun Compound Anda baru saja direset. Semua perangkat telah dikeluarkan, dan token untuk alat yang terhubung telah dicabut.',
+    set: 'Kata sandi baru saja disetel untuk akun Compound Anda. Semua perangkat telah dikeluarkan.',
     thenSupport: (support: string) => `Jika ini bukan Anda, reset kata sandi lagi dan kirim email ke ${support}.`,
     thenOwner: 'Jika ini bukan Anda, reset kata sandi lagi dan beri tahu pemilik server ini.',
     again: 'Reset kata sandi',
   },
   setupTest: {
-    subject: 'Email uji coba dari Tuff',
-    line: 'Email dari server Tuff Anda berfungsi. Anda mengirimnya dari layar penyiapan.',
-    open: 'Buka Tuff',
+    subject: 'Email uji coba dari Compound',
+    line: 'Email dari server Compound Anda berfungsi. Anda mengirimnya dari layar penyiapan.',
+    open: 'Buka Compound',
   },
   instanceTest: {
-    subject: 'Email uji coba dari Tuff',
-    line: 'Email dari server Tuff Anda berfungsi. Anda meminta email ini di Pengaturan server.',
-    open: 'Buka Tuff',
+    subject: 'Email uji coba dari Compound',
+    line: 'Email dari server Compound Anda berfungsi. Anda meminta email ini di Pengaturan server.',
+    open: 'Buka Compound',
   },
   handOver: {
-    open: 'Buka Tuff',
+    open: 'Buka Compound',
     yours: 'ruang kerja Anda',
     them: 'orang tersebut',
-    gaveSubject: 'Anda menyerahkan ruang kerja di Tuff',
+    gaveSubject: 'Anda menyerahkan ruang kerja di Compound',
     gave: (who: string, where: string) =>
       `Anda menjadikan ${who} pemilik “${where}”. Sekarang Anda anggota, di setiap proyek yang dapat Anda buka.`,
     gaveThen: 'Jika ini bukan Anda, minta mereka mengembalikannya dan ubah kata sandi Anda.',
-    tookSubject: 'Anda kini pemilik sebuah ruang kerja di Tuff',
+    tookSubject: 'Anda kini pemilik sebuah ruang kerja di Compound',
     took: (where: string) => `Anda kini pemilik “${where}”, beserta anggota dan semua proyek di dalamnya.`,
   },
   workspaceDeleted: {
-    open: 'Buka Tuff',
-    subject: 'Sebuah ruang kerja dihapus di Tuff',
-    mineSubject: 'Anda menghapus ruang kerja di Tuff',
+    open: 'Buka Compound',
+    subject: 'Sebuah ruang kerja dihapus di Compound',
+    mineSubject: 'Anda menghapus ruang kerja di Compound',
     gone: (place: string, by: string | null) =>
       by
         ? `${by} menghapus ruang kerja “${place}”. Proyek, tugas, obrolan, dan file di dalamnya ikut terhapus.`
@@ -217,15 +217,15 @@ export const SENT_ID: Sent = {
   signIn: {
     newSignIn: 'Masuk baru',
     unknownDevice: 'Perangkat tidak dikenal',
-    app: 'Aplikasi Tuff',
+    app: 'Aplikasi Compound',
     on: (browser: string, system: string) => `${browser} di ${system}`,
-    subject: 'Ada yang baru masuk ke akun Tuff Anda',
-    what: (where: string, when: string) => `Ada yang masuk ke akun Tuff Anda di ${where}, ${when}.`,
+    subject: 'Ada yang baru masuk ke akun Compound Anda',
+    what: (where: string, when: string) => `Ada yang masuk ke akun Compound Anda di ${where}, ${when}.`,
     then: 'Jika itu Anda, tidak ada yang perlu dilakukan. Jika bukan, keluar dari perangkat itu di Akun dan ubah kata sandi Anda.',
     review: 'Tinjau perangkat',
   },
   digest: {
-    subject: (n: number) => `${n} hal menunggu Anda di Tuff`,
+    subject: (n: number) => `${n} hal menunggu Anda di Compound`,
     subjectBranded: (n: number) => `${n} hal menunggu Anda`,
     hi: (name: string) => `Halo ${name}, ini yang belum Anda baca.`,
     more: (n: number, where: string) => `Dan ${n} lainnya di ${where}.`,
@@ -234,11 +234,11 @@ export const SENT_ID: Sent = {
     daily: 'Satu email sehari, untuk yang belum Anda baca.',
   },
   invite: {
-    subject: 'Undangan untuk bergabung ke ruang kerja di Tuff',
+    subject: 'Undangan untuk bergabung ke ruang kerja di Compound',
     subjectBranded: 'Undangan untuk bergabung ke ruang kerja',
     someone: 'Seseorang',
     theirs: 'ruang kerjanya',
-    invited: (sender: string, ws: string) => `${sender} mengundang Anda untuk bergabung ke “${ws}” di Tuff.`,
+    invited: (sender: string, ws: string) => `${sender} mengundang Anda untuk bergabung ke “${ws}” di Compound.`,
     invitedBranded: (sender: string, ws: string) => `${sender} mengundang Anda untuk bergabung ke “${ws}”.`,
     project: (names: string[]) =>
       names.length === 1
@@ -246,7 +246,7 @@ export const SENT_ID: Sent = {
         : `Anda akan punya akses ke proyek berikut: ${names.map((n) => `“${n}”`).join(', ')}.`,
     expires: (n: number) => `Undangan ini kedaluwarsa dalam ${n} hari.`,
     join: 'Terima undangan',
-    sentWith: 'Dikirim dengan Tuff.',
+    sentWith: 'Dikirim dengan Compound.',
   },
   feedback: {
     subject: 'Konfirmasi permintaan Anda',

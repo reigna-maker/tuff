@@ -147,7 +147,7 @@ async function ask(token: string, path: string, inPlace = true): Promise<Respons
   for (let tries = 0; ; tries++) {
     await rest(token, inPlace)
     const r = await fetch(`${API}${path}`, {
-      headers: { authorization: token, accept: 'application/json', 'user-agent': 'Tuff' },
+      headers: { authorization: token, accept: 'application/json', 'user-agent': 'Compound' },
       redirect: 'manual',
       signal: AbortSignal.timeout(30_000),
     })

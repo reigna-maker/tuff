@@ -2,7 +2,7 @@ import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
 export const JOIN: Words<typeof en.JOIN> = {
-  docTitle: 'Gabung — Tuff',
+  docTitle: 'Gabung — Compound',
   docTitleIn: (workspace: string) => `Gabung — ${workspace}`,
   couldntJoin: 'Tidak dapat bergabung. Coba lagi.',
   enterAll: 'Masukkan nama, email, dan kata sandi Anda.',
@@ -21,7 +21,7 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `Undangan ini dikirim ke ${email}.`,
   joining: 'Bergabung…',
   anotherAccount: 'Gunakan akun lain',
-  newOrNot: 'Baru di Tuff? Pilih kata sandi. Sudah punya akun? Gunakan email dan kata sandinya.',
+  newOrNot: 'Baru di Compound? Pilih kata sandi. Sudah punya akun? Gunakan email dan kata sandinya.',
   yourName: 'Nama Anda',
   email: 'Email',
   code: 'Kode dari aplikasi Anda, atau kode pemulihan',

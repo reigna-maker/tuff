@@ -3,10 +3,10 @@ import type { Words } from '../../data/words.js'
 import type { ReactNode } from 'react'
 
 export const SIGN_UP: Words<typeof en.SIGN_UP> = {
-  docTitle: 'Inizia — Tuff',
+  docTitle: 'Inizia — Compound',
   tooMany: 'Troppi tentativi. Attendi qualche minuto e riprova.',
   couldntCreate: 'Impossibile creare il tuo account. Controlla i campi e riprova.',
-  couldntReach: 'Impossibile raggiungere Tuff. Controlla la connessione e riprova.',
+  couldntReach: 'Impossibile raggiungere Compound. Controlla la connessione e riprova.',
   checkEmail: 'Controlla la tua email.',
   differentEmail: 'Usa un’altra email',
   start: 'Crea un’area di lavoro.',

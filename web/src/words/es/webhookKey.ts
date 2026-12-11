@@ -18,11 +18,11 @@ export const WEBHOOK_KEY: Words<typeof en.WEBHOOK_KEY> = {
   routineUrl: 'URL de la rutina',
   routineUrlHint: 'Del activador de API de la rutina en claude.ai/code/routines.',
   routineRights:
-    'Cuando conectes el conector MCP de Tuff para la rutina, inicia sesión como este agente. Así trabajará con los permisos y los proyectos de este agente. Si inicias sesión como tú, tendrá todos los tuyos.',
+    'Cuando conectes el conector MCP de Compound para la rutina, inicia sesión como este agente. Así trabajará con los permisos y los proyectos de este agente. Si inicias sesión como tú, tendrá todos los tuyos.',
   routineToken: 'Token de la rutina',
-  routineTokenHint: 'Se envía como Authorization. Hasta 30 ejecuciones por hora; Tuff no envía más.',
+  routineTokenHint: 'Se envía como Authorization. Hasta 30 ejecuciones por hora; Compound no envía más.',
   routineBadUrl: 'Usa la URL de la rutina: https://api.anthropic.com/v1/claude_code/routines/…/fire',
   routineLimit: 'Hasta 30 ejecuciones por hora.',
   routineMade:
-    'Copia el token ahora: no se volverá a mostrar. La rutina lee y responde a través del conector MCP de Tuff o con este token.',
+    'Copia el token ahora: no se volverá a mostrar. La rutina lee y responde a través del conector MCP de Compound o con este token.',
 }

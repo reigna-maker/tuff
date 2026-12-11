@@ -18,7 +18,7 @@ export const APP: Words<typeof en.APP> = {
   checkEmail: 'Проверьте электронную почту.',
   backToSignIn: 'Назад ко входу',
   oneMoreStep: 'Ещё один шаг.',
-  signInToTuff: 'Вход в Tuff.',
+  signInToTuff: 'Вход в Compound.',
   email: 'Эл. почта',
   codeOrRecovery: 'Код из приложения или резервный код',
   forgot: 'Забыли пароль?',

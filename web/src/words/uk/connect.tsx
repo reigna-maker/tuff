@@ -4,14 +4,14 @@ import type { ReactNode } from 'react'
 
 /* An agent's name stands after "агента", so the name itself is never declined. */
 export const CONNECT: Words<typeof en.CONNECT> = {
-  docTitle: 'Підключити агента — Tuff',
+  docTitle: 'Підключити агента — Compound',
   badLink: 'Це посилання для підключення недійсне. Почніть знову зі свого агента.',
   didntWork: 'Не вийшло. Спробуйте ще раз.',
   connectAnAgent: 'Підключити агента',
-  signInFirst: 'Спершу увійдіть у Tuff, а потім поверніться сюди, щоб дозволити доступ.',
+  signInFirst: 'Спершу увійдіть у Compound, а потім поверніться сюди, щоб дозволити доступ.',
   signIn: 'Увійти',
   connectNamed: (agent: string) => `Підключити ${agent}`,
-  wants: (agent: ReactNode) => <>{agent} хоче працювати в Tuff від вашого імені.</>,
+  wants: (agent: ReactNode) => <>{agent} хоче працювати в Compound від вашого імені.</>,
   goesTo: (host: ReactNode) => <>Якщо ви дозволите, вас буде перенаправлено на {host}. Якщо ця адреса вам незнайома, скасуйте.</>,
   workspace: 'Робочий простір',
   canChange: 'Може читати й змінювати ваші проєкти, завдання, документи й чати так само, як ви.',
@@ -21,7 +21,7 @@ export const CONNECT: Words<typeof en.CONNECT> = {
   you: (name: string) => `${name} (ви)`,
   wantsAs: (client: ReactNode, agent: ReactNode) => (
     <>
-      {client} хоче працювати в Tuff як {agent}.
+      {client} хоче працювати в Compound як {agent}.
     </>
   ),
   agentCanChange: (agent: string) => `Працює лише в проєктах агента ${agent} і з його правами.`,

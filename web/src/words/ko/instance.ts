@@ -35,7 +35,7 @@ export const INSTANCE: Words<typeof en.INSTANCE> = {
   notThem: '일치하지 않아요. 다시 시도해 주세요.',
   version: '버전',
   running: (v: string) => `버전 ${v}`,
-  checkOn: 'Tuff가 하루에 한 번 새 버전을 확인해요.',
+  checkOn: 'Compound가 하루에 한 번 새 버전을 확인해요.',
   checkOff: '새 버전 확인이 꺼져 있어요.',
   unreleased: '개발 빌드예요. 새 버전을 확인하지 않아요.',
   isOut: (v: string) => `버전 ${v} 출시`,

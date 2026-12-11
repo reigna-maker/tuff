@@ -3,7 +3,7 @@ import type { Words } from '../../data/words.js'
 import { josa } from './grammar.js'
 
 export const JOIN: Words<typeof en.JOIN> = {
-  docTitle: '참여 — Tuff',
+  docTitle: '참여 — Compound',
   docTitleIn: (workspace: string) => `참여 — ${workspace}`,
   couldntJoin: '참여하지 못했어요. 다시 시도해 주세요.',
   enterAll: '이름, 이메일, 비밀번호를 입력하세요.',
@@ -22,7 +22,7 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `이 초대는 ${email}(으)로 보낸 거예요.`,
   joining: '참여하는 중…',
   anotherAccount: '다른 계정 사용',
-  newOrNot: 'Tuff가 처음인가요? 비밀번호를 정하세요. 이미 계정이 있나요? 그 계정의 이메일과 비밀번호를 사용하세요.',
+  newOrNot: 'Compound가 처음인가요? 비밀번호를 정하세요. 이미 계정이 있나요? 그 계정의 이메일과 비밀번호를 사용하세요.',
   yourName: '이름',
   email: '이메일',
   code: '앱의 코드 또는 복구 코드',

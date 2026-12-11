@@ -2,10 +2,10 @@ import type * as en from '../setup.js'
 import type { Words } from '../../data/words.js'
 
 export const SETUP: Words<typeof en.SETUP> = {
-  docTitle: 'Tuff 설정',
+  docTitle: 'Compound 설정',
   step: (n: number) => `2단계 중 ${n}단계`,
   mailTitle: '이메일을 설정하세요.',
-  mailIntro: 'Tuff는 초대, 알림, 비밀번호 재설정 링크를 이메일로 보내요.',
+  mailIntro: 'Compound는 초대, 알림, 비밀번호 재설정 링크를 이메일로 보내요.',
   testTo: '테스트 이메일 받을 주소',
   test: '테스트 이메일 보내기',
   testing: '보내는 중…',
@@ -14,8 +14,8 @@ export const SETUP: Words<typeof en.SETUP> = {
   continue: '계속',
   skip: '지금은 건너뛰기',
   skipTitle: '이메일 없이 계속할까요?',
-  skipWont: '이메일이 없으면 Tuff에서 초대, 알림, 비밀번호 재설정 링크를 보낼 수 없어요.',
-  skipWill: '그래도 사람을 초대할 수 있어요. Tuff가 보여 주는 링크를 직접 보내면 돼요.',
+  skipWont: '이메일이 없으면 Compound에서 초대, 알림, 비밀번호 재설정 링크를 보낼 수 없어요.',
+  skipWill: '그래도 사람을 초대할 수 있어요. Compound가 보여 주는 링크를 직접 보내면 돼요.',
   skipLater: '이메일은 나중에 서버 설정에서 설정할 수 있어요.',
   skipGo: '이메일 없이 계속',
   back: '뒤로',
@@ -32,5 +32,5 @@ export const SETUP: Words<typeof en.SETUP> = {
   done: '이미 소유자가 있어요. 계속하려면 로그인하세요.',
   signIn: '로그인',
   tooMany: '시도 횟수가 너무 많아요. 몇 분 후 다시 시도해 주세요.',
-  couldntReach: 'Tuff에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.',
+  couldntReach: 'Compound에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.',
 }

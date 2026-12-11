@@ -15,7 +15,7 @@ T=${OCI_TENANCY:?OCI_TENANCY is not set: run this in Oracle Cloud Shell}
 DOMAIN=${DOMAIN:-compound.adedire.net}
 KEY=${KEY:-$HOME/.ssh/compound.pub}
 [ -f "$KEY" ] || { echo "No SSH key at $KEY"; exit 1; }
-q() { oci "$@" --raw-output 2>/dev/null; }
+q() { oci "$@" --raw-output; }
 say() { echo "== $*"; }
 
 AD=$(q iam availability-domain list -c "$T" --query 'data[0].name')

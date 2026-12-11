@@ -17,7 +17,7 @@ export const APP: Words<typeof en.APP> = {
   checkEmail: 'Periksa email Anda.',
   backToSignIn: 'Kembali ke halaman masuk',
   oneMoreStep: 'Satu langkah lagi.',
-  signInToTuff: 'Masuk ke Tuff.',
+  signInToTuff: 'Masuk ke Compound.',
   email: 'Email',
   codeOrRecovery: 'Kode dari aplikasi Anda, atau kode pemulihan',
   forgot: 'Lupa kata sandi?',

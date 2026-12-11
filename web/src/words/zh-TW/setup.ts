@@ -2,10 +2,10 @@ import type * as en from '../setup.js'
 import type { Words } from '../../data/words.js'
 
 export const SETUP: Words<typeof en.SETUP> = {
-  docTitle: '設定 Tuff',
+  docTitle: '設定 Compound',
   step: (n: number) => `第 ${n} 步，共 2 步`,
   mailTitle: '設定電子郵件。',
-  mailIntro: 'Tuff 會用電子郵件傳送邀請、通知和重設密碼連結。',
+  mailIntro: 'Compound 會用電子郵件傳送邀請、通知和重設密碼連結。',
   testTo: '傳送測試郵件到',
   test: '傳送測試郵件',
   testing: '正在傳送…',
@@ -14,8 +14,8 @@ export const SETUP: Words<typeof en.SETUP> = {
   continue: '繼續',
   skip: '暫時略過',
   skipTitle: '不設定電子郵件就繼續？',
-  skipWont: '沒有電子郵件，Tuff 就無法傳送邀請、通知或重設密碼連結。',
-  skipWill: '你仍然可以邀請其他人：Tuff 會顯示一個連結，由你自己傳給對方。',
+  skipWont: '沒有電子郵件，Compound 就無法傳送邀請、通知或重設密碼連結。',
+  skipWill: '你仍然可以邀請其他人：Compound 會顯示一個連結，由你自己傳給對方。',
   skipLater: '你之後可以在伺服器設定中設定電子郵件。',
   skipGo: '不設定電子郵件並繼續',
   back: '返回',
@@ -32,5 +32,5 @@ export const SETUP: Words<typeof en.SETUP> = {
   done: '它已經有擁有者了。請登入以繼續。',
   signIn: '登入',
   tooMany: '嘗試次數過多，請幾分鐘後再試一次。',
-  couldntReach: '無法連線到 Tuff。請檢查網路連線後再試一次。',
+  couldntReach: '無法連線到 Compound。請檢查網路連線後再試一次。',
 }

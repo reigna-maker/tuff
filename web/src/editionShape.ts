@@ -41,7 +41,7 @@ export type WebFront = {
   boot(path: string, signedIn: boolean): void
   /**
    * Once, before the app is drawn at a screen's address: when this browser
-   * chose to open Tuff's links in the Mac app, the address handed to it and
+   * chose to open Compound's links in the Mac app, the address handed to it and
    * the page that says so, holding the app for a press that stays here.
    * Null to draw the app.
    * `warm` fetches the app's files ahead of that press.
@@ -166,7 +166,7 @@ export type WebEdition = {
     ThisMac: ComponentType<{ unread: () => Promise<number> }>
     /** Account in the app: the see-through frame, on this Mac. */
     MacLook: ComponentType
-    /** Account, in a browser on a Mac: whether links to Tuff open in the app. Draws nothing anywhere else. */
+    /** Account, in a browser on a Mac: whether links to Compound open in the app. Draws nothing anywhere else. */
     OpenLinks: ComponentType
     /** What the sign-in says only in the app. */
     say: { busy: string; cancel: string }

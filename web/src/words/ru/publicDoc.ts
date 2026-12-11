@@ -6,9 +6,9 @@ export const PUBLIC_DOC: Words<typeof en.PUBLIC_DOC> = {
   system: 'Как в системе',
   light: 'Светлая',
   dark: 'Тёмная',
-  notSharedTitle: 'Нет доступа — Tuff',
+  notSharedTitle: 'Нет доступа — Compound',
   notShared: 'Доступ к этому документу закрыт.',
   notSharedBody: 'Возможно, ссылку отключили или документ удалили.',
   updated: (date: string) => `Обновлён ${date}`,
-  madeWith: 'Сделано в Tuff',
+  madeWith: 'Сделано в Compound',
 }

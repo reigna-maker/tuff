@@ -5,7 +5,7 @@ import { count } from './grammar.js'
 /* A webhook's events are *olay*: *etkinlik* is the calendar's. */
 export const ADMIN: Words<typeof en.ADMIN> = {
   webhooksHint:
-    'Çalışma alanındaki her değişikliği bir URL’ye gönderir. Her gönderim imzalıdır, böylece alıcı Tuff’tan geldiğini doğrulayabilir.',
+    'Çalışma alanındaki her değişikliği bir URL’ye gönderir. Her gönderim imzalıdır, böylece alıcı Compound’tan geldiğini doğrulayabilir.',
   lastResponse: (status: number) => `Son yanıt ${status}`,
   noDeliveries: 'Henüz gönderim yok',
   off: 'Kapalı',

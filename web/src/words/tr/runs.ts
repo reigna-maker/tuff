@@ -41,7 +41,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: 'Artık ona bir runner üzerinden ulaşılıyor',
   disconnected: 'Bağlantısı kesildi',
   tooOld: 'CLI’ı çalıştırmak için çok eski',
-  yourTuffServer: 'CLI’ında, çalıştırmanın dışarıda tutamadığı başka bir Tuff bağlantısı var',
+  yourTuffServer: 'CLI’ında, çalıştırmanın dışarıda tutamadığı başka bir Compound bağlantısı var',
   unaskedTool: 'CLI’ı sormadan bir araç kullandı, bu yüzden çalıştırma durduruldu',
   otherMcp: 'CLI’ı başka bir MCP sunucusuna bağlandı, bu yüzden çalıştırma durduruldu',
   needsTrusted: 'Grok Build yalnızca “Run commands without asking” açıkken çalışır. Çalıştığı bilgisayarda bu ajan için açın.',

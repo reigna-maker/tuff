@@ -214,7 +214,7 @@ function usePage(slug: string): { page: FeedbackPublic | null; missing: boolean;
     }
   }, [slug])
   useEffect(() => {
-    document.title = state.page ? W.title(state.page.name) : 'Tuff'
+    document.title = state.page ? W.title(state.page.name) : 'Compound'
     /* The workspace's mark on the tab, where its plan wears one. */
     wearBrand(state.page?.brand ?? null)
   }, [state.page])

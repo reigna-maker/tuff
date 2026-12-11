@@ -54,7 +54,7 @@ export function useAppLoad({
     /* Whose shelf this session's answers go on — `docs/specs/offline.md`. */
     scopeTo(`${m.actor.id}:${m.workspace.id}`)
     /* The workspace's own icon and name on the tab, where its plan wears
-       them, and Tuff's where it does not. */
+       them, and Compound's where it does not. */
     wearBrand(m.workspace.brand ?? null, m.workspace.id)
     /* And where its own links point. */
     setWorkspaceOrigin((m.workspace as { origin?: string | null }).origin)

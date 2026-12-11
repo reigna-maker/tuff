@@ -2,7 +2,7 @@ import { say } from '../data/words.js'
 
 /** Following an invitation — `ui/Join.tsx`. */
 export const JOIN = say('join', 'JOIN', {
-  docTitle: 'Join — Tuff',
+  docTitle: 'Join — Compound',
   /* An invitation into a workspace that wears its own name. */
   docTitleIn: (workspace: string) => `Join — ${workspace}`,
   couldntJoin: 'Couldn’t join. Try again.',
@@ -24,7 +24,7 @@ export const JOIN = say('join', 'JOIN', {
   sentTo: (email: string) => `This invitation was sent to ${email}.`,
   joining: 'Joining…',
   anotherAccount: 'Use another account',
-  newOrNot: 'New to Tuff? Choose a password. Already have an account? Use its email and password.',
+  newOrNot: 'New to Compound? Choose a password. Already have an account? Use its email and password.',
   yourName: 'Your name',
   email: 'Email',
   code: 'Code from your app, or a recovery code',

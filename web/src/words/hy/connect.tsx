@@ -3,14 +3,14 @@ import type { Words } from '../../data/words.js'
 import type { ReactNode } from 'react'
 
 export const CONNECT: Words<typeof en.CONNECT> = {
-  docTitle: 'Միացնել գործակալ — Tuff',
+  docTitle: 'Միացնել գործակալ — Compound',
   badLink: 'Միացման այս հղումը վավեր չէ։ Սկսեք նորից Ձեր գործակալից։',
   didntWork: 'Չստացվեց։ Նորից փորձեք։',
   connectAnAgent: 'Միացնել գործակալ',
-  signInFirst: 'Նախ մուտք գործեք Tuff, ապա կվերադառնաք այստեղ՝ թույլատրելու համար։',
+  signInFirst: 'Նախ մուտք գործեք Compound, ապա կվերադառնաք այստեղ՝ թույլատրելու համար։',
   signIn: 'Մուտք գործել',
   connectNamed: (agent: string) => `Միացնել՝ ${agent}`,
-  wants: (agent: ReactNode) => <>{agent} ուզում է աշխատել Tuff-ում Ձեր անունից։</>,
+  wants: (agent: ReactNode) => <>{agent} ուզում է աշխատել Compound-ում Ձեր անունից։</>,
   goesTo: (host: ReactNode) => <>Եթե թույլատրեք, կանցնեք {host}։ Եթե չեք ճանաչում այդ հասցեն, չեղարկեք։</>,
   workspace: 'Աշխատանքային տարածք',
   canChange: 'Կարող է կարդալ և փոխել Ձեր նախագծերը, առաջադրանքները, փաստաթղթերն ու չատերը, ինչպես Դուք։',
@@ -20,7 +20,7 @@ export const CONNECT: Words<typeof en.CONNECT> = {
   you: (name: string) => `${name} (Դուք)`,
   wantsAs: (client: ReactNode, agent: ReactNode) => (
     <>
-      {client} ուզում է աշխատել Tuff-ում որպես {agent}։
+      {client} ուզում է աշխատել Compound-ում որպես {agent}։
     </>
   ),
   agentCanChange: (agent: string) => `Աշխատում է միայն այս գործակալի նախագծերում և նրա իրավունքներով՝ ${agent}։`,

@@ -7,7 +7,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   connect: 'Hubungkan GitHub',
   linkYoursFirst: 'Hubungkan GitHub Anda',
   linkYoursFirstHint:
-    'Pertama, GitHub Anda sendiri, agar Tuff dapat melihat bahwa instalasi yang Anda buat adalah milik Anda. Lalu hubungkan ruang kerja.',
+    'Pertama, GitHub Anda sendiri, agar Compound dapat melihat bahwa instalasi yang Anda buat adalah milik Anda. Lalu hubungkan ruang kerja.',
   connecting: 'Menghubungkan…',
   disconnect: 'Putuskan',
   connectedTo: (who: string) => `Terhubung ke ${who}`,
@@ -89,7 +89,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
     checking: 'GitHub masih memeriksa konflik. Coba lagi sebentar lagi.',
     behind: 'Branch ini tertinggal dari base-nya. Perbarui di GitHub terlebih dahulu.',
     blocked: 'Perlindungan branch di GitHub belum mengizinkan merge ini.',
-    link_github: 'Hubungkan GitHub Anda di Pengaturan akun untuk melakukan merge dari Tuff.',
+    link_github: 'Hubungkan GitHub Anda di Pengaturan akun untuk melakukan merge dari Compound.',
     github_forbidden: 'Akun GitHub Anda tidak dapat melakukan merge ke repositori ini.',
     not_this_repository: 'Pull request ini tidak ada di repositori proyek.',
     moved: 'Commit baru sudah di-push. Periksa pull request lagi sebelum merge.',

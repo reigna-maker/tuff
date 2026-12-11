@@ -40,7 +40,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: 'Agen ini sekarang dijangkau lewat runner',
   disconnected: 'Koneksinya diputuskan',
   tooOld: 'CLI-nya terlalu lama untuk dijalankan',
-  yourTuffServer: 'CLI-nya punya koneksi Tuff lain yang tidak dapat dicegah oleh run',
+  yourTuffServer: 'CLI-nya punya koneksi Compound lain yang tidak dapat dicegah oleh run',
   unaskedTool: 'CLI-nya memakai alat tanpa bertanya, jadi run dihentikan',
   otherMcp: 'CLI-nya terhubung ke server MCP lain, jadi run dihentikan',
   needsTrusted:

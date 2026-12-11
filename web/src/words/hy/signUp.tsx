@@ -3,10 +3,10 @@ import type { Words } from '../../data/words.js'
 import type { ReactNode } from 'react'
 
 export const SIGN_UP: Words<typeof en.SIGN_UP> = {
-  docTitle: 'Սկսել — Tuff',
+  docTitle: 'Սկսել — Compound',
   tooMany: 'Չափազանց շատ փորձեր։ Սպասեք մի քանի րոպե և նորից փորձեք։',
   couldntCreate: 'Չհաջողվեց ստեղծել Ձեր հաշիվը։ Ստուգեք դաշտերը և նորից փորձեք։',
-  couldntReach: 'Չհաջողվեց կապվել Tuff-ի հետ։ Ստուգեք Ձեր կապը և նորից փորձեք։',
+  couldntReach: 'Չհաջողվեց կապվել Compound-ի հետ։ Ստուգեք Ձեր կապը և նորից փորձեք։',
   checkEmail: 'Ստուգեք Ձեր էլ. փոստը։',
   differentEmail: 'Օգտագործել այլ էլ. հասցե',
   start: 'Ստեղծեք աշխատանքային տարածք։',

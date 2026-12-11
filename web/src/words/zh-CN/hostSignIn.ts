@@ -15,11 +15,11 @@ export const HOST_SIGN_IN: Words<typeof en.HOST_SIGN_IN> = {
   wrongCode: '验证码无效。请检查后重试，或重新获取。',
   tooMany: '尝试次数过多，请几分钟后重试。',
   couldNotSend: '无法发送验证码，请重试。',
-  tuffAccount: '使用你的 Tuff 账号',
+  tuffAccount: '使用你的 Compound 账号',
   notIn: (name: string) => `此账号不在 ${name} 中。`,
   providerFailed: '这种登录方式在这里不可用。请使用邮件验证码登录。',
   expired: '你的登录已过期，请重新登录。',
   security: '登录与安全',
-  securityHint: '你的密码、双重验证、设备和已连接的应用都在 Tuff 中更改。',
+  securityHint: '你的密码、双重验证、设备和已连接的应用都在 Compound 中更改。',
   openTuff: '打开',
 }

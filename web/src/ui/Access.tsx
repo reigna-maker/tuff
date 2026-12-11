@@ -16,11 +16,11 @@ import { ACCESS as W } from '../words/access.jsx'
 /**
  * The same quiet frame for every screen before the app.
  *
- * `mark` is what stands above the title in Tuff's place: a branded
+ * `mark` is what stands above the title in Compound's place: a branded
  * workspace's own, on the page an invitation into it opens,
  * or null while that page does not yet know
  * whose it is — an empty square of the same size, so the title does not move
- * and Tuff's mark is never shown and then swapped. Left out, Tuff's.
+ * and Compound's mark is never shown and then swapped. Left out, Compound's.
  */
 export function AuthShell({ title, children, mark }: { title: string; children: React.ReactNode; mark?: React.ReactNode }) {
   return (
@@ -42,7 +42,7 @@ export function AuthShell({ title, children, mark }: { title: string; children: 
           drawing and not the favicon's, which is 64 pixels and soft at
           twice the size on a retina screen. */}
       {mark === undefined ? (
-        <a href="/welcome" aria-label="Tuff" className="block">
+        <a href="/welcome" aria-label="Compound" className="block">
           <img src="/landing/mark.svg" alt="" draggable={false} width={56} height={56} className="block" />
         </a>
       ) : (

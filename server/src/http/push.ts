@@ -232,7 +232,7 @@ push.post('/push/test', async (c) => {
   )
   /* Asked for from a screen, so its language when the account never said. */
   const { reach } = sentIn(await languageFor(ctx.actorId, heard(c))).testPush
-  const told = { title: 'Tuff', body: reach, url: '/' }
+  const told = { title: 'Compound', body: reach, url: '/' }
   const apple = trial.phones()
   try {
     const devices = []

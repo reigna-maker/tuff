@@ -2,10 +2,10 @@ import type * as en from '../setup.js'
 import type { Words } from '../../data/words.js'
 
 export const SETUP: Words<typeof en.SETUP> = {
-  docTitle: 'Siapkan Tuff',
+  docTitle: 'Siapkan Compound',
   step: (n: number) => `Langkah ${n} dari 2`,
   mailTitle: 'Siapkan email.',
-  mailIntro: 'Tuff mengirim undangan, notifikasi, dan tautan reset kata sandi lewat email.',
+  mailIntro: 'Compound mengirim undangan, notifikasi, dan tautan reset kata sandi lewat email.',
   testTo: 'Kirim email uji coba ke',
   test: 'Kirim email uji coba',
   testing: 'Mengirim…',
@@ -14,8 +14,8 @@ export const SETUP: Words<typeof en.SETUP> = {
   continue: 'Lanjutkan',
   skip: 'Lewati dulu',
   skipTitle: 'Lanjutkan tanpa email?',
-  skipWont: 'Tanpa email, Tuff tidak dapat mengirim undangan, notifikasi, atau tautan reset kata sandi.',
-  skipWill: 'Anda tetap dapat mengundang orang: Tuff menampilkan tautan untuk Anda kirim sendiri.',
+  skipWont: 'Tanpa email, Compound tidak dapat mengirim undangan, notifikasi, atau tautan reset kata sandi.',
+  skipWill: 'Anda tetap dapat mengundang orang: Compound menampilkan tautan untuk Anda kirim sendiri.',
   skipLater: 'Anda dapat menyiapkan email nanti di Pengaturan server.',
   skipGo: 'Lanjutkan tanpa email',
   back: 'Kembali',
@@ -32,5 +32,5 @@ export const SETUP: Words<typeof en.SETUP> = {
   done: 'Server ini sudah punya pemilik. Masuk untuk melanjutkan.',
   signIn: 'Masuk',
   tooMany: 'Terlalu banyak percobaan. Coba lagi dalam beberapa menit.',
-  couldntReach: 'Tidak dapat terhubung ke Tuff. Periksa koneksi Anda lalu coba lagi.',
+  couldntReach: 'Tidak dapat terhubung ke Compound. Periksa koneksi Anda lalu coba lagi.',
 }

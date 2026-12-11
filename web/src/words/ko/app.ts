@@ -16,7 +16,7 @@ export const APP: Words<typeof en.APP> = {
   checkEmail: '이메일을 확인하세요.',
   backToSignIn: '로그인으로 돌아가기',
   oneMoreStep: '한 단계만 더 남았어요.',
-  signInToTuff: 'Tuff에 로그인하세요.',
+  signInToTuff: 'Compound에 로그인하세요.',
   email: '이메일',
   codeOrRecovery: '앱의 코드 또는 복구 코드',
   forgot: '비밀번호를 잊으셨나요?',

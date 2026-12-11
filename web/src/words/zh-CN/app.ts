@@ -17,7 +17,7 @@ export const APP: Words<typeof en.APP> = {
   checkEmail: '请查收你的邮件。',
   backToSignIn: '返回登录',
   oneMoreStep: '还差一步。',
-  signInToTuff: '登录 Tuff。',
+  signInToTuff: '登录 Compound。',
   email: '邮箱',
   codeOrRecovery: '验证器应用中的验证码或恢复码',
   forgot: '忘记密码？',

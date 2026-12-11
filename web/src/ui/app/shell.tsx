@@ -47,7 +47,7 @@ function useThemeName(): string {
 
 /*
  * The tab's icon: the open project's mark inside a project, and anywhere
- * else what the brand says — a branded workspace's mark, or Tuff's — which
+ * else what the brand says — a branded workspace's mark, or Compound's — which
  * `data/brand.ts` wears (`docs/specs/window-title.md`, "The icon";
  * `white-label.md`). The workspace's own mark on every tab would be the
  * Company plan's, given to all. Beside the title, and

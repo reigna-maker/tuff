@@ -28,11 +28,11 @@ export const ERRORS_RU: ErrorWords = {
   exact: {
     /* Mark all as read. */
     'One to five hundred room ids': 'Укажите от 1 до 500 ID чатов.',
-    'A schedule’s time is set by a person, in Tuff.': 'Время расписания задаёт человек в Tuff.',
+    'A schedule’s time is set by a person, in Compound.': 'Время расписания задаёт человек в Compound.',
     /* A workspace's own domain, and a session made on it. */
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Здесь пароли не используются. Войдите с кодом, отправленным на вашу почту.',
-    'Open Tuff at usetuff.com to change this.': 'Чтобы изменить это, откройте Tuff на usetuff.com.',
+    'Open Compound at usetuff.com to change this.': 'Чтобы изменить это, откройте Compound на usetuff.com.',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'Этой страницы не существует.',
     'This page is paused. Try again later.': 'Эта страница приостановлена. Попробуйте позже.',
@@ -196,11 +196,11 @@ export const ERRORS_RU: ErrorWords = {
     'You are no longer in this workspace.': 'Вас больше нет в этом рабочем пространстве.',
     'Connected tools can’t change how you sign in.': 'Подключённые инструменты не могут менять способ входа.',
     'This sign-in method isn’t set up.': 'Этот способ входа не настроен.',
-    'Only the Tuff app can do this.': 'Это может сделать только приложение Tuff.',
+    'Only the Compound app can do this.': 'Это может сделать только приложение Compound.',
     'Start again.': 'Начните заново.',
     'This took too long. Try again.': 'Это заняло слишком много времени. Попробуйте ещё раз.',
-    'That account already signs in to another Tuff account.': 'Через этот аккаунт уже входят в другой аккаунт Tuff.',
-    'This is how you sign in. Set a password before removing it.': 'Так вы входите в Tuff. Прежде чем убрать этот способ, задайте пароль.',
+    'That account already signs in to another Compound account.': 'Через этот аккаунт уже входят в другой аккаунт Compound.',
+    'This is how you sign in. Set a password before removing it.': 'Так вы входите в Compound. Прежде чем убрать этот способ, задайте пароль.',
     'Enter a valid email address.': 'Введите правильный адрес электронной почты.',
     'That’s already your email address.': 'Это уже ваш адрес электронной почты.',
     'Too many links sent this hour. Try again later.': 'За этот час отправлено слишком много ссылок. Попробуйте позже.',
@@ -307,32 +307,32 @@ export const ERRORS_RU: ErrorWords = {
     'Slack isn’t set up on this server.': 'Slack не настроен на этом сервере.',
     'That link has run out. Connect Slack again.': 'Срок действия ссылки истёк. Подключите Slack снова.',
     'Slack didn’t confirm it. Try again.': 'Подтверждение от Slack не получено. Попробуйте ещё раз.',
-    'That Slack workspace is connected to another Tuff workspace.':
-      'Это рабочее пространство Slack подключено к другому рабочему пространству Tuff.',
+    'That Slack workspace is connected to another Compound workspace.':
+      'Это рабочее пространство Slack подключено к другому рабочему пространству Compound.',
     'Slack didn’t answer. Try again in a moment.': 'Slack не отвечает. Попробуйте ещё раз чуть позже.',
     'Connect Slack in the workspace’s settings first.': 'Сначала подключите Slack в настройках рабочего пространства.',
-    'Slack stopped accepting Tuff. The owner connects it again in Settings.':
-      'Slack больше не принимает Tuff. Владелец должен снова подключить его в настройках.',
-    'Tuff can’t post in that channel. In a private channel, add the app first.':
-      'Tuff не может публиковать в этом канале. В закрытый канал сначала добавьте приложение.',
+    'Slack stopped accepting Compound. The owner connects it again in Settings.':
+      'Slack больше не принимает Compound. Владелец должен снова подключить его в настройках.',
+    'Compound can’t post in that channel. In a private channel, add the app first.':
+      'Compound не может публиковать в этом канале. В закрытый канал сначала добавьте приложение.',
     'GitHub isn’t set up on this server.': 'GitHub не настроен на этом сервере.',
     'That link has run out. Connect GitHub again.': 'Срок действия ссылки истёк. Подключите GitHub снова.',
     'That installation isn’t one this workspace started.': 'Эта установка начата не из этого рабочего пространства.',
     'That GitHub account is connected to another workspace.': 'Этот аккаунт GitHub подключён к другому рабочему пространству.',
     'Connect GitHub in the workspace’s settings first.': 'Сначала подключите GitHub в настройках рабочего пространства.',
-    'The Tuff app can’t see that repository.': 'У приложения Tuff нет доступа к этому репозиторию.',
+    'The Compound app can’t see that repository.': 'У приложения Compound нет доступа к этому репозиторию.',
     'Type the repository’s full name to confirm: it’s public, and so will everything synced to it be.':
       'Для подтверждения введите полное имя репозитория: он публичный, и всё, что с ним синхронизируется, тоже станет публичным.',
     'GitHub didn’t confirm it. Try again.': 'Подтверждение от GitHub не получено. Попробуйте ещё раз.',
     'That GitHub account is linked to somebody else.': 'Этот аккаунт GitHub привязан к другому человеку.',
-    'Connect your own GitHub in Account settings first, so Tuff can see this installation is yours.':
-      'Сначала подключите свой GitHub в настройках аккаунта, чтобы Tuff видел, что эта установка ваша.',
+    'Connect your own GitHub in Account settings first, so Compound can see this installation is yours.':
+      'Сначала подключите свой GitHub в настройках аккаунта, чтобы Compound видел, что эта установка ваша.',
     'Connect your own GitHub with access to that repository to link it.':
       'Чтобы привязать репозиторий, подключите свой GitHub с доступом к нему.',
     'Waiting for GitHub. Try again in a moment.': 'Ждём ответа GitHub. Попробуйте ещё раз чуть позже.',
     /* `http/pullMerge.ts`: Approve & merge on a task's pull request. */
     'Only you can merge, signed in here.': 'Выполнить слияние можете только вы, войдя здесь.',
-    'Connect your GitHub to merge from Tuff.': 'Чтобы выполнять слияние из Tuff, подключите свой GitHub.',
+    'Connect your GitHub to merge from Compound.': 'Чтобы выполнять слияние из Compound, подключите свой GitHub.',
     'Say merge: true, a method (squash, merge or rebase) and the head commit.':
       'Укажите merge: true, способ (squash, merge или rebase) и head commit.',
     'This can’t be merged now.': 'Сейчас слияние невозможно.',
@@ -567,21 +567,21 @@ export const ERRORS_RU: ErrorWords = {
     'This server is set up for another email. Use the one in OWNER_EMAIL.':
       'Этот сервер настроен на другой адрес почты. Используйте адрес из OWNER_EMAIL.',
     'That’s the development account. Use your own email.': 'Это аккаунт для разработки. Используйте свой адрес почты.',
-    'Write the sender as tuff@example.com or Tuff <tuff@example.com>.':
-      'Укажите отправителя в виде tuff@example.com или Tuff <tuff@example.com>.',
+    'Write the sender as tuff@example.com or Compound <tuff@example.com>.':
+      'Укажите отправителя в виде tuff@example.com или Compound <tuff@example.com>.',
     'That isn’t a Resend API key.': 'Это не API-ключ Resend.',
     'Write the server as smtp.example.com, without smtp:// or a port.': 'Укажите сервер в виде smtp.example.com, без smtp:// и порта.',
     'Use port 465, 587, 25 or 2525.': 'Используйте порт 465, 587, 25 или 2525.',
-    'Without TLS, Tuff only sends through a server on this machine or its own network, with no user or password.':
-      'Без TLS Tuff отправляет почту только через сервер на этом компьютере или в его локальной сети, без имени пользователя и пароля.',
+    'Without TLS, Compound only sends through a server on this machine or its own network, with no user or password.':
+      'Без TLS Compound отправляет почту только через сервер на этом компьютере или в его локальной сети, без имени пользователя и пароля.',
     'Mail is set by the server’s environment. Change SMTP_URL or RESEND_API_KEY there.':
       'Почта задаётся окружением сервера. Измените там SMTP_URL или RESEND_API_KEY.',
     'Enter the password. It’s asked again when the server or the user changes.':
       'Введите пароль. Его нужно ввести снова, если изменится сервер или пользователь.',
     'Enter the API key.': 'Введите API-ключ.',
     'Couldn’t find that server. Check its name.': 'Сервер не найден. Проверьте его имя.',
-    'That server is on a private network. Tuff sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
-      'Этот сервер в частной сети. Tuff отправляет почту только на публичные почтовые серверы, если на сервере не задано SMTP_ALLOW_PRIVATE=1.',
+    'That server is on a private network. Compound sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
+      'Этот сервер в частной сети. Compound отправляет почту только на публичные почтовые серверы, если на сервере не задано SMTP_ALLOW_PRIVATE=1.',
     'Not allowed.': 'Не разрешено.',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'Дать этому агенту полный доступ может только тот, кто его подключил.',

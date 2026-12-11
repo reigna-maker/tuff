@@ -15,11 +15,11 @@ export const HOST_SIGN_IN: Words<typeof en.HOST_SIGN_IN> = {
   wrongCode: '驗證碼無效。請檢查後再試一次，或重新取得。',
   tooMany: '嘗試次數過多，請幾分鐘後再試一次。',
   couldNotSend: '無法傳送驗證碼，請再試一次。',
-  tuffAccount: '使用你的 Tuff 帳號',
+  tuffAccount: '使用你的 Compound 帳號',
   notIn: (name: string) => `這個帳號不在 ${name} 中。`,
   providerFailed: '這裡無法使用這種登入方式。請改用電子郵件中的驗證碼。',
   expired: '你的登入已過期，請重新登入。',
   security: '登入與安全性',
-  securityHint: '你的密碼、雙重驗證、裝置和已連結的應用程式都在 Tuff 上變更。',
+  securityHint: '你的密碼、雙重驗證、裝置和已連結的應用程式都在 Compound 上變更。',
   openTuff: '開啟',
 }

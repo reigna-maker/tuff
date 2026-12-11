@@ -42,7 +42,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: 'Ora viene raggiunto tramite un runner',
   disconnected: 'È stato scollegato',
   tooOld: 'La sua CLI è troppo vecchia per eseguirla',
-  yourTuffServer: 'La sua CLI ha un altro collegamento a Tuff che l’esecuzione non è riuscita a escludere',
+  yourTuffServer: 'La sua CLI ha un altro collegamento a Compound che l’esecuzione non è riuscita a escludere',
   unaskedTool: 'La sua CLI ha usato uno strumento senza chiedere, quindi l’esecuzione è stata interrotta',
   otherMcp: 'La sua CLI ha collegato un altro server MCP, quindi l’esecuzione è stata interrotta',
   needsTrusted: 'Grok Build funziona solo con “Esegui comandi senza chiedere” attivo. Attivalo per questo agente sul computer su cui gira.',

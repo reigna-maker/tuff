@@ -9,7 +9,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   connect: 'GitHub’ı bağla',
   linkYoursFirst: 'GitHub hesabınızı bağlayın',
   linkYoursFirstHint:
-    'Önce kendi GitHub hesabınızı bağlayın; böylece Tuff yaptığınız kurulumun size ait olduğunu görür. Ardından çalışma alanını bağlayın.',
+    'Önce kendi GitHub hesabınızı bağlayın; böylece Compound yaptığınız kurulumun size ait olduğunu görür. Ardından çalışma alanını bağlayın.',
   connecting: 'Bağlanıyor…',
   disconnect: 'Bağlantıyı kes',
   connectedTo: (who: string) => `Bağlı: ${who}`,
@@ -90,7 +90,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
     checking: 'GitHub hâlâ çakışmaları denetliyor. Birazdan tekrar deneyin.',
     behind: 'Bu dal, temel dalın gerisinde. Önce GitHub’da güncelleyin.',
     blocked: 'GitHub’daki dal koruması henüz birleştirmeye izin vermiyor.',
-    link_github: 'Tuff’tan birleştirmek için Hesap ayarları bölümünden GitHub hesabınızı bağlayın.',
+    link_github: 'Compound’tan birleştirmek için Hesap ayarları bölümünden GitHub hesabınızı bağlayın.',
     github_forbidden: 'GitHub hesabınız bu depoya birleştirme yapamıyor.',
     not_this_repository: 'Bu pull request projenin deposunda değil.',
     moved: 'Yeni commit’ler gönderildi. Birleştirmeden önce pull request’i yeniden kontrol edin.',

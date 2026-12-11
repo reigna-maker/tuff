@@ -247,7 +247,7 @@ export const inEnglishFor = (path: string, to: Tongue): boolean => {
  * The app's doors — `/signin`, `/signup` — and an anchor on this page pass
  * through as they are: they are not pages with two spellings.
  */
-/** Tuff on the App Store — iPhone, iPad and Mac. No storefront in the path, so Apple sends each visitor to their own. */
+/** Compound on the App Store — iPhone, iPad and Mac. No storefront in the path, so Apple sends each visitor to their own. */
 export const APP_STORE = 'https://apps.apple.com/app/id6827503722'
 
 export function site(path: string): string {

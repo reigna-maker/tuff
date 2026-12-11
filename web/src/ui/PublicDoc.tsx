@@ -50,11 +50,11 @@ export function Looks() {
 }
 
 /**
- * What stands at the foot of a public page: "Made with Tuff" and the way in,
+ * What stands at the foot of a public page: "Made with Compound" and the way in,
  * or — where the workspace's plan wears its own brand — the workspace's mark
- * and name, and nothing of Tuff's.
+ * and name, and nothing of Compound's.
  *
- * Drawn only once the page knows which, so the foot never says Tuff and then
+ * Drawn only once the page knows which, so the foot never says Compound and then
  * changes its mind; the theme control beside it holds the row's height.
  */
 export function MadeBy({ known, brand, from }: { known: boolean; brand: Brand | null | undefined; from?: string }) {
@@ -78,7 +78,7 @@ export function MadeBy({ known, brand, from }: { known: boolean; brand: Brand | 
  * A document anybody can read, by its link.
  *
  * No session and nothing around it: the title, the words, the pictures, when
- * it last changed, and the way to Tuff under it — or the workspace's own
+ * it last changed, and the way to Compound under it — or the workspace's own
  * name and mark, where its plan wears them. Read-only, in the product's own
  * reading style, light or dark as the reader's system is.
  */
@@ -103,7 +103,7 @@ export function PublicDoc({ token }: { token: string }) {
     }
   }, [token])
   useEffect(() => {
-    document.title = doc ? `${doc.name} — ${doc.brand?.name ?? 'Tuff'}` : missing ? W.notSharedTitle : 'Tuff'
+    document.title = doc ? `${doc.name} — ${doc.brand?.name ?? 'Compound'}` : missing ? W.notSharedTitle : 'Compound'
     /* And the tab's icon: the workspace's mark where it wears one. */
     wearBrand(doc?.brand ?? null)
   }, [doc, missing])

@@ -1,7 +1,7 @@
 import type { Sent } from './en.js'
 import { one } from './grammar.js'
 
-/** What Tuff sends out, in Spanish — the English's keys, `en.ts`. */
+/** What Compound sends out, in Spanish — the English's keys, `en.ts`. */
 export const SENT_ES: Sent = {
   letter: {
     colon: ':',
@@ -9,127 +9,127 @@ export const SENT_ES: Sent = {
     fallback: 'Si el botón no funciona, abre este enlace:',
   },
   mailCode: {
-    subject: (code: string) => `${code} es tu código de Tuff`,
+    subject: (code: string) => `${code} es tu código de Compound`,
     code: (code: string) => `Tu código es ${code}. Es válido durante diez minutos.`,
     whoTwofaOff:
-      'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido desactivar la autenticación en dos pasos. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
+      'Alguien con la sesión iniciada en tu cuenta de Compound ha pedido desactivar la autenticación en dos pasos. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
     whoTwofa:
-      'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido activar la autenticación en dos pasos. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
+      'Alguien con la sesión iniciada en tu cuenta de Compound ha pedido activar la autenticación en dos pasos. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
     whoWays:
-      'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido añadir o quitar una forma de iniciar sesión. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
+      'Alguien con la sesión iniciada en tu cuenta de Compound ha pedido añadir o quitar una forma de iniciar sesión. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
     whoMail:
-      'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido cambiar cómo envía correos este servidor. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
+      'Alguien con la sesión iniciada en tu cuenta de Compound ha pedido cambiar cómo envía correos este servidor. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
     whoLeave:
-      'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido eliminarla o transferir un espacio de trabajo. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
-    open: 'Abrir Tuff',
+      'Alguien con la sesión iniciada en tu cuenta de Compound ha pedido eliminarla o transferir un espacio de trabajo. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
+    open: 'Abrir Compound',
   },
   factorOn: {
-    subject: 'Autenticación en dos pasos activada en tu cuenta de Tuff',
-    what: 'Ahora, para iniciar sesión en tu cuenta de Tuff se pide un código de una aplicación de autenticación.',
+    subject: 'Autenticación en dos pasos activada en tu cuenta de Compound',
+    what: 'Ahora, para iniciar sesión en tu cuenta de Compound se pide un código de una aplicación de autenticación.',
     then: 'Si no has sido tú, restablece tu contraseña desde la página de inicio de sesión en un plazo de siete días. Así se desactiva la autenticación en dos pasos y se cierra la sesión de todos.',
-    open: 'Abrir Tuff',
+    open: 'Abrir Compound',
   },
   wayIn: {
-    addedSubject: (name: string) => `Ya puedes iniciar sesión en tu cuenta de Tuff con ${name}`,
-    removedSubject: (name: string) => `Se ha quitado ${name} de tu cuenta de Tuff`,
-    added: (who: string) => `Se ha añadido ${who} como forma de iniciar sesión en tu cuenta de Tuff.`,
-    removed: (who: string) => `Ya no se puede iniciar sesión en tu cuenta de Tuff con ${who}.`,
+    addedSubject: (name: string) => `Ya puedes iniciar sesión en tu cuenta de Compound con ${name}`,
+    removedSubject: (name: string) => `Se ha quitado ${name} de tu cuenta de Compound`,
+    added: (who: string) => `Se ha añadido ${who} como forma de iniciar sesión en tu cuenta de Compound.`,
+    removed: (who: string) => `Ya no se puede iniciar sesión en tu cuenta de Compound con ${who}.`,
     then: 'Si no has sido tú, cambia tu contraseña y cierra la sesión en tus otros dispositivos desde la configuración de tu cuenta.',
-    open: 'Abrir Tuff',
+    open: 'Abrir Compound',
   },
   emailTaken: {
-    subject: 'Alguien ha intentado usar este correo en otra cuenta de Tuff',
-    what: 'Alguien ha pedido cambiar el correo electrónico de una cuenta de Tuff a esta dirección. Esta dirección ya tiene una cuenta, así que no ha cambiado nada.',
+    subject: 'Alguien ha intentado usar este correo en otra cuenta de Compound',
+    what: 'Alguien ha pedido cambiar el correo electrónico de una cuenta de Compound a esta dirección. Esta dirección ya tiene una cuenta, así que no ha cambiado nada.',
     then: 'Si querías usar esta dirección, inicia sesión con ella. Si no has sido tú, no tienes que hacer nada.',
     signIn: 'Iniciar sesión',
   },
   emailConfirm: {
-    subject: 'Confirma tu nuevo correo electrónico de Tuff',
-    what: 'Alguien ha pedido cambiar el correo electrónico de una cuenta de Tuff a esta dirección.',
+    subject: 'Confirma tu nuevo correo electrónico de Compound',
+    what: 'Alguien ha pedido cambiar el correo electrónico de una cuenta de Compound a esta dirección.',
     then: 'Confirma el cambio para iniciar sesión con esta dirección a partir de ahora. El enlace caduca en 24 horas. Si no has sido tú, ignora este correo y no cambiará nada.',
     forward: 'No reenvíes este correo a nadie.',
     confirm: 'Confirmar el nuevo correo',
   },
   emailApprove: {
-    subject: 'Aprueba un nuevo correo para tu cuenta de Tuff',
-    what: (to: string) => `Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido cambiar su correo electrónico a ${to}.`,
+    subject: 'Aprueba un nuevo correo para tu cuenta de Compound',
+    what: (to: string) => `Alguien con la sesión iniciada en tu cuenta de Compound ha pedido cambiar su correo electrónico a ${to}.`,
     then: 'Si has sido tú, aprueba el cambio y enviaremos un enlace a la nueva dirección para terminar. Si no has sido tú, ignora este correo y no cambiará nada. Después ve a Cuenta y cierra la sesión en los dispositivos que no sean tuyos.',
     approve: 'Aprobar el cambio',
   },
   emailChanged: {
-    subject: 'Se ha cambiado el correo de tu cuenta de Tuff',
-    what: (masked: string) => `El correo electrónico de tu cuenta de Tuff se ha cambiado a ${masked}.`,
+    subject: 'Se ha cambiado el correo de tu cuenta de Compound',
+    what: (masked: string) => `El correo electrónico de tu cuenta de Compound se ha cambiado a ${masked}.`,
     thenSupport: (support: string) =>
       `Si has sido tú, no tienes que hacer nada. Si no, escribe a ${support} desde esta dirección y lo restableceremos.`,
     thenOwner: 'Si has sido tú, no tienes que hacer nada. Si no, avisa al propietario de este servidor.',
     signIn: 'Iniciar sesión',
   },
   emailNowSignsIn: {
-    subject: 'Este correo ahora da acceso a una cuenta de Tuff',
-    what: (name: string) => `Esta dirección ahora da acceso a la cuenta de Tuff ${name}.`,
+    subject: 'Este correo ahora da acceso a una cuenta de Compound',
+    what: (name: string) => `Esta dirección ahora da acceso a la cuenta de Compound ${name}.`,
     thenSupport: (support: string) => `Si no has sido tú, no uses esa cuenta y escribe a ${support} desde esta dirección.`,
     thenOwner: 'Si no has sido tú, no uses esa cuenta y avisa al propietario de este servidor.',
     signIn: 'Iniciar sesión',
   },
   passwordChanged: {
-    subject: 'Se ha cambiado la contraseña de tu cuenta de Tuff',
-    what: 'La contraseña de tu cuenta de Tuff se acaba de cambiar y se ha cerrado la sesión en tus otros dispositivos.',
+    subject: 'Se ha cambiado la contraseña de tu cuenta de Compound',
+    what: 'La contraseña de tu cuenta de Compound se acaba de cambiar y se ha cerrado la sesión en tus otros dispositivos.',
     then: 'Si no has sido tú, restablece tu contraseña ahora y revisa los dispositivos en Cuenta.',
     reset: 'Restablecer contraseña',
   },
   alreadyHere: {
-    subject: 'Ya tienes una cuenta de Tuff',
-    what: 'Alguien ha intentado registrarse en Tuff con esta dirección de correo, pero ya tiene una cuenta.',
+    subject: 'Ya tienes una cuenta de Compound',
+    what: 'Alguien ha intentado registrarse en Compound con esta dirección de correo, pero ya tiene una cuenta.',
     how: (origin: string) => `Inicia sesión con esta dirección. Si has olvidado tu contraseña, crea una nueva en ${origin}/forgot.`,
     then: 'Si no has sido tú, no ha cambiado nada y no tienes que hacer nada.',
     signIn: 'Iniciar sesión',
   },
   choosePassword: {
-    subject: 'Confirma tu correo electrónico para Tuff',
-    what: 'Te damos la bienvenida a Tuff. Confirma tu correo electrónico y elige una contraseña para terminar de registrarte.',
-    then: 'El enlace caduca en 24 horas. Si no te has registrado en Tuff, ignora este correo. No pasa nada hasta que se usa el enlace.',
+    subject: 'Confirma tu correo electrónico para Compound',
+    what: 'Te damos la bienvenida a Compound. Confirma tu correo electrónico y elige una contraseña para terminar de registrarte.',
+    then: 'El enlace caduca en 24 horas. Si no te has registrado en Compound, ignora este correo. No pasa nada hasta que se usa el enlace.',
     confirm: 'Elegir una contraseña',
   },
   resetLink: {
-    subject: 'Crea una nueva contraseña para Tuff',
-    what: 'Alguien ha pedido crear una nueva contraseña para tu cuenta de Tuff.',
+    subject: 'Crea una nueva contraseña para Compound',
+    what: 'Alguien ha pedido crear una nueva contraseña para tu cuenta de Compound.',
     then: 'El enlace caduca en 1 hora y solo se puede usar una vez. Si no has sido tú, ignora este correo y no cambiará nada.',
     set: 'Crear una nueva contraseña',
   },
   passwordReset: {
-    subject: 'Se ha restablecido la contraseña de tu cuenta de Tuff',
+    subject: 'Se ha restablecido la contraseña de tu cuenta de Compound',
     reset:
-      'Se acaba de restablecer la contraseña de tu cuenta de Tuff. Se ha cerrado la sesión en todos los dispositivos y se han revocado los tokens de las herramientas conectadas.',
-    set: 'Se acaba de establecer una contraseña para tu cuenta de Tuff. Se ha cerrado la sesión en todos los dispositivos.',
+      'Se acaba de restablecer la contraseña de tu cuenta de Compound. Se ha cerrado la sesión en todos los dispositivos y se han revocado los tokens de las herramientas conectadas.',
+    set: 'Se acaba de establecer una contraseña para tu cuenta de Compound. Se ha cerrado la sesión en todos los dispositivos.',
     thenSupport: (support: string) => `Si no has sido tú, vuelve a restablecer tu contraseña y escribe a ${support}.`,
     thenOwner: 'Si no has sido tú, vuelve a restablecer tu contraseña y avisa al propietario de este servidor.',
     again: 'Restablecer contraseña',
   },
   setupTest: {
-    subject: 'Un correo de prueba de Tuff',
-    line: 'El correo de tu servidor de Tuff funciona. Lo has enviado desde la pantalla de configuración.',
-    open: 'Abrir Tuff',
+    subject: 'Un correo de prueba de Compound',
+    line: 'El correo de tu servidor de Compound funciona. Lo has enviado desde la pantalla de configuración.',
+    open: 'Abrir Compound',
   },
   instanceTest: {
-    subject: 'Un correo de prueba de Tuff',
-    line: 'El correo de tu servidor de Tuff funciona. Has pedido este correo en Configuración del servidor.',
-    open: 'Abrir Tuff',
+    subject: 'Un correo de prueba de Compound',
+    line: 'El correo de tu servidor de Compound funciona. Has pedido este correo en Configuración del servidor.',
+    open: 'Abrir Compound',
   },
   handOver: {
-    open: 'Abrir Tuff',
+    open: 'Abrir Compound',
     yours: 'tu espacio de trabajo',
     them: 'esa persona',
-    gaveSubject: 'Has transferido un espacio de trabajo en Tuff',
+    gaveSubject: 'Has transferido un espacio de trabajo en Compound',
     gave: (who: string, where: string) =>
       `Has transferido la propiedad de “${where}” a ${who}. Ahora eres miembro, en todos los proyectos que podías abrir.`,
     gaveThen: 'Si no has sido tú, pídele que te lo devuelva y cambia tu contraseña.',
-    tookSubject: 'Se te ha transferido un espacio de trabajo en Tuff',
+    tookSubject: 'Se te ha transferido un espacio de trabajo en Compound',
     took: (where: string) => `La propiedad de “${where}” es ahora tuya: sus miembros y todos sus proyectos.`,
   },
   workspaceDeleted: {
-    open: 'Abrir Tuff',
-    subject: 'Se ha eliminado un espacio de trabajo en Tuff',
-    mineSubject: 'Has eliminado un espacio de trabajo en Tuff',
+    open: 'Abrir Compound',
+    subject: 'Se ha eliminado un espacio de trabajo en Compound',
+    mineSubject: 'Has eliminado un espacio de trabajo en Compound',
     gone: (place: string, by: string | null) =>
       by
         ? `${by} ha eliminado el espacio de trabajo “${place}”. Sus proyectos, tareas, conversaciones y archivos se han eliminado con él.`
@@ -219,15 +219,15 @@ export const SENT_ES: Sent = {
   signIn: {
     newSignIn: 'Nuevo inicio de sesión',
     unknownDevice: 'Dispositivo desconocido',
-    app: 'Aplicación de Tuff',
+    app: 'Aplicación de Compound',
     on: (browser: string, system: string) => `${browser} en ${system}`,
-    subject: 'Nuevo inicio de sesión en tu cuenta de Tuff',
-    what: (where: string, when: string) => `Se ha iniciado sesión en tu cuenta de Tuff en ${where}, ${when}.`,
+    subject: 'Nuevo inicio de sesión en tu cuenta de Compound',
+    what: (where: string, when: string) => `Se ha iniciado sesión en tu cuenta de Compound en ${where}, ${when}.`,
     then: 'Si has sido tú, no tienes que hacer nada. Si no, cierra la sesión en ese dispositivo desde Cuenta y cambia tu contraseña.',
     review: 'Revisar dispositivos',
   },
   digest: {
-    subject: (n: number) => (one(n, 'es') ? 'Una cosa te espera en Tuff' : `${n} cosas te esperan en Tuff`),
+    subject: (n: number) => (one(n, 'es') ? 'Una cosa te espera en Compound' : `${n} cosas te esperan en Compound`),
     subjectBranded: (n: number) => (one(n, 'es') ? 'Una cosa te espera' : `${n} cosas te esperan`),
     hi: (name: string) => `Hola, ${name}. Esto es lo que aún no has leído.`,
     more: (n: number, where: string) => `Y ${n} más en ${where}.`,
@@ -236,11 +236,11 @@ export const SENT_ES: Sent = {
     daily: 'Un correo al día, con lo que no has leído.',
   },
   invite: {
-    subject: 'Invitación para unirte a un espacio de trabajo en Tuff',
+    subject: 'Invitación para unirte a un espacio de trabajo en Compound',
     subjectBranded: 'Invitación para unirte a un espacio de trabajo',
     someone: 'Alguien',
     theirs: 'su espacio de trabajo',
-    invited: (sender: string, ws: string) => `${sender} te ha invitado a unirte a “${ws}” en Tuff.`,
+    invited: (sender: string, ws: string) => `${sender} te ha invitado a unirte a “${ws}” en Compound.`,
     invitedBranded: (sender: string, ws: string) => `${sender} te ha invitado a unirte a “${ws}”.`,
     project: (names: string[]) =>
       names.length === 1
@@ -248,7 +248,7 @@ export const SENT_ES: Sent = {
         : `Tendrás acceso a estos proyectos: ${names.map((n) => `“${n}”`).join(', ')}.`,
     expires: (n: number) => `La invitación caduca en ${n} ${one(n, 'es') ? 'día' : 'días'}.`,
     join: 'Aceptar la invitación',
-    sentWith: 'Enviado con Tuff.',
+    sentWith: 'Enviado con Compound.',
   },
   feedback: {
     subject: 'Confirma tu solicitud',

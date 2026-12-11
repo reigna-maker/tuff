@@ -3,14 +3,14 @@ import type { Words } from '../../data/words.js'
 import type { ReactNode } from 'react'
 
 export const CONNECT: Words<typeof en.CONNECT> = {
-  docTitle: 'Подключение агента — Tuff',
+  docTitle: 'Подключение агента — Compound',
   badLink: 'Эта ссылка для подключения недействительна. Начните заново в своём агенте.',
   didntWork: 'Не получилось. Попробуйте ещё раз.',
   connectAnAgent: 'Подключить агента',
-  signInFirst: 'Сначала войдите в Tuff, затем вы вернётесь сюда, чтобы разрешить доступ.',
+  signInFirst: 'Сначала войдите в Compound, затем вы вернётесь сюда, чтобы разрешить доступ.',
   signIn: 'Войти',
   connectNamed: (agent: string) => `Подключить ${agent}`,
-  wants: (agent: ReactNode) => <>{agent} хочет работать в Tuff от вашего имени.</>,
+  wants: (agent: ReactNode) => <>{agent} хочет работать в Compound от вашего имени.</>,
   goesTo: (host: ReactNode) => <>После разрешения вы перейдёте на {host}. Если этот адрес вам незнаком, отмените.</>,
   workspace: 'Рабочее пространство',
   canChange: 'Сможет читать и изменять ваши проекты, задачи, документы и чаты — так же, как вы.',
@@ -20,7 +20,7 @@ export const CONNECT: Words<typeof en.CONNECT> = {
   you: (name: string) => `${name} (вы)`,
   wantsAs: (client: ReactNode, agent: ReactNode) => (
     <>
-      {client} хочет работать в Tuff как {agent}.
+      {client} хочет работать в Compound как {agent}.
     </>
   ),
   agentCanChange: (agent: string) => `Работает только в проектах агента ${agent} и с его правами.`,

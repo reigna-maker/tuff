@@ -14,7 +14,7 @@ export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
   symbol: '符号',
   firstLetter: '首字母',
   colour: '颜色',
-  branded: '共享的文档、反馈页面和邮件会显示这个名称和图片，而不是 Tuff。',
+  branded: '共享的文档、反馈页面和邮件会显示这个名称和图片，而不是 Compound。',
   creatingProjects: '创建项目',
   creatingProjectsHint: '谁可以创建项目。所有者始终可以，你也可以在“成员与智能体”中允许指定的人。',
   invitingPeople: '邀请成员',

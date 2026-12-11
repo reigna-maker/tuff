@@ -19,5 +19,5 @@ export const HOST_JOIN: Words<typeof en.HOST_JOIN> = {
   couldntJoin: 'Tidak dapat bergabung. Coba lagi.',
   confirmFirst: 'Konfirmasi email Anda terlebih dahulu. Buka tautan yang kami kirim, lalu kembali ke undangan ini.',
   noLonger: 'Undangan ini tidak berlaku lagi. Minta undangan baru kepada orang yang mengundang Anda.',
-  sameEmail: 'Sudah memakai Tuff? Gunakan email yang sama.',
+  sameEmail: 'Sudah memakai Compound? Gunakan email yang sama.',
 }

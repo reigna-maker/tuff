@@ -38,7 +38,7 @@ export function deviceName(ua: string | null | undefined, language: Tongue = 'en
   const w = signInWords(language)
   const said = (ua ?? '').slice(0, 400)
   if (!said) return w.unknownDevice
-  const app = /^Tuff\b|\bTuff\/|CFNetwork\/|okhttp\/|\bElectron\//i.test(said)
+  const app = /^Compound\b|\bTuff\/|CFNetwork\/|okhttp\/|\bElectron\//i.test(said)
   const browser = app
     ? w.app
     : /Edg(e|A|iOS)?\//.test(said)

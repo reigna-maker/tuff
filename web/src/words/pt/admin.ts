@@ -4,7 +4,7 @@ import { one } from './grammar.js'
 
 export const ADMIN: Words<typeof en.ADMIN> = {
   webhooksHint:
-    'Envia cada alteração do espaço de trabalho para uma URL. Cada entrega é assinada, para que o destinatário possa verificar que veio do Tuff.',
+    'Envia cada alteração do espaço de trabalho para uma URL. Cada entrega é assinada, para que o destinatário possa verificar que veio do Compound.',
   lastResponse: (status: number) => `Última resposta ${status}`,
   noDeliveries: 'Nenhuma entrega ainda',
   off: 'Desativado',

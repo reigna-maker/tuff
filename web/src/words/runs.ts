@@ -41,14 +41,14 @@ export const RUNS = say('runs', 'RUNS', {
   /* Nobody woke it: somebody started it in a terminal, and its CLI's hooks said its work. */
   inTerminal: 'Started in a terminal',
   inTerminalOn: (machine: string) => `Started in a terminal on ${machine}`,
-  /* Why it failed, when Tuff knows. */
+  /* Why it failed, when Compound knows. */
   runnerLost: 'Its runner stopped answering',
   reachChanged: 'It’s no longer reached by a runner',
   nowRunner: 'It’s reached by a runner now',
   disconnected: 'It was disconnected',
   tooOld: 'Its CLI is too old to run',
-  /* The person's own Tuff is in its CLI's MCP settings, and the run could not keep it out. */
-  yourTuffServer: 'Its CLI has another Tuff connection the run couldn’t keep out',
+  /* The person's own Compound is in its CLI's MCP settings, and the run could not keep it out. */
+  yourTuffServer: 'Its CLI has another Compound connection the run couldn’t keep out',
   unaskedTool: 'Its CLI used a tool without asking, so the run was stopped',
   otherMcp: 'Its CLI connected another MCP server, so the run was stopped',
   /* Grok Build under careful: it runs only with “Run commands without asking” on, for now. */

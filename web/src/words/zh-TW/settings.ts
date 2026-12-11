@@ -10,7 +10,7 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   profile: '個人資料',
   profileAbout: '你的大頭貼、姓名、職稱、電子郵件和密碼。',
   preferences: '偏好設定',
-  preferencesAbout: '你的語言，以及 Tuff 在此裝置上的外觀。',
+  preferencesAbout: '你的語言，以及 Compound 在此裝置上的外觀。',
   appearance: '外觀',
   theme: '主題',
   themeHint: '儲存在此裝置上。',

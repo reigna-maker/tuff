@@ -12,7 +12,7 @@
  * The icon worn is the place's mark — the open project's, or the
  * workspace's (`faviconPlace`, `data/tabMark.ts`,
  * `docs/specs/window-title.md`) — or, where there is no place, a branded
- * workspace's mark (`faviconWorn`, `data/brand.ts`), or Tuff's: the dot is drawn over whichever
+ * workspace's mark (`faviconWorn`, `data/brand.ts`), or Compound's: the dot is drawn over whichever
  * it is.
  */
 let base: HTMLImageElement | null = null

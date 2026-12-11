@@ -36,7 +36,7 @@ export const INSTANCE: Words<typeof en.INSTANCE> = {
   notThem: 'Не збігається. Спробуйте ще раз.',
   version: 'Версія',
   running: (v: string) => `Версія ${v}`,
-  checkOn: 'Tuff перевіряє нові версії раз на день.',
+  checkOn: 'Compound перевіряє нові версії раз на день.',
   checkOff: 'Перевірку нових версій вимкнено.',
   unreleased: 'Збірка для розробки. Нові версії не перевіряє.',
   isOut: (v: string) => `Вийшла версія ${v}`,

@@ -15,7 +15,7 @@ export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
   symbol: 'Símbolo',
   firstLetter: 'Primera letra',
   colour: 'Color',
-  branded: 'Los documentos compartidos, las páginas de comentarios y los correos muestran este nombre y esta imagen en lugar de Tuff.',
+  branded: 'Los documentos compartidos, las páginas de comentarios y los correos muestran este nombre y esta imagen en lugar de Compound.',
   creatingProjects: 'Crear proyectos',
   creatingProjectsHint:
     'Quién puede crear proyectos. El propietario siempre puede, y puedes permitírselo a personas concretas en Personas y agentes.',

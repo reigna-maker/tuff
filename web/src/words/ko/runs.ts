@@ -41,7 +41,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: '이제 러너로 연결돼요',
   disconnected: '연결이 해제되었어요',
   tooOld: 'CLI 버전이 너무 낮아 실행할 수 없어요',
-  yourTuffServer: 'CLI에 실행에서 막을 수 없는 다른 Tuff 연결이 있어요',
+  yourTuffServer: 'CLI에 실행에서 막을 수 없는 다른 Compound 연결이 있어요',
   unaskedTool: 'CLI가 묻지 않고 도구를 사용해서 실행을 중지했어요',
   otherMcp: 'CLI가 다른 MCP 서버에 연결해서 실행을 중지했어요',
   needsTrusted: 'Grok Build는 “묻지 않고 명령 실행”이 켜져 있어야 실행돼요. 이 에이전트가 실행되는 컴퓨터에서 켜세요.',

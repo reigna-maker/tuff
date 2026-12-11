@@ -11,7 +11,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   connect: 'Підключити GitHub',
   linkYoursFirst: 'Підключіть свій GitHub',
   linkYoursFirstHint:
-    'Спершу ваш власний GitHub, щоб Tuff бачив, що встановлення, яке ви робите, — ваше. Потім підключіть робочий простір.',
+    'Спершу ваш власний GitHub, щоб Compound бачив, що встановлення, яке ви робите, — ваше. Потім підключіть робочий простір.',
   connecting: 'Підключення…',
   disconnect: 'Відключити',
   connectedTo: (who: string) => `Підключено: ${who}`,
@@ -92,7 +92,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
     checking: 'GitHub ще перевіряє конфлікти. Спробуйте ще раз за мить.',
     behind: 'Ця гілка відстає від базової. Спершу оновіть її на GitHub.',
     blocked: 'Захист гілки на GitHub поки не дозволяє це злити.',
-    link_github: 'Підключіть свій GitHub у налаштуваннях акаунта, щоб зливати з Tuff.',
+    link_github: 'Підключіть свій GitHub у налаштуваннях акаунта, щоб зливати з Compound.',
     github_forbidden: 'Ваш акаунт GitHub не може зливати в цей репозиторій.',
     not_this_repository: 'Цей pull request не в репозиторії проєкту.',
     moved: 'Надійшли нові коміти. Перегляньте pull request ще раз перед злиттям.',

@@ -3,7 +3,7 @@ import type { Words } from '../../data/words.js'
 
 export const API: Words<typeof en.API> = {
   notOnBoard: 'Un tableau ne peut pas faire cela.',
-  notAnswering: 'Tuff ne répond pas pour le moment. Réessayez dans un instant.',
+  notAnswering: 'Compound ne répond pas pour le moment. Réessayez dans un instant.',
   couldNotSignIn: 'Connexion impossible',
   couldNotJoin: 'Impossible de rejoindre l’espace de travail. Réessayez.',
 }

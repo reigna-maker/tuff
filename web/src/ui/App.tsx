@@ -48,7 +48,7 @@ import { useAskedTask } from './app/askedTask.js'
 /*
  * Back in the browser after a sign-in the Mac app began: the page that
  * hands the ticket to the app, whoever this browser is already signed in
- * as — a browser signed in to Tuff is the usual case, and the app would
+ * as — a browser signed in to Compound is the usual case, and the app would
  * otherwise draw its own screens over the way back. Read once, as the page
  * loads: the page takes the ticket out of the address at once.
  */

@@ -2,7 +2,7 @@ import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
 export const JOIN: Words<typeof en.JOIN> = {
-  docTitle: 'Katıl — Tuff',
+  docTitle: 'Katıl — Compound',
   docTitleIn: (workspace: string) => `Katıl — ${workspace}`,
   couldntJoin: 'Katılınamadı. Tekrar deneyin.',
   enterAll: 'Adınızı, e-postanızı ve şifrenizi girin.',
@@ -21,7 +21,7 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `Bu davet ${email} adresine gönderildi.`,
   joining: 'Katılınıyor…',
   anotherAccount: 'Başka bir hesap kullan',
-  newOrNot: 'Tuff’ta yeni misiniz? Bir şifre seçin. Zaten hesabınız var mı? Onun e-postasını ve şifresini kullanın.',
+  newOrNot: 'Compound’ta yeni misiniz? Bir şifre seçin. Zaten hesabınız var mı? Onun e-postasını ve şifresini kullanın.',
   yourName: 'Adınız',
   email: 'E-posta',
   code: 'Uygulamanızdaki kod veya bir yedek kod',

@@ -3,7 +3,7 @@ import type { Words } from '../../data/words.js'
 import { josa } from './grammar.js'
 
 export const ADMIN: Words<typeof en.ADMIN> = {
-  webhooksHint: '워크스페이스의 모든 변경 사항을 URL로 보내요. 전송마다 서명이 붙어서 받는 쪽에서 Tuff가 보낸 것인지 확인할 수 있어요.',
+  webhooksHint: '워크스페이스의 모든 변경 사항을 URL로 보내요. 전송마다 서명이 붙어서 받는 쪽에서 Compound가 보낸 것인지 확인할 수 있어요.',
   lastResponse: (status: number) => `마지막 응답 ${status}`,
   noDeliveries: '아직 전송 내역이 없어요',
   off: '꺼짐',

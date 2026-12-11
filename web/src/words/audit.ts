@@ -39,7 +39,7 @@ export const AUDIT = say('audit', 'AUDIT', {
   workspaceRestored: 'The workspace was restored',
   connected: (who: string, what: string) => `${who} connected ${what}`,
   disconnected: (who: string, what: string) => `${who} disconnected ${what}`,
-  /* Tuff's connector signed in as an agent. */
+  /* Compound's connector signed in as an agent. */
   linkedAs: (who: string, client: string, agent: string) => `${who} connected ${client} as ${agent}`,
   unlinkedFrom: (who: string, client: string, agent: string) => `${who} disconnected ${client} from ${agent}`,
   /* Work brought across from another product. */

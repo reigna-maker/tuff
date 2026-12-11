@@ -41,7 +41,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: 'Теперь он работает через раннер',
   disconnected: 'Он был отключён',
   tooOld: 'Его CLI слишком старый для запуска',
-  yourTuffServer: 'В его CLI есть другое подключение к Tuff, которое запуск не смог исключить',
+  yourTuffServer: 'В его CLI есть другое подключение к Compound, которое запуск не смог исключить',
   unaskedTool: 'Его CLI использовал инструмент без запроса, поэтому запуск остановлен',
   otherMcp: 'Его CLI подключил другой MCP-сервер, поэтому запуск остановлен',
   needsTrusted:

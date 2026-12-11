@@ -2,7 +2,7 @@ import type { MiddlewareHandler } from 'hono'
 import { env } from './env.js'
 
 /*
- * Tuff tried on one computer over plain http.
+ * Compound tried on one computer over plain http.
  * Whether it is on is `env.tryLocalhost`, which refused to start the server
  * on any `APP_URL` but `http://localhost` or `http://127.0.0.1`.
  */
@@ -47,11 +47,11 @@ export const FORWARDING = [
 export const onlyLocalhost: MiddlewareHandler = async (c, next) => {
   if (!env.tryLocalhost) return next()
   if (loopbackHost(c.req.header('host')) && !FORWARDING.some((h) => c.req.header(h) !== undefined)) return next()
-  return c.text(`This Tuff is for trying on one computer. Open it at ${env.appUrl}.`, 421)
+  return c.text(`This Compound is for trying on one computer. Open it at ${env.appUrl}.`, 421)
 }
 
 /**
- * The `Host` a request the server makes to itself says, while Tuff is being
+ * The `Host` a request the server makes to itself says, while Compound is being
  * tried on this computer. `app.request` with a path sends none, so the gate
  * above answered every one of them 421: MCP's tools, an import, a feedback
  * page's task, the GitHub work — everything the server does by asking
@@ -63,7 +63,7 @@ export function insideHost(): Record<string, string> {
 }
 
 /**
- * `; Secure` for a cookie that asks for it, except where Tuff is being
+ * `; Secure` for a cookie that asks for it, except where Compound is being
  * tried on this computer over plain http — where WebKit would refuse a
  * `Secure` cookie and every picture would stop loading. The file pass asks
  * in production only, as it always has; the sign-up binding always.

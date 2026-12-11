@@ -834,7 +834,7 @@ const OTHER = ' other'
 /**
  * What its CLIs have on the machine it runs on, as its runner last said:
  * the skills and MCP servers of each, by name and where they come from,
- * read only. A server that reaches this Tuff is turned off for every run,
+ * read only. A server that reaches this Compound is turned off for every run,
  * and says so.
  */
 export function Capabilities({ agent }: { agent: AgentSettingsRow }) {

@@ -35,7 +35,7 @@ export const INSTANCE: Words<typeof en.INSTANCE> = {
   notThem: 'Cela ne correspond pas. Réessayez.',
   version: 'Version',
   running: (v: string) => `Version ${v}`,
-  checkOn: 'Tuff recherche une nouvelle version une fois par jour.',
+  checkOn: 'Compound recherche une nouvelle version une fois par jour.',
   checkOff: 'La recherche de nouvelles versions est désactivée.',
   unreleased: 'Une version de développement. Elle ne recherche pas de nouvelles versions.',
   isOut: (v: string) => `La version ${v} est disponible`,

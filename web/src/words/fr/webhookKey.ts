@@ -18,11 +18,11 @@ export const WEBHOOK_KEY: Words<typeof en.WEBHOOK_KEY> = {
   routineUrl: 'URL de la routine',
   routineUrlHint: 'Depuis le déclencheur API de la routine sur claude.ai/code/routines.',
   routineRights:
-    'Quand vous connectez le connecteur MCP de Tuff pour la routine, connectez-vous en tant que cet agent. Elle travaille alors avec les droits et les projets de cet agent. Connectée en votre nom, elle a tous les vôtres.',
+    'Quand vous connectez le connecteur MCP de Compound pour la routine, connectez-vous en tant que cet agent. Elle travaille alors avec les droits et les projets de cet agent. Connectée en votre nom, elle a tous les vôtres.',
   routineToken: 'Jeton de la routine',
-  routineTokenHint: 'Envoyé comme Authorization. 30 lancements par heure au plus ; Tuff n’en envoie pas davantage.',
+  routineTokenHint: 'Envoyé comme Authorization. 30 lancements par heure au plus ; Compound n’en envoie pas davantage.',
   routineBadUrl: 'Utilisez l’URL de la routine : https://api.anthropic.com/v1/claude_code/routines/…/fire',
   routineLimit: '30 lancements par heure au plus.',
   routineMade:
-    'Copiez le jeton maintenant : il ne sera plus affiché. La routine lit et répond via le connecteur MCP de Tuff, ou avec ce jeton.',
+    'Copiez le jeton maintenant : il ne sera plus affiché. La routine lit et répond via le connecteur MCP de Compound, ou avec ce jeton.',
 }

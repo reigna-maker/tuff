@@ -23,5 +23,5 @@ export const HOST_JOIN = say('hostJoin', 'HOST_JOIN', {
   couldntJoin: 'Couldn’t join. Try again.',
   confirmFirst: 'Confirm your email first. Open the link we sent you, then come back to this invitation.',
   noLonger: 'This invitation is no longer valid. Ask the person who invited you for a new one.',
-  sameEmail: 'Already use Tuff? Use the same email.',
+  sameEmail: 'Already use Compound? Use the same email.',
 })

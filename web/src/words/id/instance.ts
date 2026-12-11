@@ -35,7 +35,7 @@ export const INSTANCE: Words<typeof en.INSTANCE> = {
   notThem: 'Tidak cocok. Coba lagi.',
   version: 'Versi',
   running: (v: string) => `Versi ${v}`,
-  checkOn: 'Tuff memeriksa versi baru sekali sehari.',
+  checkOn: 'Compound memeriksa versi baru sekali sehari.',
   checkOff: 'Pemeriksaan versi baru dinonaktifkan.',
   unreleased: 'Build pengembangan. Tidak memeriksa versi baru.',
   isOut: (v: string) => `Versi ${v} sudah tersedia`,

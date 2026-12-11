@@ -2,11 +2,11 @@ import { say } from '../data/words.js'
 
 /** Your own server's first opening — `ui/Setup.tsx`. */
 export const SETUP = say('setup', 'SETUP', {
-  docTitle: 'Set up Tuff',
+  docTitle: 'Set up Compound',
   step: (n: number) => `Step ${n} of 2`,
 
   mailTitle: 'Set up email.',
-  mailIntro: 'Tuff sends invitations, notifications and password reset links by email.',
+  mailIntro: 'Compound sends invitations, notifications and password reset links by email.',
   testTo: 'Send a test email to',
   test: 'Send a test email',
   testing: 'Sending…',
@@ -16,8 +16,8 @@ export const SETUP = say('setup', 'SETUP', {
   skip: 'Skip for now',
 
   skipTitle: 'Continue without email?',
-  skipWont: 'Without email, Tuff can’t send invitations, notifications or password reset links.',
-  skipWill: 'You can still invite people: Tuff shows you a link to send them yourself.',
+  skipWont: 'Without email, Compound can’t send invitations, notifications or password reset links.',
+  skipWill: 'You can still invite people: Compound shows you a link to send them yourself.',
   skipLater: 'You can set up email later in Server settings.',
   skipGo: 'Continue without email',
   back: 'Back',
@@ -36,5 +36,5 @@ export const SETUP = say('setup', 'SETUP', {
   done: 'It already has an owner. Sign in to continue.',
   signIn: 'Sign in',
   tooMany: 'Too many attempts. Try again in a few minutes.',
-  couldntReach: 'Couldn’t reach Tuff. Check your connection and try again.',
+  couldntReach: 'Couldn’t reach Compound. Check your connection and try again.',
 })

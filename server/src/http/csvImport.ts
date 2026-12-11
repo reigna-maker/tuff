@@ -16,7 +16,7 @@ import { notTaking } from '../intake.js'
  * Tasks brought from a spreadsheet.
  *
  * The file is read in the browser; what comes here is its rows, already
- * said in Tuff's words: a title, words, a list of this project, a person by
+ * said in Compound's words: a title, words, a list of this project, a person by
  * email or name, a date, a priority, labels. A page of them is written
  * whole or not at all, in a handful of statements rather than one a row:
  * every task takes the project's counter, and the project waits for the

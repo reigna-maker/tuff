@@ -58,7 +58,7 @@ export function ago(at: string, now = Date.now()): string {
   return relative(-Math.round(s / 86_400), 'day')
 }
 
-/** Why it failed, in words, where Tuff knows; the runner's own code otherwise. */
+/** Why it failed, in words, where Compound knows; the runner's own code otherwise. */
 export function failedSaid(r: Run): string | null {
   const code = r.error_code
   if (!code) return null

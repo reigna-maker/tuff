@@ -3,10 +3,10 @@ import type { Words } from '../../data/words.js'
 import type { ReactNode } from 'react'
 
 export const SIGN_UP: Words<typeof en.SIGN_UP> = {
-  docTitle: '시작하기 — Tuff',
+  docTitle: '시작하기 — Compound',
   tooMany: '시도 횟수가 너무 많아요. 몇 분 후 다시 시도해 주세요.',
   couldntCreate: '계정을 만들지 못했어요. 입력란을 확인하고 다시 시도해 주세요.',
-  couldntReach: 'Tuff에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.',
+  couldntReach: 'Compound에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.',
   checkEmail: '이메일을 확인하세요.',
   differentEmail: '다른 이메일 사용',
   start: '워크스페이스를 시작하세요.',

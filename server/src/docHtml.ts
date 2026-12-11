@@ -17,7 +17,7 @@ type Node = {
   content?: Node[]
 }
 
-/** What a file a body shows is written as: its address in Tuff, and its bytes when it is a picture that was read. */
+/** What a file a body shows is written as: its address in Compound, and its bytes when it is a picture that was read. */
 export type Shown = { href: string | null; src: string | null }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)

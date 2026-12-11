@@ -73,7 +73,7 @@ export function Join({ token }: { token: string }) {
   /* The same face as signing up, which is what this is for somebody new. */
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', 'dark')
-    /* On the workspace's own domain, never Tuff's name in the tab. */
+    /* On the workspace's own domain, never Compound's name in the tab. */
     const own = onHost()
     document.title = own ? W.docTitleIn(own.name) : W.docTitle
   }, [])
@@ -125,7 +125,7 @@ export function Join({ token }: { token: string }) {
   }
 
   /* Whose mark stands above: nobody's until the link is read, then the
-     workspace's where it wears one, else Tuff's. */
+     workspace's where it wears one, else Compound's. */
   if (seen === null)
     return (
       <AuthShell title="" mark={null}>

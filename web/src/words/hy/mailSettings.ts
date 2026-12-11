@@ -18,9 +18,9 @@ export const MAIL_SETTINGS: Words<typeof en.MAIL_SETTINGS> = {
   keyPlaceholder: 're_…',
   saved: 'Պահված է',
   sender: 'Ուղարկող',
-  senderPlaceholder: 'Tuff <tuff@example.com>',
+  senderPlaceholder: 'Compound <tuff@example.com>',
   fromEnv: 'Սահմանված է սերվերի միջավայրով',
-  fromEnvHint: 'Փոխելու համար խմբագրեք SMTP_URL կամ RESEND_API_KEY փոփոխականը .env ֆայլում և վերագործարկեք Tuff-ը։',
+  fromEnvHint: 'Փոխելու համար խմբագրեք SMTP_URL կամ RESEND_API_KEY փոփոխականը .env ֆայլում և վերագործարկեք Compound-ը։',
   via: (how: string, sender: string) => `${how}, ուղարկող՝ ${sender}`,
   couldntSave: 'Չհաջողվեց պահել։ Ստուգեք դաշտերը և նորից փորձեք։',
 }

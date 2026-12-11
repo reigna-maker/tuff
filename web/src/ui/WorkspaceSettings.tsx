@@ -30,7 +30,7 @@ type Look = {
   mark_icon?: string | null
   mark_tint?: number | null
   icon_url?: string | null
-  /** Worn in Tuff's place on what the workspace shows to people. */
+  /** Worn in Compound's place on what the workspace shows to people. */
   brand?: Brand | null | undefined
 }
 

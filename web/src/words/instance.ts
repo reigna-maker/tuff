@@ -41,7 +41,7 @@ export const INSTANCE = say('instance', 'INSTANCE', {
 
   version: 'Version',
   running: (v: string) => `Version ${v}`,
-  checkOn: 'Tuff checks for new versions once a day.',
+  checkOn: 'Compound checks for new versions once a day.',
   checkOff: 'Checking for new versions is off.',
   unreleased: 'A development build. It doesn’t check for new versions.',
   isOut: (v: string) => `Version ${v} is out`,

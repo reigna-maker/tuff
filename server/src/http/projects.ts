@@ -975,7 +975,7 @@ projects.get('/projects/:id/members', async (c) => {
               /* Whom it takes work from —
                  and for Chosen people how many besides its connector. */
               g.takes_work_from, g.created_by as connected_by,
-              /* Whether Tuff can start it, or it comes for its work. */
+              /* Whether Compound can start it, or it comes for its work. */
               g.reach in ('runner', 'webhook') as wakeable,
               /* Whether a trial can be started for it: reached by runner,
                  and its runner's last hello said the CLI it runs keeps a

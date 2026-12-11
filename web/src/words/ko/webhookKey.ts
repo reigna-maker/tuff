@@ -18,10 +18,10 @@ export const WEBHOOK_KEY: Words<typeof en.WEBHOOK_KEY> = {
   routineUrl: '루틴 URL',
   routineUrlHint: 'claude.ai/code/routines에서 루틴의 API 트리거에 있는 URL이에요.',
   routineRights:
-    '루틴에 Tuff의 MCP 커넥터를 연결할 때 이 에이전트로 로그인하세요. 그러면 이 에이전트의 권한과 프로젝트로 작업해요. 내 계정으로 로그인하면 내 권한을 모두 가져요.',
+    '루틴에 Compound의 MCP 커넥터를 연결할 때 이 에이전트로 로그인하세요. 그러면 이 에이전트의 권한과 프로젝트로 작업해요. 내 계정으로 로그인하면 내 권한을 모두 가져요.',
   routineToken: '루틴 토큰',
-  routineTokenHint: 'Authorization으로 보내요. 한 시간에 최대 30번 실행하며, Tuff는 그 이상 보내지 않아요.',
+  routineTokenHint: 'Authorization으로 보내요. 한 시간에 최대 30번 실행하며, Compound는 그 이상 보내지 않아요.',
   routineBadUrl: '루틴의 URL을 사용하세요: https://api.anthropic.com/v1/claude_code/routines/…/fire',
   routineLimit: '한 시간에 최대 30번 실행해요.',
-  routineMade: '지금 토큰을 복사하세요. 다시 표시되지 않아요. 루틴은 Tuff의 MCP 커넥터나 이 토큰으로 읽고 답해요.',
+  routineMade: '지금 토큰을 복사하세요. 다시 표시되지 않아요. 루틴은 Compound의 MCP 커넥터나 이 토큰으로 읽고 답해요.',
 }

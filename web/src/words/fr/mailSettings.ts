@@ -18,9 +18,9 @@ export const MAIL_SETTINGS: Words<typeof en.MAIL_SETTINGS> = {
   keyPlaceholder: 're_…',
   saved: 'Enregistré',
   sender: 'Expéditeur',
-  senderPlaceholder: 'Tuff <tuff@exemple.com>',
+  senderPlaceholder: 'Compound <tuff@exemple.com>',
   fromEnv: 'Défini par l’environnement du serveur',
-  fromEnvHint: 'Pour le modifier, changez SMTP_URL ou RESEND_API_KEY dans .env et redémarrez Tuff.',
+  fromEnvHint: 'Pour le modifier, changez SMTP_URL ou RESEND_API_KEY dans .env et redémarrez Compound.',
   via: (how: string, sender: string) => `${how}, expéditeur ${sender}`,
   couldntSave: 'Impossible d’enregistrer. Vérifiez les champs et réessayez.',
 }

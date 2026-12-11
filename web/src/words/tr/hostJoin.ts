@@ -19,5 +19,5 @@ export const HOST_JOIN: Words<typeof en.HOST_JOIN> = {
   couldntJoin: 'Katılınamadı. Tekrar deneyin.',
   confirmFirst: 'Önce e-postanızı onaylayın. Size gönderdiğimiz bağlantıyı açın, sonra bu davete geri dönün.',
   noLonger: 'Bu davet artık geçerli değil. Sizi davet eden kişiden yeni bir davet isteyin.',
-  sameEmail: 'Tuff’ı zaten kullanıyor musunuz? Aynı e-postayı kullanın.',
+  sameEmail: 'Compound’ı zaten kullanıyor musunuz? Aynı e-postayı kullanın.',
 }
