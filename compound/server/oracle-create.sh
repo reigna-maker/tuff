@@ -14,6 +14,8 @@ set -euo pipefail
 T=${OCI_TENANCY:?OCI_TENANCY is not set: run this in Oracle Cloud Shell}
 DOMAIN=${DOMAIN:-compound.adedire.net}
 KEY=${KEY:-$HOME/.ssh/compound.pub}
+OCPUS=${OCPUS:-2}
+MEMORY=${MEMORY:-12}
 [ -f "$KEY" ] || { echo "No SSH key at $KEY"; exit 1; }
 q() { oci "$@" --raw-output; }
 say() { echo "== $*"; }
@@ -60,7 +62,7 @@ curl -fsSL https://raw.githubusercontent.com/reigna-maker/tuff/main/compound/ser
 EOF
   say "Starting the server (this can take a few minutes)..."
   if ! ID=$(oci compute instance launch -c "$T" --availability-domain "$AD" \
-      --shape VM.Standard.A1.Flex --shape-config '{"ocpus":2,"memoryInGBs":12}' \
+      --shape VM.Standard.A1.Flex --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEMORY}" \
       --image-id "$IMG" --subnet-id "$SUBNET" --assign-public-ip true \
       --display-name compound --boot-volume-size-in-gbs 100 \
       --ssh-authorized-keys-file "$KEY" --user-data-file "$INIT" \
