@@ -1,0 +1,53 @@
+/*
+ * Compound's colours: Bidemi Adedire's SBA palette on top of Tuff's theme.
+ *
+ *   Night #0E0B16 · Chalk #F4EFF3 · Lilac #C7B8FF · Peach #FFB899 · Lime #D7E47B
+ *
+ * Tuff's own theme.css is left untouched. These rules win because each
+ * selector carries one more `html` than Tuff's, so they override it
+ * whatever order the sheets load in. compound/brand.mjs copies this file
+ * to web/public/compound-theme.css and links it from index.html.
+ */
+
+/* Dark: the main look. Tuff's greys tinted towards Night, Lilac as the accent. */
+html:root[data-theme='dark'] {
+  --canvas: #0e0b16;
+  --chrome: #130f1e;
+  --control: #130f1e;
+  --sunken: #0b0911;
+  --panel: #1a1527;
+  --card: #1a1527;
+  --surface: #2a2339;
+  --art-lo: #3d3550;
+
+  --n-0: #2b2538;
+  --n-1: #221c2e;
+  --n-2: #1e1929;
+  --n-3: #322b40;
+  --n-4: #3f374e;
+  --n-5: #4e4560;
+  --n-6: #6b627d;
+  --n-7: #a59db3;
+  --n-8: #d0c8d9;
+  --n-9: #f4eff3;
+
+  --accent: #c7b8ff;
+  --accent-soft: #2b2445;
+  --on-accent: #0e0b16;
+  --due: #ffb899;
+}
+
+/* On a phone the ground is the sheet's own colour, as in Tuff's theme. */
+@media (max-width: 639px) {
+  html:root[data-theme='dark'] {
+    --canvas: var(--chrome);
+  }
+}
+
+/* Light: Tuff's light greys, with a deep violet accent. Lilac is too pale
+   to read on white, so the light theme uses the palette's deeper violet. */
+html:root:not([data-theme='dark']) {
+  --accent: #5b3fd0;
+  --accent-soft: #eeeaff;
+  --on-accent: #ffffff;
+}

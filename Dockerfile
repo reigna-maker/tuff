@@ -44,6 +44,9 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
+# Compound: this copy's own name, logo and colours (compound/README.md).
+RUN node compound/brand.mjs
+
 # The client is a static build; the server is type-checked and compiled.
 # `pnpm build` at the root does both — the same command CI runs, so a green
 # CI means a buildable image.
