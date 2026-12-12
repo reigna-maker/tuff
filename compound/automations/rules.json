@@ -1,3 +1,25 @@
 {
-  "rules": []
+  "rules": [
+    {
+      "name": "Move to complete section, Alert team",
+      "on": false,
+      "project": "(the project this runs in: set once it is in Compound)",
+      "when": { "completed": true },
+      "do": [
+        { "move_to": "Complete" },
+        { "post_in_chat": "{task} is complete. Done by {by}." }
+      ]
+    },
+    {
+      "name": "Alert Bidemi, add to comms, send a DM",
+      "on": false,
+      "project": "(the project this runs in: set once it is in Compound)",
+      "when": { "assigned": true },
+      "do": [
+        { "comment": "{task} was just assigned.", "mention": ["Bidemi Adedire"] },
+        { "copy_to": "Comms" },
+        { "message": "You have a new task: {task} in {project}.", "to": ["assignees"] }
+      ]
+    }
+  ]
 }

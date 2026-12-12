@@ -222,3 +222,40 @@ test('rich text never ends on an empty text node', () => {
     ['taskref'],
   )
 })
+
+test('subtasks, the project chat, everyone and assignees', () => {
+  const { rules, problems } = compile(
+    {
+      rules: [
+        {
+          project: 'APVA Awards 2027',
+          when: { moved_to: 'Doing' },
+          do: [
+            { add_subtasks: ['Draft', 'Review'] },
+            { post_in_chat: '{task} is under way.', mention: ['everyone'] },
+            { message: 'You have {task}.', to: ['assignees'] },
+          ],
+        },
+        { project: 'APVA Awards 2027', when: { all_subtasks_completed: true }, do: [{ move_to: 'In Review' }] },
+        { project: 'APVA Awards 2027', when: { unblocked: true }, do: [{ comment: '{task} can start.', mention: ['assignees'] }] },
+        { project: 'APVA Awards 2027', when: { unblocked: 'yes' }, do: [{ complete: true }] },
+      ],
+    },
+    world,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /takes true/)
+  const ops = plan(rules[0], task(), { project: awards, people: awards.members, timeZone: 'Africa/Lagos' })
+  assert.deepEqual(
+    ops.map((o) => o.kind),
+    ['subtask', 'subtask', 'chat', 'message'],
+  )
+  assert.deepEqual(ops.slice(0, 2).map((o) => o.title), ['Draft', 'Review'])
+  const chatMentions = ops[2].doc.content[0].content.filter((n) => n.type === 'mention').map((n) => n.attrs.id)
+  assert.deepEqual(chatMentions, [BIDEMI, TEMI])
+  assert.equal(ops[3].to, TEMI)
+  // Related triggers fire only on their own facts.
+  assert.equal(triggered(rules[1], { all_subtasks_completed: true }, task()), true)
+  assert.equal(triggered(rules[1], { completed: true }, task()), false)
+  assert.equal(triggered(rules[2], { unblocked: true }, task()), true)
+})

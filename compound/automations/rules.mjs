@@ -9,13 +9,19 @@ export const TRIGGERS = [
   'added',
   'moved_to',
   'completed',
+  'all_subtasks_completed',
   'reopened',
   'assigned',
+  'unblocked',
   'due_date_changed',
   'priority_set',
   'label_added',
   'commented',
 ]
+/* Triggers that fire on a task other than the one the event is about: the
+   parent of the subtask that was finished, the tasks a finished task was
+   holding up. main.mjs works out which, and asks with these facts. */
+export const RELATED = ['all_subtasks_completed', 'unblocked']
 export const CONDITIONS = ['in_list', 'not_in_list', 'assignee', 'priority', 'has_label', 'title_contains']
 export const ACTIONS = [
   'move_to',
@@ -28,8 +34,10 @@ export const ACTIONS = [
   'priority',
   'add_label',
   'comment',
+  'add_subtasks',
   'copy_to',
   'message',
+  'post_in_chat',
 ]
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low']
 
@@ -86,6 +94,7 @@ export function compile(config, world) {
       if (!value.every((p) => PRIORITIES.includes(p))) return say(`priority must be one of ${PRIORITIES.join(', ')}`)
     }
     if (trigger === 'label_added') value = many(value).map((n) => need(tag(n), 'label', n)?.name)
+    if (RELATED.includes(trigger) && value !== true) return say(`"${trigger}" takes true`)
 
     // If: every condition must hold.
     const cond = {}
@@ -143,13 +152,22 @@ export function compile(config, world) {
         }
         steps.push({ kind, project: target?.id, list: into?.id ?? null })
       } else if (kind === 'message') {
-        const to = many(a.to ?? []).map((n) => need(person(n), 'person', n)?.actor_id)
+        const to = mentions(a.to, person, need)
         if (to.length === 0) {
           say('message needs "to": the people to write to')
           ok = false
         }
         steps.push({ kind, text: String(v), to })
-      }
+      } else if (kind === 'add_subtasks') {
+        const titles = many(v)
+          .map((t) => String(t).trim())
+          .filter(Boolean)
+        if (titles.length === 0 || titles.some((t) => t.length > 300)) {
+          say('add_subtasks takes one or more titles, each up to 300 characters')
+          ok = false
+        }
+        steps.push({ kind, titles })
+      } else if (kind === 'post_in_chat') steps.push({ kind, text: String(v), mention: mentions(a.mention, person, need) })
     }
     if (steps.length === 0) {
       say('"do" needs at least one action')
@@ -170,9 +188,27 @@ export function compile(config, world) {
   return { rules, problems }
 }
 
-/** People to @mention: names, or "assignees" for whoever has the task. */
+/** People to @mention or write to: names, "assignees" for whoever has the
+    task, "everyone" for every person on the project. */
 function mentions(list, person, need) {
-  return many(list ?? []).map((n) => (norm(n) === 'assignees' ? 'assignees' : need(person(n), 'person', n)?.actor_id))
+  return many(list ?? []).map((n) =>
+    ['assignees', 'everyone'].includes(norm(n)) ? norm(n) : need(person(n), 'person', n)?.actor_id,
+  )
+}
+
+/** Those words turned into the ids of people, for one task. */
+export function whoIs(list, task, people) {
+  return [
+    ...new Set(
+      (list ?? []).flatMap((m) =>
+        m === 'assignees'
+          ? (task.assignee_ids ?? [])
+          : m === 'everyone'
+            ? people.filter((p) => !p.agent).map((p) => p.actor_id)
+            : [m],
+      ),
+    ),
+  ]
 }
 
 /**
@@ -207,6 +243,10 @@ export function triggered(rule, facts, task) {
       return typeof facts.moved_to === 'string' && rule.value.includes(task.list_id)
     case 'completed':
       return facts.completed === true
+    case 'all_subtasks_completed':
+      return facts.all_subtasks_completed === true
+    case 'unblocked':
+      return facts.unblocked === true
     case 'reopened':
       return facts.reopened === true
     case 'assigned':
@@ -258,8 +298,7 @@ export function dayFrom(days, timeZone, now = new Date()) {
 export function richText(template, { task, project, listName, byName, people, mention = [] }) {
   const nodes = []
   const person = (id) => people.find((p) => p.actor_id === id)
-  const tagged = mention.flatMap((m) => (m === 'assignees' ? task.assignee_ids ?? [] : [m]))
-  for (const id of [...new Set(tagged)]) {
+  for (const id of whoIs(mention, task, people)) {
     const p = person(id)
     if (!p) continue
     nodes.push({ type: 'mention', attrs: { id, label: p.name } }, { type: 'text', text: ' ' })
@@ -324,8 +363,14 @@ export function plan(rule, task, { project, people, timeZone, byName, now }) {
         doc: richText(s.text, { task, project, listName: listName(change.list_id ?? task.list_id), byName, people, mention: s.mention }),
       })
     else if (s.kind === 'copy_to') after.push({ kind: 'copy', project: s.project, list: s.list })
+    else if (s.kind === 'add_subtasks') for (const title of s.titles) after.push({ kind: 'subtask', title })
+    else if (s.kind === 'post_in_chat')
+      after.push({
+        kind: 'chat',
+        doc: richText(s.text, { task, project, listName: listName(change.list_id ?? task.list_id), byName, people, mention: s.mention }),
+      })
     else if (s.kind === 'message')
-      for (const to of s.to)
+      for (const to of whoIs(s.to, task, people))
         after.push({
           kind: 'message',
           to,

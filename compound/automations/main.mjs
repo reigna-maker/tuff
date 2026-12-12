@@ -18,7 +18,7 @@
 
 import { readFile } from 'node:fs/promises'
 import { Api } from './api.mjs'
-import { compile, happened, triggered, holds, plan } from './rules.mjs'
+import { compile, happened, triggered, holds, plan, RELATED } from './rules.mjs'
 
 const BASE = process.env.COMPOUND_URL ?? 'http://localhost:8787'
 const TOKEN = process.env.COMPOUND_TOKEN ?? ''
@@ -133,6 +133,33 @@ async function directWith(personId) {
   return rooms.find((c) => !c.channel && !c.project_id && c.other_id === personId) ?? null
 }
 
+/* The project's own chat room: its main channel, else its first one. */
+async function roomOf(projectId) {
+  const rooms = (await api.conversations()).filter((c) => c.channel && c.project_id === projectId)
+  return rooms.find((c) => c.name === 'main') ?? rooms[0] ?? null
+}
+
+/*
+ * Tasks a finished task sets rules off on, besides itself: its parent, when
+ * this was the last of its subtasks still open, and each task it was
+ * holding up that now waits on nothing.
+ */
+async function related(task) {
+  const out = []
+  if (task.parent_id) {
+    const parent = await api.taskWithSteps(task.parent_id).catch(() => null)
+    if (parent && !parent.completed_at && parent.steps.length && parent.steps.every((s) => s.done_at))
+      out.push({ task: parent, facts: { all_subtasks_completed: true } })
+  }
+  for (const b of task.blocks ?? []) {
+    if (b.completed_at) continue
+    const held = await api.task(b.id).catch(() => null)
+    if (held && !held.completed_at && (held.blocked_by ?? []).every((x) => x.completed_at))
+      out.push({ task: held, facts: { unblocked: true } })
+  }
+  return out
+}
+
 async function run(rule, task, event, project) {
   const people = project.members
   const byName = event.actor_name ?? people.find((p) => p.actor_id === event.actor_id)?.name
@@ -152,6 +179,15 @@ async function run(rule, task, event, project) {
       if (op.kind === 'change') await api.changeTask(task.id, op.change)
       else if (op.kind === 'comment') await api.comment(task.id, op.doc)
       else if (op.kind === 'copy') await api.copyTask(task.id, op.project, op.list)
+      else if (op.kind === 'subtask') await api.addSubtask(task.id, op.title)
+      else if (op.kind === 'chat') {
+        const room = await roomOf(project.id)
+        if (!room) {
+          log('no chat room for this project that Automations is in', said)
+          continue
+        }
+        await api.message(room.id, op.doc)
+      }
       else if (op.kind === 'message') {
         const room = await directWith(op.to)
         if (room) await api.message(room.id, op.doc)
@@ -189,25 +225,41 @@ async function look() {
       log('bulk change passed over', { project: project.name, events: events.length })
       continue
     }
+    const mine = rules.filter((r) => r.project === project.id)
+    const wantsRelated = mine.some((r) => RELATED.includes(r.trigger))
+    /* Two subtasks finished in one look set their parent off once, not twice. */
+    const onceThisLook = new Set()
     for (const event of events) {
       if (event.actor_id === me.id) continue // its own doing never sets a rule off
       const facts = happened(event)
       if (!facts) continue
-      const mine = rules.filter((r) => r.project === project.id)
-      let task = null
-      for (const rule of mine) {
-        if (rule.trigger !== 'commented' && facts.commented) continue
-        try {
-          task ??= await api.task(event.object_id)
-        } catch (e) {
-          log('could not read the task', { error: e.message })
-          break
-        }
-        if (!task || task.deleted_at || task.project_id !== project.id) break
-        if (triggered(rule, facts, task) && holds(rule, task)) {
-          log('fired', { rule: rule.name, task: `${project.key}-${task.number}`, by: event.actor_name })
-          await run(rule, task, event, project)
-          task = null // read it again for the next rule: this one may have changed it
+      let first
+      try {
+        first = await api.task(event.object_id)
+      } catch (e) {
+        log('could not read the task', { error: e.message })
+        continue
+      }
+      if (!first || first.deleted_at || first.project_id !== project.id) continue
+      // The task the event is about, then any it sets off besides itself.
+      const targets = [{ task: first, facts }]
+      if (facts.completed && wantsRelated) targets.push(...(await related(first).catch(() => [])))
+      for (const target of targets) {
+        let task = target.task
+        for (const rule of mine) {
+          if (rule.trigger !== 'commented' && target.facts.commented) continue
+          task ??= await api.task(target.task.id).catch(() => null)
+          if (!task || task.deleted_at) break
+          if (triggered(rule, target.facts, task) && holds(rule, task)) {
+            if (RELATED.includes(rule.trigger)) {
+              const key = `${rule.id}:${task.id}`
+              if (onceThisLook.has(key)) continue
+              onceThisLook.add(key)
+            }
+            log('fired', { rule: rule.name, task: `${project.key}-${task.number}`, by: event.actor_name })
+            await run(rule, task, event, project)
+            task = null // read it again for the next rule: this one may have changed it
+          }
         }
       }
     }

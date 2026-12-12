@@ -61,6 +61,13 @@ export class Api {
   task(id) {
     return this.call(`/api/tasks/${id}`).then((d) => d.task)
   }
+  /** The task with its subtasks (`steps`, each with `done_at`). */
+  taskWithSteps(id) {
+    return this.call(`/api/tasks/${id}`).then((d) => ({ ...d.task, steps: d.steps ?? [] }))
+  }
+  addSubtask(taskId, title) {
+    return this.call(`/api/tasks/${taskId}/steps`, { method: 'POST', body: { title } })
+  }
   changeTask(id, change) {
     return this.call(`/api/tasks/${id}`, { method: 'PATCH', body: change })
   }
