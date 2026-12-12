@@ -1,0 +1,224 @@
+// node --test compound/automations
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { compile, happened, triggered, holds, plan, dayFrom, richText } from './rules.mjs'
+
+const BIDEMI = 'p-bidemi'
+const TEMI = 'p-temi'
+const world = {
+  projects: [
+    {
+      id: 'proj-awards',
+      name: 'APVA Awards 2027',
+      slug: 'apva-awards-2027',
+      key: 'AWD',
+      lists: [
+        { id: 'l-todo', name: 'To do' },
+        { id: 'l-doing', name: 'Doing' },
+        { id: 'l-review', name: 'In Review' },
+        { id: 'l-complete', name: 'Complete' },
+      ],
+      members: [
+        { actor_id: BIDEMI, name: 'Bidemi Adedire' },
+        { actor_id: TEMI, name: 'Temi Okafor' },
+      ],
+      labels: [{ id: 'lab-comms', name: 'Comms' }],
+    },
+    {
+      id: 'proj-comms',
+      name: 'Comms',
+      slug: 'comms',
+      key: 'COM',
+      lists: [{ id: 'c-inbox', name: 'Inbox' }],
+      members: [{ actor_id: BIDEMI, name: 'Bidemi Adedire' }],
+      labels: [],
+    },
+  ],
+}
+const awards = world.projects[0]
+const task = (over = {}) => ({
+  id: 't1',
+  project_id: 'proj-awards',
+  number: 41,
+  title: 'Book the venue',
+  list_id: 'l-doing',
+  assignee_ids: [TEMI],
+  priority: null,
+  labels: [],
+  parent_id: null,
+  completed_at: null,
+  ...over,
+})
+
+test('names become ids, any case', () => {
+  const { rules, problems } = compile(
+    {
+      rules: [
+        {
+          name: 'Done goes to Complete',
+          project: 'apva awards 2027',
+          when: { completed: true },
+          do: [{ move_to: 'complete' }, { comment: 'Done: {task}', mention: ['Bidemi Adedire', 'assignees'] }],
+        },
+      ],
+    },
+    world,
+  )
+  assert.deepEqual(problems, [])
+  assert.equal(rules.length, 1)
+  assert.equal(rules[0].project, 'proj-awards')
+  assert.deepEqual(rules[0].steps[0], { kind: 'move_to', list: 'l-complete' })
+  assert.deepEqual(rules[0].steps[1].mention, [BIDEMI, 'assignees'])
+})
+
+test('a rule naming something that is not there is left out and said', () => {
+  const { rules, problems } = compile(
+    {
+      rules: [
+        { project: 'APVA Awards 2027', when: { moved_to: 'Nowhere' }, do: [{ complete: true }] },
+        { project: 'Missing', when: { added: true }, do: [{ complete: true }] },
+        { project: 'APVA Awards 2027', when: { added: true, completed: true }, do: [{ complete: true }] },
+        { project: 'APVA Awards 2027', when: { added: true }, do: [] },
+        { project: 'APVA Awards 2027', on: false, when: { added: true }, do: [{ complete: true }] },
+      ],
+    },
+    world,
+  )
+  assert.equal(rules.length, 0)
+  assert.equal(problems.length, 4)
+  assert.match(problems[0], /no list called "Nowhere"/)
+  assert.match(problems[1], /no project called "Missing"/)
+  assert.match(problems[2], /exactly one/)
+  assert.match(problems[3], /at least one action/)
+})
+
+test('what an activity line says happened', () => {
+  assert.deepEqual(happened({ object_type: 'task', object_id: 't1', action: 'task.create' }), { added: true })
+  assert.deepEqual(
+    happened({
+      object_type: 'task',
+      object_id: 't1',
+      action: 'task.update',
+      meta: { finished: true, moved_to: 'Done', moved_from: 'In Review' },
+    }),
+    { moved_to: 'Done', completed: true },
+  )
+  assert.deepEqual(happened({ object_type: 'task', object_id: 't1', action: 'task.update', meta: { given_ids: [TEMI] } }), {
+    assigned: [TEMI],
+  })
+  assert.equal(happened({ object_type: 'task', object_id: 't1', action: 'task.update', meta: { reordered: true } }), null)
+  assert.equal(happened({ object_type: 'post', object_id: 'x', action: 'post.create' }), null)
+})
+
+test('moved_to fires only for the lists it names', () => {
+  const { rules } = compile(
+    { rules: [{ project: 'APVA Awards 2027', when: { moved_to: ['In Review'] }, do: [{ priority: 'high' }] }] },
+    world,
+  )
+  const facts = { moved_to: 'In Review' }
+  assert.equal(triggered(rules[0], facts, task({ list_id: 'l-review' })), true)
+  assert.equal(triggered(rules[0], facts, task({ list_id: 'l-doing' })), false)
+  assert.equal(triggered(rules[0], { completed: true }, task({ list_id: 'l-review' })), false)
+})
+
+test('assigned fires for anyone, or for the people named', () => {
+  const { rules } = compile(
+    {
+      rules: [
+        { project: 'APVA Awards 2027', when: { assigned: true }, do: [{ priority: 'high' }] },
+        { project: 'APVA Awards 2027', when: { assigned: 'Bidemi Adedire' }, do: [{ priority: 'high' }] },
+      ],
+    },
+    world,
+  )
+  assert.equal(triggered(rules[0], { assigned: [TEMI] }, task()), true)
+  assert.equal(triggered(rules[1], { assigned: [TEMI] }, task()), false)
+  assert.equal(triggered(rules[1], { assigned: [BIDEMI] }, task()), true)
+})
+
+test('If: every condition must hold, and subtasks only when asked', () => {
+  const { rules } = compile(
+    {
+      rules: [
+        {
+          project: 'APVA Awards 2027',
+          when: { added: true },
+          if: { in_list: 'Doing', assignee: 'Temi Okafor', title_contains: 'venue' },
+          do: [{ priority: 'high' }],
+        },
+      ],
+    },
+    world,
+  )
+  const r = rules[0]
+  assert.equal(holds(r, task()), true)
+  assert.equal(holds(r, task({ list_id: 'l-todo' })), false)
+  assert.equal(holds(r, task({ assignee_ids: [BIDEMI] })), false)
+  assert.equal(holds(r, task({ title: 'Print badges' })), false)
+  assert.equal(holds(r, task({ parent_id: 'parent' })), false)
+  assert.equal(holds({ ...r, subtasks: true }, task({ parent_id: 'parent' })), true)
+})
+
+test('plan: task changes in one PATCH, then comment, copy and message', () => {
+  const { rules } = compile(
+    {
+      rules: [
+        {
+          project: 'APVA Awards 2027',
+          when: { completed: true },
+          do: [
+            { move_to: 'Complete' },
+            { add_assignee: 'Bidemi Adedire' },
+            { due_in_days: 2 },
+            { add_label: 'Comms' },
+            { comment: '{task} is done, moved to {list} by {by}.', mention: ['assignees'] },
+            { copy_to: 'Comms', list: 'Inbox' },
+            { message: 'New for comms: {task}', to: ['Bidemi Adedire'] },
+          ],
+        },
+      ],
+    },
+    world,
+  )
+  const ops = plan(rules[0], task({ completed_at: '2026-12-12T00:00:00Z' }), {
+    project: awards,
+    people: awards.members,
+    timeZone: 'Africa/Lagos',
+    byName: 'Temi Okafor',
+    now: new Date('2026-12-12T10:00:00Z'),
+  })
+  assert.deepEqual(ops[0], {
+    kind: 'change',
+    change: { list_id: 'l-complete', assignee_ids_add: [BIDEMI], due_on: '2026-12-14', labels_add: ['lab-comms'] },
+  })
+  assert.equal(ops[1].kind, 'comment')
+  const para = ops[1].doc.content[0].content
+  assert.deepEqual(para[0], { type: 'mention', attrs: { id: TEMI, label: 'Temi Okafor' } })
+  assert.equal(para.find((n) => n.type === 'taskref').attrs.key, 'AWD')
+  assert.ok(para.some((n) => n.type === 'text' && n.text.includes('moved to Complete by Temi Okafor')))
+  assert.deepEqual(ops[2], { kind: 'copy', project: 'proj-comms', list: 'c-inbox' })
+  assert.equal(ops[3].kind, 'message')
+  assert.equal(ops[3].to, BIDEMI)
+})
+
+test('plan does nothing that is already so', () => {
+  const { rules } = compile(
+    { rules: [{ project: 'APVA Awards 2027', when: { added: true }, do: [{ move_to: 'Doing' }, { reopen: true }] }] },
+    world,
+  )
+  assert.deepEqual(plan(rules[0], task(), { project: awards, people: awards.members, timeZone: 'Africa/Lagos' }), [])
+})
+
+test('due dates count from today where Bidemi is', () => {
+  // 23:30 UTC on the 11th is already the 12th in Lagos.
+  assert.equal(dayFrom(0, 'Africa/Lagos', new Date('2026-12-11T23:30:00Z')), '2026-12-12')
+  assert.equal(dayFrom(1, 'Africa/Lagos', new Date('2026-12-31T12:00:00Z')), '2027-01-01')
+})
+
+test('rich text never ends on an empty text node', () => {
+  const doc = richText('{task}', { task: task(), project: awards, people: awards.members, mention: [] })
+  assert.deepEqual(
+    doc.content[0].content.map((n) => n.type),
+    ['taskref'],
+  )
+})
