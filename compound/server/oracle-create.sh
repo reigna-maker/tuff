@@ -8,7 +8,8 @@
 # in SSH (22, key only) and the web (80, 443), and starts an Always Free
 # Arm server (VM.Standard.A1.Flex, 2 OCPUs, 12 GB) on Ubuntu 24.04 whose
 # first boot runs compound/server/install.sh. Safe to run again: it reuses
-# what already exists. Needs the SSH key ~/.ssh/compound.pub in Cloud Shell.
+# what already exists, and tries every data centre in the region. Makes the
+# SSH key ~/.ssh/compound the first time it runs.
 set -euo pipefail
 
 T=${OCI_TENANCY:?OCI_TENANCY is not set: run this in Oracle Cloud Shell}
@@ -16,12 +17,22 @@ DOMAIN=${DOMAIN:-compound.adedire.net}
 KEY=${KEY:-$HOME/.ssh/compound.pub}
 OCPUS=${OCPUS:-2}
 MEMORY=${MEMORY:-12}
+# The key that opens the server from this Cloud Shell, made the first time.
+if [ ! -f "$KEY" ] && [ "$KEY" = "$HOME/.ssh/compound.pub" ]; then
+  mkdir -p -m 700 "$HOME/.ssh"
+  ssh-keygen -q -t ed25519 -f "$HOME/.ssh/compound" -N '' -C compound
+  echo "== Made the server key (~/.ssh/compound): it stays in this Cloud Shell"
+fi
 [ -f "$KEY" ] || { echo "No SSH key at $KEY"; exit 1; }
 q() { oci "$@" --raw-output; }
 say() { echo "== $*"; }
 
-AD=$(q iam availability-domain list -c "$T" --query 'data[0].name')
-say "Availability domain: $AD"
+# Every availability domain (data centre) in the region: free Arm servers
+# often run out in one while another still has room, so the launch below
+# tries each in turn.
+mapfile -t ADS < <(oci iam availability-domain list -c "$T" | jq -r '.data[].name')
+[ "${#ADS[@]}" -gt 0 ] || { echo "Oracle listed no availability domains for this account."; exit 1; }
+say "Availability domains: ${ADS[*]}"
 
 VCN=$(q network vcn list -c "$T" --display-name compound-vcn --query 'data[0].id' || true)
 if [ -z "$VCN" ] || [ "$VCN" = "None" ]; then
@@ -60,14 +71,30 @@ if [ -z "$ID" ] || [ "$ID" = "None" ]; then
 #!/bin/bash
 curl -fsSL https://raw.githubusercontent.com/reigna-maker/tuff/main/compound/server/install.sh | DOMAIN=$DOMAIN bash
 EOF
-  say "Starting the server (this can take a few minutes)..."
-  if ! ID=$(oci compute instance launch -c "$T" --availability-domain "$AD" \
-      --shape VM.Standard.A1.Flex --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEMORY}" \
-      --image-id "$IMG" --subnet-id "$SUBNET" --assign-public-ip true \
-      --display-name compound --boot-volume-size-in-gbs 100 \
-      --ssh-authorized-keys-file "$KEY" --user-data-file "$INIT" \
-      --wait-for-state RUNNING --max-wait-seconds 900 --query data.id --raw-output); then
-    echo "Oracle could not start the server. If it says 'Out of host capacity', Oracle has no free Arm servers in this region right now: run this again later."
+  ID=''
+  for AD in "${ADS[@]}"; do
+    say "Starting the server in $AD (this can take a few minutes)..."
+    if OUT=$(oci compute instance launch -c "$T" --availability-domain "$AD" \
+        --shape VM.Standard.A1.Flex --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEMORY}" \
+        --image-id "$IMG" --subnet-id "$SUBNET" --assign-public-ip true \
+        --display-name compound --boot-volume-size-in-gbs 100 \
+        --ssh-authorized-keys-file "$KEY" --user-data-file "$INIT" \
+        --wait-for-state RUNNING --max-wait-seconds 900 --query data.id --raw-output 2>&1); then
+      ID=$(printf '%s\n' "$OUT" | grep -o 'ocid1\.instance[^"[:space:]]*' | head -1)
+      [ -n "$ID" ] && break
+    fi
+    if printf '%s' "$OUT" | grep -qi 'capacity'; then
+      say "No free Arm servers in $AD right now."
+      continue
+    fi
+    printf '%s\n' "$OUT"
+    echo "Oracle could not start the server (the message above says why). Send a screenshot of it to Claude."
+    exit 1
+  done
+  if [ -z "$ID" ]; then
+    echo
+    echo "OUT OF CAPACITY: Oracle has no free Arm servers in this region right now. Nothing is broken"
+    echo "and nothing was charged. Paste the same line again later; it carries on from here."
     exit 1
   fi
 fi
