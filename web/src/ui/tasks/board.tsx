@@ -80,6 +80,8 @@ export const BoardCard = memo(function BoardCard({
       }}
       data-slot={slot}
       data-card={slot}
+      /* Compound: the card's edge in its priority's colour (compound/theme.css). */
+      data-compound-priority={t.priority ?? undefined}
       /* Read ahead, as a row in the list does: under the
          pointer on a desk, on the first touch on a phone. */
       onPointerEnter={() => near(t.id)}

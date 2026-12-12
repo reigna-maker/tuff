@@ -51,3 +51,101 @@ html:root:not([data-theme='dark']) {
   --accent-soft: #eeeaff;
   --on-accent: #ffffff;
 }
+
+/*
+ * Colour.
+ *
+ * Tuff keeps colour to small marks. Compound uses it to tell things apart:
+ * each list (board column, status) in its own colour, priorities graded,
+ * labels, projects and people in the same family. Tuff's ten named tints
+ * are retuned to the SBA accents — Lilac, Peach, Lime — and tones that sit
+ * with them on Night, so everything that already uses a tint follows.
+ */
+html:root[data-theme='dark'] {
+  --tint-0: #ff8577; /* red: coral */
+  --tint-1: #ffb899; /* orange: Peach */
+  --tint-2: #d7e47b; /* yellow: Lime */
+  --tint-3: #8edc9a; /* green: mint */
+  --tint-4: #72d6cc; /* teal */
+  --tint-5: #8cbcff; /* blue: sky */
+  --tint-6: #a29bff; /* indigo: iris */
+  --tint-7: #c7b8ff; /* purple: Lilac */
+  --tint-8: #ff9fc6; /* pink: rose */
+  --tint-9: #a59db3; /* grey: dusk */
+  --tint-0-ink: #ff9a8e;
+  --tint-1-ink: #ffc4aa;
+  --tint-2-ink: #dfeb94;
+  --tint-3-ink: #a2e6ac;
+  --tint-4-ink: #8adfd6;
+  --tint-5-ink: #a3c9ff;
+  --tint-6-ink: #b3adff;
+  --tint-7-ink: #d4c8ff;
+  --tint-8-ink: #ffb3d1;
+  --tint-9-ink: #b8b1c4;
+  --mark-wash-pct: 24%;
+  --due: #ffb899;
+  --danger: #ff7a6b;
+
+  --priority-urgent: #ff8577;
+  --priority-high: #ffb899;
+  --priority-medium: #d7e47b;
+  --priority-low: #8cbcff;
+
+  /* The Mark complete button's outcomes. */
+  --cp-done: #8edc9a;
+  --cp-partial: #d7e47b;
+  --cp-paused: #8cbcff;
+  --cp-cancelled: #a59db3;
+  --cp-rejected: #ff8577;
+}
+
+html:root:not([data-theme='dark']) {
+  --priority-urgent: #d63a2c;
+  --priority-high: #d66a2c;
+  --priority-medium: #7f9010;
+  --priority-low: #2f6fd6;
+  --cp-done: #2f9e4a;
+  --cp-partial: #8a9a12;
+  --cp-paused: #2f6fd6;
+  --cp-cancelled: #8e8e93;
+  --cp-rejected: #d63a2c;
+}
+
+/* A board column wears its list's colour: a band along its top and a
+   wash in its well. `--col` is set on the column (tasks/boardView.tsx). */
+html [data-compound-col] {
+  --lane: color-mix(in oklab, var(--col) 13%, var(--sunken));
+  box-shadow: inset 0 3px 0 0 var(--col);
+}
+/* Its name and count in the same colour. */
+html [data-compound-col] .text-lg.text-ink,
+html [data-compound-col] .text-base.text-ink-2 {
+  color: color-mix(in oklab, var(--col) 75%, var(--ink));
+}
+html [data-compound-col] [data-count] {
+  color: var(--col);
+}
+
+/* A card's left edge in its priority's colour: urgent, high, medium, low. */
+html:root[data-theme='dark'] [data-card][data-compound-priority] {
+  --card-shadow: inset 3px 0 0 0 var(--prio), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+html:root:not([data-theme='dark']) [data-card][data-compound-priority] {
+  --card-shadow: inset 3px 0 0 0 var(--prio), 0 2px 4px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.06);
+}
+html [data-compound-priority='urgent'] { --prio: var(--priority-urgent); }
+html [data-compound-priority='high'] { --prio: var(--priority-high); }
+html [data-compound-priority='medium'] { --prio: var(--priority-medium); }
+html [data-compound-priority='low'] { --prio: var(--priority-low); }
+html:root:not([data-theme='dark']) [data-compound-col] {
+  --lane: color-mix(in oklab, var(--col) 10%, #f5f5f7);
+}
+
+/* And a list's band in the list view (tasks/listView.tsx). */
+html [data-band][style*='--col'] {
+  background: color-mix(in oklab, var(--col) 14%, transparent);
+  box-shadow: inset 3px 0 0 0 var(--col);
+}
+html [data-band][style*='--col'] [data-band-fold] {
+  color: var(--col);
+}

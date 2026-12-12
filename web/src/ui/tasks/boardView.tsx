@@ -2,6 +2,7 @@ import { SAYS, MAKE } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { NewButton } from '../New.jsx'
 import { Dot, Fluid } from '../kit.jsx'
+import { markColor } from '../kit/marks.jsx'
 import { Icon } from '../glyphs.jsx'
 import { SORT_SAID } from './model.jsx'
 import { ViewPanel } from './view.jsx'
@@ -141,6 +142,8 @@ export function boardView({
                   key={l.id}
                   data-list={l.id}
                   data-column={l.name}
+                  /* Compound: the column wears its list's colour (compound/theme.css). */
+                  data-compound-col=""
                   /* Equal shares of the width rather than a fixed 260: four
                  columns that end before the window does read as a board that
                  did not finish loading. */
@@ -204,6 +207,7 @@ export function boardView({
                  no edge of its own. The darker ground is what the cards have
                  left to separate against. */
                   style={{
+                    ...({ '--col': markColor(l.icon, l.color) } as React.CSSProperties),
                     background:
                       drag?.spot?.column === l.id && (isShut(l.id) || sort !== 'manual')
                         ? 'color-mix(in oklch, var(--accent) 18%, var(--lane))'

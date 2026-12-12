@@ -78,7 +78,7 @@ import { HistoryPanel } from './taskDetail/history.jsx'
 import { Time } from './taskDetail/time.jsx'
 import { NewSubtask } from './taskDetail/newSubtask.jsx'
 import { Blockers } from './taskDetail/blockers.jsx'
-import { Finish } from './compound/Finish.jsx'
+import { Finish, StatusPill } from './compound/Finish.jsx'
 import { RunBlock } from './taskDetail/runs.jsx'
 import { ScheduleBlock, SchedulePick, myZone } from './taskDetail/schedule.jsx'
 import { SCHEDULE } from '../words/schedule.js'
@@ -1556,7 +1556,8 @@ export function TaskDetail({
                       )
                     }}
                   />
-                  <span className="truncate">{lists.find((l) => l.id === task.list_id)?.name ?? W.noList}</span>
+                  {/* Compound: the status as a pill in its list's colour. */}
+                  <StatusPill list={lists.find((l) => l.id === task.list_id)} fallback={W.noList} />
                 </Fact>
                 {/* Everybody it is given to: pressing a person puts them on or
                 takes them off, and Nobody takes everybody off.

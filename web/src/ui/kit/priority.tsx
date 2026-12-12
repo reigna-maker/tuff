@@ -39,8 +39,8 @@ export function PriorityMark({ value, size = 16 }: { value: Priority | null; siz
         <path
           mask={`url(#${cut})`}
           d="M8 1.5 13.63 4.75v6.5L8 14.5l-5.63-3.25v-6.5L8 1.5Z"
-          fill="var(--due)"
-          stroke="var(--due)"
+          fill="var(--priority-urgent, var(--due))"
+          stroke="var(--priority-urgent, var(--due))"
           strokeWidth={1.2}
           strokeLinejoin="round"
         />
@@ -51,8 +51,11 @@ export function PriorityMark({ value, size = 16 }: { value: Priority | null; siz
      rather than left out: the mark is a gauge, and a gauge with its empty
      part missing is three different shapes instead of one filling up. */
   const lit = value === 'high' ? 3 : value === 'medium' ? 2 : value === 'low' ? 1 : 0
+  /* Compound: each level in its own colour, where compound/theme.css says
+     one; Compound's own look (the text's colour) where it does not. */
+  const tone = value ? `var(--priority-${value}, currentColor)` : 'currentColor'
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden style={{ display: 'block' }}>
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden style={{ display: 'block', color: tone }}>
       {['M2.37 10.25h11.26v1L8 14.5l-5.63-3.25v-1Z', 'M2.37 6.75h11.26v2.5H2.37v-2.5Z', 'M8 1.5l5.63 3.25v1H2.37v-1L8 1.5Z'].map((d, i) => (
         <path key={d} d={d} fill="currentColor" opacity={i < lit ? 1 : 0.18} />
       ))}

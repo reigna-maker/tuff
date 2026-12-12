@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Popover } from '../kit/popover.jsx'
-import { Dot } from '../kit/marks.jsx'
+import { Dot, markColor } from '../kit/marks.jsx'
 import type { Placed } from '../kit/status.jsx'
 import { Icon } from '../glyphs.jsx'
 import { api } from '../../data/api.js'
@@ -197,5 +197,20 @@ export function Finish({
       </div>
       {fault && <p className="text-xs text-danger">{fault}</p>}
     </div>
+  )
+}
+
+/** The status on the task screen, as a pill in its list's colour. */
+export function StatusPill({ list, fallback }: { list: Placed | null | undefined; fallback: string }) {
+  if (!list) return <span className="truncate">{fallback}</span>
+  const tone = markColor(list.icon, list.color)
+  return (
+    <span
+      data-compound-status
+      className="truncate rounded-full px-2.5 py-0.5 text-sm font-medium"
+      style={{ background: `color-mix(in oklab, ${tone} 22%, transparent)`, color: tone }}
+    >
+      {list.name}
+    </span>
   )
 }
