@@ -7,7 +7,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   connect: 'Conectar o GitHub',
   linkYoursFirst: 'Conectar seu GitHub',
   linkYoursFirstHint:
-    'Primeiro o seu próprio GitHub, para o Compound ver que a instalação que você fizer é sua. Depois conecte o espaço de trabalho.',
+    'Primeiro o seu próprio GitHub, para o Tuff ver que a instalação que você fizer é sua. Depois conecte o espaço de trabalho.',
   connecting: 'Conectando…',
   disconnect: 'Desconectar',
   connectedTo: (who: string) => `Conectado a ${who}`,
@@ -88,7 +88,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
     checking: 'O GitHub ainda está verificando conflitos. Tente novamente em instantes.',
     behind: 'Este branch está atrás da base. Atualize-o no GitHub primeiro.',
     blocked: 'A proteção de branch do GitHub ainda não permite mesclar isto.',
-    link_github: 'Conecte seu GitHub nas configurações da conta para mesclar pelo Compound.',
+    link_github: 'Conecte seu GitHub nas configurações da conta para mesclar pelo Tuff.',
     github_forbidden: 'Sua conta do GitHub não pode mesclar neste repositório.',
     not_this_repository: 'Este pull request não está no repositório do projeto.',
     moved: 'Novos commits foram enviados. Confira o pull request de novo antes de mesclar.',

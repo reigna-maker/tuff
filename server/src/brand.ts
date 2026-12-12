@@ -3,7 +3,7 @@ import { edition } from './edition.js'
 import { linkFor } from './storage.js'
 
 /**
- * A workspace's own name and mark, worn on what it shows to people in Compound's
+ * A workspace's own name and mark, worn on what it shows to people in Tuff's
  * place.
  *
  * The database says which workspaces (`workspace_brand`, by the plan) and

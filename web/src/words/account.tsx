@@ -37,7 +37,7 @@ export const ACCOUNT = say('account', 'ACCOUNT', {
   sent: 'Sent',
   sendAgain: 'Send again',
   cancel: 'Cancel',
-  emailHint: 'Used for signing in and for email from Compound.',
+  emailHint: 'Used for signing in and for email from Tuff.',
   password: 'Password',
   noPasswordYet: 'Your account doesn’t have a password yet. Set one to sign in with your email too.',
   changingSignsOut: 'Changing it signs you out on your other devices.',
@@ -137,7 +137,7 @@ export const ACCOUNT = say('account', 'ACCOUNT', {
   newSignIn: 'New sign-in',
   notYouHint: 'Don’t recognize a sign-in? Sign out of that device and change your password.',
 
-  pushUnsupported: 'This browser can’t show notifications. On iPhone, they work only after you add Compound to the Home Screen.',
+  pushUnsupported: 'This browser can’t show notifications. On iPhone, they work only after you add Tuff to the Home Screen.',
   pushUnavailable: 'Push notifications aren’t set up on this server, so they can’t be turned on.',
   pushDenied: 'Notifications are blocked for this site. To allow them, open the site settings next to the address bar.',
   pushOff: 'Get notifications on this device, even when the browser is closed.',
@@ -181,7 +181,7 @@ export const ACCOUNT = say('account', 'ACCOUNT', {
   removeSays: (name: string) => `Confirm it’s you. You won’t be able to sign in with this ${name} account anymore.`,
   continue: 'Continue',
   wayAdded: 'Connected. You can sign in with it now.',
-  wayTaken: 'That account already signs in to another Compound account.',
+  wayTaken: 'That account already signs in to another Tuff account.',
   wayFailed: 'Couldn’t connect. Try again.',
   /* A server's own provider that could not be read. */
   wayUnreachable: (name: string) => `Couldn’t reach ${name}. Try again in a few minutes.`,

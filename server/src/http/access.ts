@@ -870,7 +870,7 @@ async function fromGithub(c: Context, code: string, verifier: string): Promise<S
         authorization: `Bearer ${token}`,
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
-        'user-agent': 'Compound',
+        'user-agent': 'Tuff',
       },
     })
     return res?.ok ? ((await res.json().catch(() => null)) as T | null) : null
@@ -883,7 +883,7 @@ async function fromGithub(c: Context, code: string, verifier: string): Promise<S
       authorization: `Basic ${Buffer.from(`${env.githubSigninClientId}:${env.githubSigninClientSecret}`).toString('base64')}`,
       accept: 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'Compound',
+      'user-agent': 'Tuff',
       'content-type': 'application/json',
     },
     body: JSON.stringify({ access_token: token }),
@@ -1265,7 +1265,7 @@ access.post('/oauth/exchange', async (c) => {
 })
 
 /**
- * The code Compound on the Mac shows, typed on the page its sign-in ended on.
+ * The code Tuff on the Mac shows, typed on the page its sign-in ended on.
  * The page asks for it
  * before it offers the way back, and never shows it: a sign-in somebody
  * else started and sent as a link ends on that page too, and the person
@@ -1386,7 +1386,7 @@ const BIND = 'tuff_bind'
 export async function bindBrowser(c: Context, actorId: string): Promise<void> {
   const token = generateToken('bnd')
   await asAuth((tx) => tx`select auth_ticket_make(${hashToken(token)}, 'bind', ${actorId}, ${null}, interval '1 day')`)
-  /* Without `Secure` only on a computer trying Compound over plain http — `tryLocalhost.ts`. */
+  /* Without `Secure` only on a computer trying Tuff over plain http — `tryLocalhost.ts`. */
   c.header('set-cookie', `${BIND}=${token}; Path=/auth; Max-Age=86400; HttpOnly${secureAttr()}; SameSite=Lax`, { append: true })
 }
 

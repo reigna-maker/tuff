@@ -30,8 +30,8 @@ export type Smtp = { url: string; from: MailSender }
 export const PLAIN_ADDRESS = /^[^\s\u0000-\u001f\u007f@<>"(),;:\\[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/
 
 /**
- * `MAIL_FROM` as a name and an address: `Compound <hello@example.com>`,
- * `"Compound" <hello@example.com>` or `hello@example.com`. Null for anything
+ * `MAIL_FROM` as a name and an address: `Tuff <hello@example.com>`,
+ * `"Tuff" <hello@example.com>` or `hello@example.com`. Null for anything
  * else — a line break, a second address, quotes inside the name.
  */
 export function readMailFrom(raw: string): MailSender | null {
@@ -78,13 +78,13 @@ export function readSmtp(rawUrl: string | undefined, rawFrom: string | undefined
   }
   if (!rawFrom?.trim()) {
     throw new Error(
-      'MAIL_FROM is not set. With SMTP_URL it says who letters are from, an address your SMTP server may send as: MAIL_FROM="Compound <tuff@example.com>"',
+      'MAIL_FROM is not set. With SMTP_URL it says who letters are from, an address your SMTP server may send as: MAIL_FROM="Tuff <tuff@example.com>"',
     )
   }
   const from = readMailFrom(rawFrom)
   if (!from) {
     throw new Error(
-      'MAIL_FROM is not an address Compound can send from. Write it as tuff@example.com or "Compound <tuff@example.com>", one line, no quotes inside the name.',
+      'MAIL_FROM is not an address Tuff can send from. Write it as tuff@example.com or "Tuff <tuff@example.com>", one line, no quotes inside the name.',
     )
   }
   return { url, from }
@@ -153,7 +153,7 @@ export function readSetupToken(raw: string | undefined): string {
 }
 
 /**
- * `TRY_LOCALHOST`: Compound tried on one computer over plain http, which
+ * `TRY_LOCALHOST`: Tuff tried on one computer over plain http, which
  * `scripts/try.sh` alone writes. On, the file pass
  * and the sign-up binding are set without `Secure`, so WebKit keeps them on
  * `http://localhost`. So it is on only where nothing crosses a network:
@@ -173,7 +173,7 @@ export function readTryLocalhost(raw: string | undefined, appUrl: string | undef
   const pinned = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/?$/.test(said)
   if (!pinned) {
     throw new Error(
-      `\n!!! TRY_LOCALHOST=1 is for trying Compound on this computer, at http://localhost:<port>, and APP_URL is ${said.trim() ? JSON.stringify(said.slice(0, 200)) : 'empty'}.\n` +
+      `\n!!! TRY_LOCALHOST=1 is for trying Tuff on this computer, at http://localhost:<port>, and APP_URL is ${said.trim() ? JSON.stringify(said.slice(0, 200)) : 'empty'}.\n` +
         '!!! On a server, take TRY_LOCALHOST out of the environment: it sets cookies a network could read (docs/self-hosting.md, "Try it on your computer").\n' +
         '!!! Refusing to start.\n',
     )
@@ -342,7 +342,7 @@ export const env = {
     return readOidcName(process.env.OIDC_NAME)
   },
   /*
-   * The Compound app on GitHub. Not required: without
+   * The Tuff app on GitHub. Not required: without
    * them Settings says GitHub is not set up here and nothing else changes.
    * The private key is the .pem's text, a PKCS#1 RSA key as GitHub gives it.
    */
@@ -356,7 +356,7 @@ export const env = {
   githubSigninClientId: (process.env.GITHUB_SIGNIN_CLIENT_ID ?? '').trim(),
   githubSigninClientSecret: (process.env.GITHUB_SIGNIN_CLIENT_SECRET ?? '').trim(),
   githubPrivateKey: (process.env.GITHUB_PRIVATE_KEY ?? '').replace(/\\n/g, '\n').trim(),
-  /* The Compound app on Slack. Without them Settings
+  /* The Tuff app on Slack. Without them Settings
      says Slack is not set up here. */
   slackClientId: (process.env.SLACK_CLIENT_ID ?? '').trim(),
   slackClientSecret: (process.env.SLACK_CLIENT_SECRET ?? '').trim(),

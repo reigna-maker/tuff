@@ -3,7 +3,7 @@ import type { Words } from '../../data/words.js'
 
 export const ADMIN: Words<typeof en.ADMIN> = {
   webhooksHint:
-    'Mengirim setiap perubahan di ruang kerja ke sebuah URL. Setiap pengiriman ditandatangani, jadi penerima dapat memeriksa bahwa pengiriman itu dari Compound.',
+    'Mengirim setiap perubahan di ruang kerja ke sebuah URL. Setiap pengiriman ditandatangani, jadi penerima dapat memeriksa bahwa pengiriman itu dari Tuff.',
   lastResponse: (status: number) => `Respons terakhir ${status}`,
   noDeliveries: 'Belum ada pengiriman',
   off: 'Nonaktif',

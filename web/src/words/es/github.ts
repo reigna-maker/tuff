@@ -8,7 +8,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   connect: 'Conectar GitHub',
   linkYoursFirst: 'Conecta tu GitHub',
   linkYoursFirstHint:
-    'Primero tu propio GitHub, para que Compound vea que la instalación que haces es tuya. Después conecta el espacio de trabajo.',
+    'Primero tu propio GitHub, para que Tuff vea que la instalación que haces es tuya. Después conecta el espacio de trabajo.',
   connecting: 'Conectando…',
   disconnect: 'Desconectar',
   connectedTo: (who: string) => `Conectado a ${who}`,
@@ -89,7 +89,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
     checking: 'GitHub aún está buscando conflictos. Inténtalo de nuevo en un momento.',
     behind: 'Esta rama va por detrás de su base. Actualízala antes en GitHub.',
     blocked: 'La protección de rama de GitHub aún no permite fusionarla.',
-    link_github: 'Conecta tu GitHub en la configuración de la cuenta para fusionar desde Compound.',
+    link_github: 'Conecta tu GitHub en la configuración de la cuenta para fusionar desde Tuff.',
     github_forbidden: 'Tu cuenta de GitHub no puede fusionar en este repositorio.',
     not_this_repository: 'Esta pull request no está en el repositorio del proyecto.',
     moved: 'Se han subido nuevos commits. Revisa de nuevo la pull request antes de fusionarla.',

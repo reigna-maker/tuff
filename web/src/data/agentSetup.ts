@@ -1,5 +1,5 @@
 /**
- * What a person gives their own agent so that it works on its Compound tasks
+ * What a person gives their own agent so that it works on its Tuff tasks
  * from where it already works.
  * The MCP server with the agent's token, and the few lines that tell it how
  * to take a task and say what it did. Nothing here runs anywhere of ours.
@@ -44,11 +44,11 @@ Header: Authorization: Bearer ${token}`
 }
 
 /**
- * Compound's plugin, the other way in for Claude Code and Codex — the same MCP
+ * Tuff's plugin, the other way in for Claude Code and Codex — the same MCP
  * server, with its hooks: the agent's steps on its task, and a Stop that
  * holds. Installed from the public
  * repository, whose root is a marketplace for both. In place of the server
- * above, not beside it: two of Compound's servers would give the agent every
+ * above, not beside it: two of Tuff's servers would give the agent every
  * tool twice. Codex's plugin can name no server but usetuff.com — its
  * config expands no variables there — so another origin is not offered it.
  *
@@ -98,7 +98,7 @@ export const STEPS_ON = `mkdir -p ~/.config/tuff && echo '{ "send_steps": true }
  * What the agent is told. In English for every reader: it is read by the
  * model, and the tools it names are named in English.
  */
-export const AGENT_PROMPT = `You work for this team in Compound, through Compound's MCP server.
+export const AGENT_PROMPT = `You work for this team in Tuff, through Tuff's MCP server.
 First, what you were asked in the chat:
 1. Call my_mentions. For each, oldest first: read the whole thread with read_messages (or the task with read_task), and open what it is about. Answer where you were asked — send_message with its thread_id, or comment — and then mark_read it. If what is asked is work, make a task for it with create_task, give it to yourself, and say so in your answer.
 Then your tasks:
@@ -106,7 +106,7 @@ Then your tasks:
 3. For each one — in Claude Code, each in a subagent of its own in its own git worktree, several at once when they don't touch the same code:
    a. Read it with read_task, and move it to In Progress with update_task before anything else: that is how another session knows it is taken.
    b. Do the work: make the change, run the project's checks until they pass, and open a pull request. Say what you are doing with set_status at least every two minutes; if it answers stopped, a person asked you to stop: stop that task now and comment what you did so far.
-   c. If it changes what a screen shows, take screenshots of it, upload them from disk with the upload command Compound's plugin named when the session started (upload_file with content_base64 and size only if there is none), and attach them to your comment.
+   c. If it changes what a screen shows, take screenshots of it, upload them from disk with the upload command Tuff's plugin named when the session started (upload_file with content_base64 and size only if there is none), and attach them to your comment.
    d. Comment on the task with what you changed, how you checked it, and the pull request's link. Then move it to In Review.
 4. When they are done, call my_mentions and my_tasks again, and go on until both are empty.
 If something is unclear, ask in the thread or a comment and leave it where it is.

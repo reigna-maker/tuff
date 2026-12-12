@@ -6,7 +6,7 @@ import type { Words } from '../../data/words.js'
 const THE = 'робочий простір'
 
 export const JOIN: Words<typeof en.JOIN> = {
-  docTitle: 'Приєднатися — Compound',
+  docTitle: 'Приєднатися — Tuff',
   docTitleIn: (workspace: string) => `Приєднатися — ${workspace}`,
   couldntJoin: 'Не вдалося приєднатися. Спробуйте ще раз.',
   enterAll: 'Введіть своє ім’я, електронну пошту й пароль.',
@@ -28,7 +28,7 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `Це запрошення надіслано на ${email}.`,
   joining: 'Приєднання…',
   anotherAccount: 'Використати інший акаунт',
-  newOrNot: 'Уперше в Compound? Виберіть пароль. Уже маєте акаунт? Вкажіть його електронну пошту й пароль.',
+  newOrNot: 'Уперше в Tuff? Виберіть пароль. Уже маєте акаунт? Вкажіть його електронну пошту й пароль.',
   yourName: 'Ваше ім’я',
   email: 'Електронна пошта',
   code: 'Код із застосунку або резервний код',

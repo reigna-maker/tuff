@@ -19,5 +19,5 @@ export const HOST_JOIN: Words<typeof en.HOST_JOIN> = {
   couldntJoin: 'Impossibile unirsi. Riprova.',
   confirmFirst: 'Prima conferma la tua email. Apri il link che ti abbiamo inviato, poi torna a questo invito.',
   noLonger: 'Questo invito non è più valido. Chiedine uno nuovo alla persona che ti ha invitato.',
-  sameEmail: 'Usi già Compound? Usa la stessa email.',
+  sameEmail: 'Usi già Tuff? Usa la stessa email.',
 }

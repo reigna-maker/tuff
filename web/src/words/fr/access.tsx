@@ -21,7 +21,7 @@ export const ACCESS: Words<typeof en.ACCESS> = {
   sendAnotherIn: (s: number) => `Renvoyer dans ${s} s`,
   sendAnother: 'Renvoyer',
   couldntSend: 'Impossible de l’envoyer. Patientez un instant et réessayez.',
-  confirmingTitle: 'Confirmation de votre adresse e-mail — Compound',
+  confirmingTitle: 'Confirmation de votre adresse e-mail — Tuff',
   confirming: 'Confirmation…',
   confirmed: 'Adresse e-mail confirmée.',
   changed: 'Adresse e-mail modifiée.',
@@ -30,33 +30,33 @@ export const ACCESS: Words<typeof en.ACCESS> = {
   gone: 'Ce lien n’est plus valide.',
   failed: 'Cela n’a pas fonctionné.',
   saidConfirmed: 'Votre adresse e-mail est confirmée. Connectez-vous pour continuer.',
-  saidChanged: (email: string) => `Désormais, vous vous connectez avec ${email}, et les e-mails de Compound y sont envoyés.`,
+  saidChanged: (email: string) => `Désormais, vous vous connectez avec ${email}, et les e-mails de Tuff y sont envoyés.`,
   saidApproved: (email: string) => `Nous avons envoyé un lien à ${email}. Ouvrez-le pour terminer la modification.`,
   saidTaken: 'Cette adresse e-mail appartient déjà à un autre compte.',
   saidGoneMoving: 'Il a déjà été utilisé ou annulé, ou date de plus d’un jour. Demandez-en un nouveau dans Compte.',
   saidGone:
     'Il a déjà été utilisé, ou date de plus d’un jour. Inscrivez-vous de nouveau avec la même adresse e-mail pour en recevoir un nouveau.',
-  saidFailed: 'Impossible de joindre Compound. Vérifiez votre connexion et rouvrez le lien.',
-  openTuff: 'Ouvrir Compound',
+  saidFailed: 'Impossible de joindre Tuff. Vérifiez votre connexion et rouvrez le lien.',
+  openTuff: 'Ouvrir Tuff',
   signIn: 'Se connecter',
   askConfirm: 'Confirmez votre nouvelle adresse e-mail.',
   saidAskConfirm: (email: string, name: string, now: string) =>
-    `${email} deviendra l’adresse e-mail de votre compte Compound, ${name} (${now}). Vous vous connecterez désormais avec elle.`,
+    `${email} deviendra l’adresse e-mail de votre compte Tuff, ${name} (${now}). Vous vous connecterez désormais avec elle.`,
   saidAskConfirmNew: (email: string, name: string, now: string) =>
-    `${email} deviendra l’adresse e-mail du compte Compound ${name} (${now}). Après votre confirmation, tout le monde sera déconnecté de ce compte, et nous vous enverrons un lien pour choisir un mot de passe.`,
+    `${email} deviendra l’adresse e-mail du compte Tuff ${name} (${now}). Après votre confirmation, tout le monde sera déconnecté de ce compte, et nous vous enverrons un lien pour choisir un mot de passe.`,
   saidChangedChoose: (email: string) =>
     `Nous avons envoyé un lien à ${email}. Ouvrez-le pour choisir un mot de passe, puis connectez-vous avec ${email}.`,
   confirm: 'Confirmer',
   askApprove: 'Approuvez la nouvelle adresse e-mail.',
   saidAskApprove: (email: string, name: string, now: string) =>
-    `Une personne connectée au compte Compound ${name} (${now}) a demandé à remplacer son adresse e-mail par ${email}. Si vous approuvez, nous enverrons un lien à cette adresse pour terminer.`,
+    `Une personne connectée au compte Tuff ${name} (${now}) a demandé à remplacer son adresse e-mail par ${email}. Si vous approuvez, nous enverrons un lien à cette adresse pour terminer.`,
   approve: 'Approuver',
   approving: 'Approbation…',
   signInToConfirm: 'Connectez-vous pour confirmer.',
   saidSignInToConfirm: (email: string, name: string, now: string) =>
-    `Ce lien remplace l’adresse e-mail du compte Compound ${name} (${now}) par ${email}. Pour confirmer, connectez-vous à ce compte.`,
+    `Ce lien remplace l’adresse e-mail du compte Tuff ${name} (${now}) par ${email}. Pour confirmer, connectez-vous à ce compte.`,
   saidOtherAccount: (email: string, name: string, now: string) =>
-    `Vous êtes connecté à un autre compte. Ce lien remplace l’adresse e-mail du compte Compound ${name} (${now}) par ${email}. Pour confirmer, connectez-vous à ce compte.`,
+    `Vous êtes connecté à un autre compte. Ce lien remplace l’adresse e-mail du compte Tuff ${name} (${now}) par ${email}. Pour confirmer, connectez-vous à ce compte.`,
   signInToAnother: 'Se connecter à un autre compte',
   ignoreIfNotYou: 'Si vous n’avez pas demandé ce changement, ignorez l’e-mail. Rien ne changera.',
   withGoogle: 'Continuer avec Google',
@@ -78,7 +78,7 @@ export const ACCESS: Words<typeof en.ACCESS> = {
   troubleClosed: 'Les inscriptions sont fermées sur ce serveur. Demandez une invitation à quelqu’un qui l’utilise.',
   troubleElsewhere:
     'Cette invitation est destinée à une autre adresse e-mail. Continuez avec le compte de cette adresse, ou inscrivez-vous avec elle ci-dessous.',
-  forgotTitle: 'Mot de passe oublié — Compound',
+  forgotTitle: 'Mot de passe oublié — Tuff',
   forgot: 'Mot de passe oublié ?',
   forgotSent: (email: string) =>
     `Si un compte existe pour ${email}, nous avons envoyé un lien pour définir un nouveau mot de passe. Il est valable une heure.`,
@@ -91,7 +91,7 @@ export const ACCESS: Words<typeof en.ACCESS> = {
   unconfirmedNoMail:
     'Ce serveur ne peut pas encore envoyer d’e-mails, donc il ne peut pas vous envoyer le lien pour la confirmer. Demandez au propriétaire du serveur de configurer l’envoi d’e-mails, ou de vous inviter à nouveau.',
   backToSignIn: 'Retour à la connexion',
-  resetTitle: 'Nouveau mot de passe — Compound',
+  resetTitle: 'Nouveau mot de passe — Tuff',
   reset: 'Définissez un nouveau mot de passe.',
   resetDone: 'Mot de passe modifié. Tous les appareils connectés avec l’ancien mot de passe ont été déconnectés.',
   resetGone: (askAgain: ReactNode) => <>Ce lien a déjà été utilisé ou a expiré. {askAgain}.</>,
@@ -99,7 +99,7 @@ export const ACCESS: Words<typeof en.ACCESS> = {
   newPassword: 'Nouveau mot de passe',
   couldntSet: 'Impossible de définir le mot de passe. Réessayez.',
   setPassword: 'Définir le mot de passe',
-  chooseTitle: 'Choisir un mot de passe — Compound',
+  chooseTitle: 'Choisir un mot de passe — Tuff',
   choose: 'Choisissez un mot de passe.',
   saidChoose:
     'Choisissez un mot de passe pour terminer votre inscription. Vous l’utiliserez avec votre adresse e-mail pour vous connecter.',

@@ -35,7 +35,7 @@ export const INSTANCE: Words<typeof en.INSTANCE> = {
   notThem: '不相符，請再試一次。',
   version: '版本',
   running: (v: string) => `版本 ${v}`,
-  checkOn: 'Compound 每天檢查一次新版本。',
+  checkOn: 'Tuff 每天檢查一次新版本。',
   checkOff: '已關閉新版本檢查。',
   unreleased: '開發版本，不會檢查新版本。',
   isOut: (v: string) => `版本 ${v} 已推出`,

@@ -10,7 +10,7 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   profile: 'Perfil',
   profileAbout: 'Sua foto, nome, cargo, e-mail e senha.',
   preferences: 'Preferências',
-  preferencesAbout: 'Seu idioma e a aparência do Compound neste dispositivo.',
+  preferencesAbout: 'Seu idioma e a aparência do Tuff neste dispositivo.',
   appearance: 'Aparência',
   theme: 'Tema',
   themeHint: 'Salvo neste dispositivo.',

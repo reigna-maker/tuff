@@ -1,5 +1,5 @@
 /**
- * Everything Compound sends out, in English — `docs/specs/languages.md`,
+ * Everything Tuff sends out, in English — `docs/specs/languages.md`,
  * "Mail and pushes": every letter, every push, and the line a note carries,
  * which the inbox, the push and the digest read as it was written.
  *
@@ -22,48 +22,48 @@ export const SENT = {
   },
   /* Six digits for something that cannot be taken back — `auth/address.ts`. */
   mailCode: {
-    subject: (code: string) => `${code} is your Compound code`,
+    subject: (code: string) => `${code} is your Tuff code`,
     code: (code: string) => `Your code is ${code}. It works for ten minutes.`,
     whoTwofaOff:
-      'Someone signed in to your Compound account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
+      'Someone signed in to your Tuff account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
     whoTwofa:
-      'Someone signed in to your Compound account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
+      'Someone signed in to your Tuff account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
     whoWays:
-      'Someone signed in to your Compound account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
+      'Someone signed in to your Tuff account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
     whoMail:
-      'Someone signed in to your Compound account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
+      'Someone signed in to your Tuff account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
     whoLeave:
-      'Someone signed in to your Compound account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
-    open: 'Open Compound',
+      'Someone signed in to your Tuff account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
+    open: 'Open Tuff',
   },
   /* Two-factor authentication turned on — `auth/address.ts`. */
   factorOn: {
-    subject: 'Two-factor authentication is on for your Compound account',
-    what: 'Signing in to your Compound account now asks for a code from an authenticator app.',
+    subject: 'Two-factor authentication is on for your Tuff account',
+    what: 'Signing in to your Tuff account now asks for a code from an authenticator app.',
     then: 'If this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.',
-    open: 'Open Compound',
+    open: 'Open Tuff',
   },
   /* A way to sign in added or removed — `auth/address.ts`. `name` is the
        provider's; `who` the provider with the account there, `Google (ana@…)`. */
   wayIn: {
-    addedSubject: (name: string) => `${name} can now sign in to your Compound account`,
-    removedSubject: (name: string) => `${name} was removed from your Compound account`,
-    added: (who: string) => `${who} was added as a way to sign in to your Compound account.`,
-    removed: (who: string) => `${who} can no longer sign in to your Compound account.`,
+    addedSubject: (name: string) => `${name} can now sign in to your Tuff account`,
+    removedSubject: (name: string) => `${name} was removed from your Tuff account`,
+    added: (who: string) => `${who} was added as a way to sign in to your Tuff account.`,
+    removed: (who: string) => `${who} can no longer sign in to your Tuff account.`,
     then: 'If this wasn’t you, change your password and sign out your other devices from your account settings.',
-    open: 'Open Compound',
+    open: 'Open Tuff',
   },
   /* A change of address to one that has an account already, told to that account — `auth/address.ts`. */
   emailTaken: {
-    subject: 'Someone tried to use this email for another Compound account',
-    what: 'Someone asked to change the email of a Compound account to this address. This address already has an account, so nothing changed.',
+    subject: 'Someone tried to use this email for another Tuff account',
+    what: 'Someone asked to change the email of a Tuff account to this address. This address already has an account, so nothing changed.',
     then: 'If you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.',
     signIn: 'Sign in',
   },
   /* The link to a new address — `auth/address.ts`. */
   emailConfirm: {
-    subject: 'Confirm your new email for Compound',
-    what: 'Someone asked to change the email of a Compound account to this address.',
+    subject: 'Confirm your new email for Tuff',
+    what: 'Someone asked to change the email of a Tuff account to this address.',
     then: 'Confirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.',
     /* A review: the account that asked can confirm it, so a
            forwarded letter hands the address over. */
@@ -72,16 +72,16 @@ export const SENT = {
   },
   /* The current address's yes, for an account with nothing to type — `auth/address.ts`. */
   emailApprove: {
-    subject: 'Approve a new email for your Compound account',
-    what: (to: string) => `Someone signed in to your Compound account asked to change its email to ${to}.`,
+    subject: 'Approve a new email for your Tuff account',
+    what: (to: string) => `Someone signed in to your Tuff account asked to change its email to ${to}.`,
     then: 'If this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.',
     approve: 'Approve the change',
   },
   /* Told to the old address once the change is made — `auth/address.ts`.
        `thenSupport` with the service's address, `thenOwner` on a server of one's own. */
   emailChanged: {
-    subject: 'Your Compound email was changed',
-    what: (masked: string) => `The email for your Compound account was changed to ${masked}.`,
+    subject: 'Your Tuff email was changed',
+    what: (masked: string) => `The email for your Tuff account was changed to ${masked}.`,
     thenSupport: (support: string) =>
       `If this was you, you don’t need to do anything. If it wasn’t, email ${support} from this address and we’ll change it back.`,
     thenOwner: 'If this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.',
@@ -89,80 +89,80 @@ export const SENT = {
   },
   /* Told to the new address once it signs in to an account — `auth/address.ts`. */
   emailNowSignsIn: {
-    subject: 'This email now signs in to a Compound account',
-    what: (name: string) => `This address now signs in to the Compound account ${name}.`,
+    subject: 'This email now signs in to a Tuff account',
+    what: (name: string) => `This address now signs in to the Tuff account ${name}.`,
     thenSupport: (support: string) => `If this wasn’t you, don’t use that account, and email ${support} from this address.`,
     thenOwner: 'If this wasn’t you, don’t use that account, and tell the owner of this server.',
     signIn: 'Sign in',
   },
   /* The password changed from Account — `http/password.ts`. */
   passwordChanged: {
-    subject: 'Your Compound password was changed',
-    what: 'The password for your Compound account was just changed, and your other devices were signed out.',
+    subject: 'Your Tuff password was changed',
+    what: 'The password for your Tuff account was just changed, and your other devices were signed out.',
     then: 'If this wasn’t you, reset your password now and check the devices under Account.',
     reset: 'Reset password',
   },
   /* Signing up with an address that has a confirmed account — `http/access.ts`. */
   alreadyHere: {
-    subject: 'You already have a Compound account',
-    what: 'Someone tried to sign up for Compound with this email address, but it already has an account.',
+    subject: 'You already have a Tuff account',
+    what: 'Someone tried to sign up for Tuff with this email address, but it already has an account.',
     how: (origin: string) => `Sign in with this address. If you’ve forgotten your password, set a new one at ${origin}/forgot.`,
     then: 'If this wasn’t you, nothing has changed and you don’t need to do anything.',
     signIn: 'Sign in',
   },
   /* Confirming an address and choosing its password in one step — `http/access.ts`. */
   choosePassword: {
-    subject: 'Confirm your email for Compound',
-    what: 'Welcome to Compound. Confirm your email and choose a password to finish signing up.',
-    then: 'The link expires in 24 hours. If you didn’t sign up for Compound, ignore this email. Nothing happens until the link is used.',
+    subject: 'Confirm your email for Tuff',
+    what: 'Welcome to Tuff. Confirm your email and choose a password to finish signing up.',
+    then: 'The link expires in 24 hours. If you didn’t sign up for Tuff, ignore this email. Nothing happens until the link is used.',
     confirm: 'Choose a password',
   },
   /* A reset link — `http/access.ts`. */
   resetLink: {
-    subject: 'Set a new password for Compound',
-    what: 'Someone asked to set a new password for your Compound account.',
+    subject: 'Set a new password for Tuff',
+    what: 'Someone asked to set a new password for your Tuff account.',
     then: 'The link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.',
     set: 'Set a new password',
   },
   /* Told after a reset — `http/access.ts`: `reset` over a password it had, `set` the first. */
   passwordReset: {
-    subject: 'Your Compound password was reset',
-    reset: 'The password for your Compound account was just reset. Every device was signed out, and tokens for connected tools were revoked.',
-    set: 'A password was just set for your Compound account. Every device was signed out.',
+    subject: 'Your Tuff password was reset',
+    reset: 'The password for your Tuff account was just reset. Every device was signed out, and tokens for connected tools were revoked.',
+    set: 'A password was just set for your Tuff account. Every device was signed out.',
     thenSupport: (support: string) => `If this wasn’t you, reset your password again and email ${support}.`,
     thenOwner: 'If this wasn’t you, reset your password again and tell the owner of this server.',
     again: 'Reset password',
   },
   /* The setup screen's test letter — `http/setup.ts`. */
   setupTest: {
-    subject: 'A test email from Compound',
-    line: 'Email from your Compound server works. You sent this from the setup screen.',
-    open: 'Open Compound',
+    subject: 'A test email from Tuff',
+    line: 'Email from your Tuff server works. You sent this from the setup screen.',
+    open: 'Open Tuff',
   },
   /* Server settings' test letter — `http/instance.ts`. */
   instanceTest: {
-    subject: 'A test letter from Compound',
-    line: 'Mail from your Compound server works. You asked for this letter in Server settings.',
-    open: 'Open Compound',
+    subject: 'A test letter from Tuff',
+    line: 'Mail from your Tuff server works. You asked for this letter in Server settings.',
+    open: 'Open Tuff',
   },
   /* A workspace handed over, to both owners — `http/ownership.ts`. `took`
        is the core's; the service says the plan as well (`edition.planMail`). */
   handOver: {
-    open: 'Open Compound',
+    open: 'Open Tuff',
     yours: 'your workspace',
     them: 'them',
-    gaveSubject: 'You handed over a workspace on Compound',
+    gaveSubject: 'You handed over a workspace on Tuff',
     gave: (who: string, where: string) => `You made ${who} the owner of “${where}”. You’re a member now, on every project you could open.`,
     gaveThen: 'If this wasn’t you, ask them to hand it back and change your password.',
-    tookSubject: 'You’re the owner of a workspace on Compound',
+    tookSubject: 'You’re the owner of a workspace on Tuff',
     took: (where: string) => `You’re now the owner of “${where}”: its people and every project in it.`,
   },
   /* A workspace deleted, to everybody in it — `http/ownership.ts`. `mine`
        is the core's; the service says the plan as well (`edition.planMail`). */
   workspaceDeleted: {
-    open: 'Open Compound',
-    subject: 'A workspace was deleted on Compound',
-    mineSubject: 'You deleted a workspace on Compound',
+    open: 'Open Tuff',
+    subject: 'A workspace was deleted on Tuff',
+    mineSubject: 'You deleted a workspace on Tuff',
     gone: (place: string, by: string | null) =>
       by
         ? `${by} deleted the workspace “${place}”. Its projects, tasks, chats and files are gone with it.`
@@ -289,16 +289,16 @@ export const SENT = {
   signIn: {
     newSignIn: 'New sign-in',
     unknownDevice: 'Unknown device',
-    app: 'Compound app',
+    app: 'Tuff app',
     on: (browser: string, system: string) => `${browser} on ${system}`,
-    subject: 'New sign-in to your Compound account',
-    what: (where: string, when: string) => `Your Compound account was signed in on ${where}, ${when}.`,
+    subject: 'New sign-in to your Tuff account',
+    what: (where: string, when: string) => `Your Tuff account was signed in on ${where}, ${when}.`,
     then: 'If this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.',
     review: 'Review devices',
   },
   /* One letter a day with what was not read — `digest.ts`. */
   digest: {
-    subject: (n: number) => (n === 1 ? 'One thing is waiting for you on Compound' : `${n} things are waiting for you on Compound`),
+    subject: (n: number) => (n === 1 ? 'One thing is waiting for you on Tuff' : `${n} things are waiting for you on Tuff`),
     /* A workspace's name is never in a subject: it is what anybody who
              wanted to look like somebody else would choose. */
     subjectBranded: (n: number) => (n === 1 ? 'One thing is waiting for you' : `${n} things are waiting for you`),
@@ -312,14 +312,14 @@ export const SENT = {
   invite: {
     /* A person's note, not an announcement: "You're invited" is how
                a sale opens, and Gmail reads the subject too. */
-    subject: 'Invitation to join a workspace on Compound',
+    subject: 'Invitation to join a workspace on Tuff',
     /* A branded workspace's: the same, with nobody's name — the
              workspace's least of all, which is what a stranger would type
              to look like somebody else. */
     subjectBranded: 'Invitation to join a workspace',
     someone: 'Someone',
     theirs: 'their workspace',
-    invited: (sender: string, ws: string) => `${sender} invited you to join “${ws}” on Compound.`,
+    invited: (sender: string, ws: string) => `${sender} invited you to join “${ws}” on Tuff.`,
     invitedBranded: (sender: string, ws: string) => `${sender} invited you to join “${ws}”.`,
     project: (names: string[]) =>
       names.length === 1
@@ -330,11 +330,11 @@ export const SENT = {
     /* A branded invitation's foot: the product it was sent with, so a
              letter that opens a password form under a stranger's uploaded logo
              always says whose form it is. */
-    sentWith: 'Sent with Compound.',
+    sentWith: 'Sent with Tuff.',
   },
   /* The link that confirms a request from a feedback page — `http/feedback.ts`. */
   feedback: {
-    /* Neutral, and from Compound: a page's name in the From or the subject
+    /* Neutral, and from Tuff: a page's name in the From or the subject
              would let anybody with a page write "PayPal" where an inbox
              puts its trust. The name is in the body only. */
     subject: 'Confirm your request',

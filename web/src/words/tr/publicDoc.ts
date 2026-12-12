@@ -6,9 +6,9 @@ export const PUBLIC_DOC: Words<typeof en.PUBLIC_DOC> = {
   system: 'Sistem',
   light: 'Açık',
   dark: 'Koyu',
-  notSharedTitle: 'Paylaşılmıyor — Compound',
+  notSharedTitle: 'Paylaşılmıyor — Tuff',
   notShared: 'Bu belge paylaşılmıyor.',
   notSharedBody: 'Bağlantı kapatılmış veya belge silinmiş olabilir.',
   updated: (date: string) => `Güncelleme: ${date}`,
-  madeWith: 'Compound ile yapıldı',
+  madeWith: 'Tuff ile yapıldı',
 }

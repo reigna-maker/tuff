@@ -15,7 +15,7 @@ export const WORKSPACE_SETTINGS = say('workspaceSettings', 'WORKSPACE_SETTINGS',
   firstLetter: 'First letter',
   colour: 'Colour',
   /* On a plan that wears the workspace's own name and mark. */
-  branded: 'Shared documents, feedback pages and emails show this name and picture instead of Compound.',
+  branded: 'Shared documents, feedback pages and emails show this name and picture instead of Tuff.',
 
   creatingProjects: 'Creating projects',
   creatingProjectsHint: 'Who can create projects. The owner always can, and you can allow specific people in People & Agents.',

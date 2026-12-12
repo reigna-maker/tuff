@@ -7,7 +7,7 @@ import { type Erasure, field, fieldStyle } from '../Account.jsx'
 import { edition } from '../../edition.jsx'
 
 /**
- * What Compound keeps about you, taken out or taken away.
+ * What Tuff keeps about you, taken out or taken away.
  *
  * A copy, at once, as a file: no email with a link later, because a file
  * that arrives later is one somebody has to come back for. And the account

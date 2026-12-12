@@ -18,11 +18,11 @@ export const ERRORS_IT: ErrorWords = {
   exact: {
     /* Mark all as read. */
     'One to five hundred room ids': 'Indica da 1 a 500 identificativi di conversazione.',
-    'A schedule’s time is set by a person, in Compound.': 'L’orario di una pianificazione lo imposta una persona, in Compound.',
+    'A schedule’s time is set by a person, in Tuff.': 'L’orario di una pianificazione lo imposta una persona, in Tuff.',
     /* A workspace's own domain, and a session made on it. */
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Qui non si usano password. Accedi con un codice inviato alla tua email.',
-    'Open Compound at usetuff.com to change this.': 'Apri Compound su usetuff.com per cambiarlo.',
+    'Open Tuff at usetuff.com to change this.': 'Apri Tuff su usetuff.com per cambiarlo.',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'Questa pagina non esiste.',
     'This page is paused. Try again later.': 'Questa pagina è in pausa. Riprova più tardi.',
@@ -186,10 +186,10 @@ export const ERRORS_IT: ErrorWords = {
     'You are no longer in this workspace.': 'Non fai più parte di questa area di lavoro.',
     'Connected tools can’t change how you sign in.': 'Gli strumenti collegati non possono cambiare il modo in cui accedi.',
     'This sign-in method isn’t set up.': 'Questo metodo di accesso non è configurato.',
-    'Only the Compound app can do this.': 'Solo l’app di Compound può farlo.',
+    'Only the Tuff app can do this.': 'Solo l’app di Tuff può farlo.',
     'Start again.': 'Ricomincia.',
     'This took too long. Try again.': 'Ci è voluto troppo tempo. Riprova.',
-    'That account already signs in to another Compound account.': 'Questo account si usa già per accedere a un altro account Compound.',
+    'That account already signs in to another Tuff account.': 'Questo account si usa già per accedere a un altro account Tuff.',
     'This is how you sign in. Set a password before removing it.': 'È il modo in cui accedi. Imposta una password prima di rimuoverlo.',
     'Enter a valid email address.': 'Inserisci un indirizzo email valido.',
     'That’s already your email address.': 'È già il tuo indirizzo email.',
@@ -297,32 +297,32 @@ export const ERRORS_IT: ErrorWords = {
     'Slack isn’t set up on this server.': 'Slack non è configurato su questo server.',
     'That link has run out. Connect Slack again.': 'Questo link è scaduto. Collega di nuovo Slack.',
     'Slack didn’t confirm it. Try again.': 'Slack non l’ha confermato. Riprova.',
-    'That Slack workspace is connected to another Compound workspace.':
-      'Questa area di lavoro Slack è collegata a un’altra area di lavoro Compound.',
+    'That Slack workspace is connected to another Tuff workspace.':
+      'Questa area di lavoro Slack è collegata a un’altra area di lavoro Tuff.',
     'Slack didn’t answer. Try again in a moment.': 'Slack non ha risposto. Riprova tra un momento.',
     'Connect Slack in the workspace’s settings first.': 'Prima collega Slack nelle impostazioni dell’area di lavoro.',
-    'Slack stopped accepting Compound. The owner connects it again in Settings.':
-      'Slack ha smesso di accettare Compound. Il proprietario deve collegarlo di nuovo nelle Impostazioni.',
-    'Compound can’t post in that channel. In a private channel, add the app first.':
-      'Compound non può pubblicare in quel canale. In un canale privato, prima aggiungi l’app.',
+    'Slack stopped accepting Tuff. The owner connects it again in Settings.':
+      'Slack ha smesso di accettare Tuff. Il proprietario deve collegarlo di nuovo nelle Impostazioni.',
+    'Tuff can’t post in that channel. In a private channel, add the app first.':
+      'Tuff non può pubblicare in quel canale. In un canale privato, prima aggiungi l’app.',
     'GitHub isn’t set up on this server.': 'GitHub non è configurato su questo server.',
     'That link has run out. Connect GitHub again.': 'Questo link è scaduto. Collega di nuovo GitHub.',
     'That installation isn’t one this workspace started.': 'Questa installazione non è stata avviata da questa area di lavoro.',
     'That GitHub account is connected to another workspace.': 'Questo account GitHub è collegato a un’altra area di lavoro.',
     'Connect GitHub in the workspace’s settings first.': 'Prima collega GitHub nelle impostazioni dell’area di lavoro.',
-    'The Compound app can’t see that repository.': 'L’app di Compound non ha accesso a questo repository.',
+    'The Tuff app can’t see that repository.': 'L’app di Tuff non ha accesso a questo repository.',
     'Type the repository’s full name to confirm: it’s public, and so will everything synced to it be.':
       'Digita il nome completo del repository per confermare: è pubblico, e lo sarà anche tutto ciò che vi viene sincronizzato.',
     'GitHub didn’t confirm it. Try again.': 'GitHub non l’ha confermato. Riprova.',
     'That GitHub account is linked to somebody else.': 'Questo account GitHub è collegato a un’altra persona.',
-    'Connect your own GitHub in Account settings first, so Compound can see this installation is yours.':
-      'Prima collega il tuo account GitHub nelle impostazioni dell’account, così Compound può vedere che questa installazione è tua.',
+    'Connect your own GitHub in Account settings first, so Tuff can see this installation is yours.':
+      'Prima collega il tuo account GitHub nelle impostazioni dell’account, così Tuff può vedere che questa installazione è tua.',
     'Connect your own GitHub with access to that repository to link it.':
       'Collega il tuo account GitHub con accesso a questo repository per collegarlo.',
     'Waiting for GitHub. Try again in a moment.': 'In attesa di GitHub. Riprova tra un momento.',
     /* `http/pullMerge.ts`: Approve & merge on a task's pull request. */
     'Only you can merge, signed in here.': 'Solo tu puoi unire, con l’accesso effettuato qui.',
-    'Connect your GitHub to merge from Compound.': 'Collega il tuo account GitHub per unire da Compound.',
+    'Connect your GitHub to merge from Tuff.': 'Collega il tuo account GitHub per unire da Tuff.',
     'Say merge: true, a method (squash, merge or rebase) and the head commit.':
       'Indica merge: true, un metodo (squash, merge o rebase) e il commit di testa.',
     'This can’t be merged now.': 'Non può essere unita ora.',
@@ -555,21 +555,21 @@ export const ERRORS_IT: ErrorWords = {
     'This server is set up for another email. Use the one in OWNER_EMAIL.':
       'Questo server è configurato per un’altra email. Usa quella in OWNER_EMAIL.',
     'That’s the development account. Use your own email.': 'È l’account di sviluppo. Usa la tua email.',
-    'Write the sender as tuff@example.com or Compound <tuff@example.com>.':
-      'Scrivi il mittente come tuff@example.com o Compound <tuff@example.com>.',
+    'Write the sender as tuff@example.com or Tuff <tuff@example.com>.':
+      'Scrivi il mittente come tuff@example.com o Tuff <tuff@example.com>.',
     'That isn’t a Resend API key.': 'Non è una chiave API di Resend.',
     'Write the server as smtp.example.com, without smtp:// or a port.': 'Scrivi il server come smtp.example.com, senza smtp:// né porta.',
     'Use port 465, 587, 25 or 2525.': 'Usa la porta 465, 587, 25 o 2525.',
-    'Without TLS, Compound only sends through a server on this machine or its own network, with no user or password.':
-      'Senza TLS, Compound invia solo tramite un server su questa macchina o sulla sua rete, senza utente né password.',
+    'Without TLS, Tuff only sends through a server on this machine or its own network, with no user or password.':
+      'Senza TLS, Tuff invia solo tramite un server su questa macchina o sulla sua rete, senza utente né password.',
     'Mail is set by the server’s environment. Change SMTP_URL or RESEND_API_KEY there.':
       'La posta è definita dall’ambiente del server. Cambia lì SMTP_URL o RESEND_API_KEY.',
     'Enter the password. It’s asked again when the server or the user changes.':
       'Inserisci la password. Viene richiesta di nuovo quando cambia il server o l’utente.',
     'Enter the API key.': 'Inserisci la chiave API.',
     'Couldn’t find that server. Check its name.': 'Impossibile trovare questo server. Controlla il nome.',
-    'That server is on a private network. Compound sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
-      'Questo server è su una rete privata. Compound invia solo a server di posta pubblici, a meno che sul server non sia impostato SMTP_ALLOW_PRIVATE=1.',
+    'That server is on a private network. Tuff sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
+      'Questo server è su una rete privata. Tuff invia solo a server di posta pubblici, a meno che sul server non sia impostato SMTP_ALLOW_PRIVATE=1.',
     'Not allowed.': 'Non consentito.',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'Solo chi ha collegato questo agente può dargli accesso completo.',

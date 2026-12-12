@@ -22,11 +22,11 @@ export const WEBHOOK_KEY = say('webhookKey', 'WEBHOOK_KEY', {
   routineUrl: 'Routine URL',
   routineUrlHint: 'From the routine’s API trigger at claude.ai/code/routines.',
   routineRights:
-    'When you connect Compound’s MCP connector for the routine, sign in as this agent. Then it works with this agent’s rights and projects. Signed in as you, it has all of yours.',
+    'When you connect Tuff’s MCP connector for the routine, sign in as this agent. Then it works with this agent’s rights and projects. Signed in as you, it has all of yours.',
   routineToken: 'Routine token',
-  routineTokenHint: 'Sent as Authorization. Up to 30 runs an hour; Compound sends no more.',
+  routineTokenHint: 'Sent as Authorization. Up to 30 runs an hour; Tuff sends no more.',
   routineBadUrl: 'Use the routine’s URL: https://api.anthropic.com/v1/claude_code/routines/…/fire',
   routineLimit: 'Up to 30 runs an hour.',
   routineMade:
-    'Copy the token now — it won’t be shown again. The routine reads and answers through Compound’s MCP connector, or with this token.',
+    'Copy the token now — it won’t be shown again. The routine reads and answers through Tuff’s MCP connector, or with this token.',
 })

@@ -19,5 +19,5 @@ export const HOST_JOIN: Words<typeof en.HOST_JOIN> = {
   couldntJoin: '無法加入，請再試一次。',
   confirmFirst: '請先確認你的電子郵件。開啟我們傳給你的連結，再回到這個邀請。',
   noLonger: '這個邀請已失效。請向邀請你的人索取新的邀請。',
-  sameEmail: '已經在使用 Compound？請使用同一個電子郵件。',
+  sameEmail: '已經在使用 Tuff？請使用同一個電子郵件。',
 }

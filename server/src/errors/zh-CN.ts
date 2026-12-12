@@ -12,10 +12,10 @@ export const ERRORS_ZH_CN: ErrorWords = {
   exact: {
     /* Mark all as read. */
     'One to five hundred room ids': '请提供 1 到 500 个聊天 ID。',
-    'A schedule’s time is set by a person, in Compound.': '定时的时间由人在 Compound 中设置。',
+    'A schedule’s time is set by a person, in Tuff.': '定时的时间由人在 Tuff 中设置。',
     /* A workspace's own domain, and a session made on it. */
     'Passwords aren’t used here. Sign in with a code sent to your email.': '这里不使用密码。请用发送到你邮箱的验证码登录。',
-    'Open Compound at usetuff.com to change this.': '请在 usetuff.com 打开 Compound 进行更改。',
+    'Open Tuff at usetuff.com to change this.': '请在 usetuff.com 打开 Tuff 进行更改。',
     /* A project's feedback page. */
     'This page doesn’t exist.': '此页面不存在。',
     'This page is paused. Try again later.': '此页面已暂停。请稍后重试。',
@@ -168,10 +168,10 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'You are no longer in this workspace.': '你已不在此工作区中。',
     'Connected tools can’t change how you sign in.': '已连接的工具无法更改你的登录方式。',
     'This sign-in method isn’t set up.': '此登录方式尚未设置。',
-    'Only the Compound app can do this.': '只有 Compound 应用可以执行此操作。',
+    'Only the Tuff app can do this.': '只有 Tuff 应用可以执行此操作。',
     'Start again.': '请重新开始。',
     'This took too long. Try again.': '耗时过长，请重试。',
-    'That account already signs in to another Compound account.': '该账号已用于登录另一个 Compound 账号。',
+    'That account already signs in to another Tuff account.': '该账号已用于登录另一个 Tuff 账号。',
     'This is how you sign in. Set a password before removing it.': '这是你的登录方式。移除前请先设置密码。',
     'Enter a valid email address.': '请输入有效的邮箱地址。',
     'That’s already your email address.': '这已经是你的邮箱地址。',
@@ -268,29 +268,29 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Slack isn’t set up on this server.': '此服务器尚未设置 Slack。',
     'That link has run out. Connect Slack again.': '该链接已过期。请重新连接 Slack。',
     'Slack didn’t confirm it. Try again.': 'Slack 未确认，请重试。',
-    'That Slack workspace is connected to another Compound workspace.': '该 Slack 工作区已连接到另一个 Compound 工作区。',
+    'That Slack workspace is connected to another Tuff workspace.': '该 Slack 工作区已连接到另一个 Tuff 工作区。',
     'Slack didn’t answer. Try again in a moment.': 'Slack 没有响应。请稍后重试。',
     'Connect Slack in the workspace’s settings first.': '请先在工作区设置中连接 Slack。',
-    'Slack stopped accepting Compound. The owner connects it again in Settings.': 'Slack 已不再接受 Compound。所有者需要在设置中重新连接。',
-    'Compound can’t post in that channel. In a private channel, add the app first.':
-      'Compound 无法在该频道中发布。如果是私有频道，请先添加该应用。',
+    'Slack stopped accepting Tuff. The owner connects it again in Settings.': 'Slack 已不再接受 Tuff。所有者需要在设置中重新连接。',
+    'Tuff can’t post in that channel. In a private channel, add the app first.':
+      'Tuff 无法在该频道中发布。如果是私有频道，请先添加该应用。',
     'GitHub isn’t set up on this server.': '此服务器尚未设置 GitHub。',
     'That link has run out. Connect GitHub again.': '该链接已过期。请重新连接 GitHub。',
     'That installation isn’t one this workspace started.': '该安装不是从此工作区发起的。',
     'That GitHub account is connected to another workspace.': '该 GitHub 账号已连接到另一个工作区。',
     'Connect GitHub in the workspace’s settings first.': '请先在工作区设置中连接 GitHub。',
-    'The Compound app can’t see that repository.': 'Compound 应用无法访问该仓库。',
+    'The Tuff app can’t see that repository.': 'Tuff 应用无法访问该仓库。',
     'Type the repository’s full name to confirm: it’s public, and so will everything synced to it be.':
       '请输入仓库的完整名称以确认：它是公开的，同步到其中的所有内容也将公开。',
     'GitHub didn’t confirm it. Try again.': 'GitHub 未确认，请重试。',
     'That GitHub account is linked to somebody else.': '该 GitHub 账号已关联到其他人。',
-    'Connect your own GitHub in Account settings first, so Compound can see this installation is yours.':
-      '请先在账号设置中连接你自己的 GitHub，以便 Compound 确认此安装属于你。',
+    'Connect your own GitHub in Account settings first, so Tuff can see this installation is yours.':
+      '请先在账号设置中连接你自己的 GitHub，以便 Tuff 确认此安装属于你。',
     'Connect your own GitHub with access to that repository to link it.': '请连接你自己有权访问该仓库的 GitHub，才能关联它。',
     'Waiting for GitHub. Try again in a moment.': '正在等待 GitHub。请稍后重试。',
     /* `http/pullMerge.ts`: Approve & merge on a task's pull request. */
     'Only you can merge, signed in here.': '只有你本人登录后才能在这里合并。',
-    'Connect your GitHub to merge from Compound.': '请连接你的 GitHub，以便从 Compound 合并。',
+    'Connect your GitHub to merge from Tuff.': '请连接你的 GitHub，以便从 Tuff 合并。',
     'Say merge: true, a method (squash, merge or rebase) and the head commit.':
       '请提供 merge: true、合并方式（squash、merge 或 rebase）和最新提交。',
     'This can’t be merged now.': '现在无法合并。',
@@ -512,19 +512,19 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Enter your name, your email and a password of at least 12 characters.': '请输入你的姓名、邮箱和至少 12 个字符的密码。',
     'This server is set up for another email. Use the one in OWNER_EMAIL.': '此服务器是为另一个邮箱设置的。请使用 OWNER_EMAIL 中的邮箱。',
     'That’s the development account. Use your own email.': '这是开发账号。请使用你自己的邮箱。',
-    'Write the sender as tuff@example.com or Compound <tuff@example.com>.': '发件人请写成 tuff@example.com 或 Compound <tuff@example.com>。',
+    'Write the sender as tuff@example.com or Tuff <tuff@example.com>.': '发件人请写成 tuff@example.com 或 Tuff <tuff@example.com>。',
     'That isn’t a Resend API key.': '这不是 Resend API 密钥。',
     'Write the server as smtp.example.com, without smtp:// or a port.': '服务器请写成 smtp.example.com，不带 smtp:// 或端口。',
     'Use port 465, 587, 25 or 2525.': '请使用端口 465、587、25 或 2525。',
-    'Without TLS, Compound only sends through a server on this machine or its own network, with no user or password.':
-      '不使用 TLS 时，Compound 只通过本机或其所在网络中的服务器发送，且不使用用户名或密码。',
+    'Without TLS, Tuff only sends through a server on this machine or its own network, with no user or password.':
+      '不使用 TLS 时，Tuff 只通过本机或其所在网络中的服务器发送，且不使用用户名或密码。',
     'Mail is set by the server’s environment. Change SMTP_URL or RESEND_API_KEY there.':
       '邮件由服务器的环境变量设置。请在那里更改 SMTP_URL 或 RESEND_API_KEY。',
     'Enter the password. It’s asked again when the server or the user changes.': '请输入密码。服务器或用户更改时需要重新输入。',
     'Enter the API key.': '请输入 API 密钥。',
     'Couldn’t find that server. Check its name.': '找不到该服务器。请检查名称。',
-    'That server is on a private network. Compound sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
-      '该服务器位于私有网络中。除非服务器上设置了 SMTP_ALLOW_PRIVATE=1，否则 Compound 只会发送到公共邮件服务器。',
+    'That server is on a private network. Tuff sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
+      '该服务器位于私有网络中。除非服务器上设置了 SMTP_ALLOW_PRIVATE=1，否则 Tuff 只会发送到公共邮件服务器。',
     'Not allowed.': '不允许此操作。',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': '只有连接此智能体的人才能授予它完全访问权限。',

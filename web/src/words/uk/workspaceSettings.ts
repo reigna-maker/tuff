@@ -15,7 +15,7 @@ export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
   symbol: 'Символ',
   firstLetter: 'Перша літера',
   colour: 'Колір',
-  branded: 'Спільні документи, сторінки відгуків і листи показують цю назву й зображення замість Compound.',
+  branded: 'Спільні документи, сторінки відгуків і листи показують цю назву й зображення замість Tuff.',
   creatingProjects: 'Створення проєктів',
   creatingProjectsHint: 'Хто може створювати проєкти. Власник може завжди, а окремим людям це можна дозволити в розділі «Люди та агенти».',
   invitingPeople: 'Запрошення людей',

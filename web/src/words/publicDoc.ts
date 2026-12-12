@@ -6,9 +6,9 @@ export const PUBLIC_DOC = say('publicDoc', 'PUBLIC_DOC', {
   system: 'System',
   light: 'Light',
   dark: 'Dark',
-  notSharedTitle: 'Not shared — Compound',
+  notSharedTitle: 'Not shared — Tuff',
   notShared: 'This document isn’t shared.',
   notSharedBody: 'The link may have been turned off, or the document deleted.',
   updated: (date: string) => `Updated ${date}`,
-  madeWith: 'Made with Compound',
+  madeWith: 'Made with Tuff',
 })

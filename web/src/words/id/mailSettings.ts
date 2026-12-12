@@ -18,9 +18,9 @@ export const MAIL_SETTINGS: Words<typeof en.MAIL_SETTINGS> = {
   keyPlaceholder: 're_…',
   saved: 'Tersimpan',
   sender: 'Kirim dari',
-  senderPlaceholder: 'Compound <tuff@example.com>',
+  senderPlaceholder: 'Tuff <tuff@example.com>',
   fromEnv: 'Diatur oleh environment server',
-  fromEnvHint: 'Untuk mengubahnya, edit SMTP_URL atau RESEND_API_KEY di .env lalu mulai ulang Compound.',
+  fromEnvHint: 'Untuk mengubahnya, edit SMTP_URL atau RESEND_API_KEY di .env lalu mulai ulang Tuff.',
   via: (how: string, sender: string) => `${how}, dari ${sender}`,
   couldntSave: 'Tidak dapat menyimpan. Periksa isian lalu coba lagi.',
 }

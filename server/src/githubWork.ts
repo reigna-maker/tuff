@@ -120,7 +120,7 @@ async function pull(r: Linked, p: Record<string, any>): Promise<void> {
     const count = (n: unknown) => (Number.isInteger(n) && (n as number) >= 0 ? (n as number) : null)
     const mergeable = typeof pr.mergeable === 'boolean' ? pr.mergeable : null
     /* Whose branch: GitHub's owner:branch, and whether it is a fork's —
-       a fork is never merged from Compound. */
+       a fork is never merged from Tuff. */
     const headLabel = typeof pr.head?.label === 'string' ? pr.head.label.slice(0, 300) : null
     const fromFork = pr.head?.repo?.id !== p.repository?.id
     /* The commit the merge made, kept only for a merge into the default

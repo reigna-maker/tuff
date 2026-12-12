@@ -36,7 +36,7 @@ export const INSTANCE: Words<typeof en.INSTANCE> = {
   notThem: 'Eşleşmedi. Tekrar deneyin.',
   version: 'Sürüm',
   running: (v: string) => `Sürüm ${v}`,
-  checkOn: 'Compound yeni sürümleri günde bir kez denetler.',
+  checkOn: 'Tuff yeni sürümleri günde bir kez denetler.',
   checkOff: 'Yeni sürüm denetimi kapalı.',
   unreleased: 'Bir geliştirme derlemesi. Yeni sürümleri denetlemez.',
   isOut: (v: string) => `Yeni sürüm çıktı: ${v}`,

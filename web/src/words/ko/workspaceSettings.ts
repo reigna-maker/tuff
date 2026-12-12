@@ -15,7 +15,7 @@ export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
   symbol: '기호',
   firstLetter: '첫 글자',
   colour: '색상',
-  branded: '공유 문서, 피드백 페이지, 이메일에 Compound 대신 이 이름과 사진이 표시돼요.',
+  branded: '공유 문서, 피드백 페이지, 이메일에 Tuff 대신 이 이름과 사진이 표시돼요.',
   creatingProjects: '프로젝트 만들기',
   creatingProjectsHint:
     '프로젝트를 만들 수 있는 사람이에요. 소유자는 항상 만들 수 있고, 사람 및 에이전트에서 특정 사람에게 허용할 수 있어요.',

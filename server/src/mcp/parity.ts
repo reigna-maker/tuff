@@ -143,7 +143,7 @@ export function parityTools(k: Kit): void {
 
   made.update_list = server.tool(
     'update_list',
-    "Change a list: rename it, change its mark or colour, set its progress (0 still figuring it out … 1 making it), or move it — after another list's id, or first with null. icon is the list's mark: backlog, open, started, doing, review, done or stopped. color is one of red, orange, yellow, green, teal, blue, indigo, purple, pink or grey (null lets the mark decide). Only what is given changes. Whether a list finishes work is changed in Compound: it finishes or reopens every task in the list at once. List ids come from read_project.",
+    "Change a list: rename it, change its mark or colour, set its progress (0 still figuring it out … 1 making it), or move it — after another list's id, or first with null. icon is the list's mark: backlog, open, started, doing, review, done or stopped. color is one of red, orange, yellow, green, teal, blue, indigo, purple, pink or grey (null lets the mark decide). Only what is given changes. Whether a list finishes work is changed in Tuff: it finishes or reopens every task in the list at once. List ids come from read_project.",
     {
       list_id: z.uuid(),
       name: z.string().min(1).max(200).optional(),
@@ -303,7 +303,7 @@ export function parityTools(k: Kit): void {
 
   made.add_link = server.tool(
     'add_link',
-    "Keep a link in a project's Docs, beside its documents and uploads: a name and an http or https address. Answers with its id, number and the url it opens at in Compound.",
+    "Keep a link in a project's Docs, beside its documents and uploads: a name and an http or https address. Answers with its id, number and the url it opens at in Tuff.",
     { project_id: z.uuid(), name: z.string().min(1).max(300), link: z.string().min(1).max(2048) },
     async ({ project_id, name, link }) => {
       const { id } = (await call(`/api/projects/${project_id}/files`, { method: 'POST', body: JSON.stringify({ name, url: link }) })) as {

@@ -14,7 +14,7 @@ export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
   symbol: 'Simbol',
   firstLetter: 'Huruf pertama',
   colour: 'Warna',
-  branded: 'Dokumen yang dibagikan, halaman masukan, dan email menampilkan nama dan gambar ini, bukan Compound.',
+  branded: 'Dokumen yang dibagikan, halaman masukan, dan email menampilkan nama dan gambar ini, bukan Tuff.',
   creatingProjects: 'Membuat proyek',
   creatingProjectsHint: 'Siapa yang dapat membuat proyek. Pemilik selalu dapat, dan Anda dapat mengizinkan orang tertentu di Orang & agen.',
   invitingPeople: 'Mengundang orang',

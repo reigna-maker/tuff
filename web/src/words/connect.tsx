@@ -3,14 +3,14 @@ import { say } from '../data/words.js'
 
 /** Connecting an agent — `ui/Connect.tsx`. */
 export const CONNECT = say('connect', 'CONNECT', {
-  docTitle: 'Connect an agent — Compound',
+  docTitle: 'Connect an agent — Tuff',
   badLink: 'This connection link isn’t valid. Start again from your agent.',
   didntWork: 'That didn’t work. Try again.',
   connectAnAgent: 'Connect an agent',
-  signInFirst: 'Sign in to Compound first, then you’ll come back here to allow it.',
+  signInFirst: 'Sign in to Tuff first, then you’ll come back here to allow it.',
   signIn: 'Sign in',
   connectNamed: (agent: string) => `Connect ${agent}`,
-  wants: (agent: ReactNode) => <>{agent} wants to work in Compound as you.</>,
+  wants: (agent: ReactNode) => <>{agent} wants to work in Tuff as you.</>,
   goesTo: (host: ReactNode) => <>Allowing sends you to {host}. If you don’t know that address, cancel.</>,
   workspace: 'Workspace',
   canChange: 'It can read and change your projects, tasks, docs and chat, the way you can.',
@@ -21,7 +21,7 @@ export const CONNECT = say('connect', 'CONNECT', {
   you: (name: string) => `${name} (you)`,
   wantsAs: (client: ReactNode, agent: ReactNode) => (
     <>
-      {client} wants to work in Compound as {agent}.
+      {client} wants to work in Tuff as {agent}.
     </>
   ),
   agentCanChange: (agent: string) => `It works only in ${agent}’s projects, with ${agent}’s rights.`,

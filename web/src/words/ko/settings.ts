@@ -10,7 +10,7 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   profile: '프로필',
   profileAbout: '사진, 이름, 직함, 이메일, 비밀번호.',
   preferences: '환경설정',
-  preferencesAbout: '언어와 이 기기에서 Compound의 모양.',
+  preferencesAbout: '언어와 이 기기에서 Tuff의 모양.',
   appearance: '모양',
   theme: '테마',
   themeHint: '이 기기에 저장됩니다.',

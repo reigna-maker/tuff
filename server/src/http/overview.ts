@@ -415,7 +415,7 @@ const tooMuch = {
 } as const
 
 /**
- * What an AI tool spent on a task, sent by the tool's own client — Compound
+ * What an AI tool spent on a task, sent by the tool's own client — Tuff
  * cannot see tokens. Kept beside the hours and asked the same right:
  * your own with `spend.record`, granted as `time.own` is.
  *

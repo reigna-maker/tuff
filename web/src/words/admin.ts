@@ -2,7 +2,7 @@ import { one, say } from '../data/words.js'
 
 /** Webhooks, the security log and import — `ui/Admin.tsx`, `ui/AuditLog.tsx`. */
 export const ADMIN = say('admin', 'ADMIN', {
-  webhooksHint: 'Sends every change in the workspace to a URL. Each delivery is signed, so the receiver can check it came from Compound.',
+  webhooksHint: 'Sends every change in the workspace to a URL. Each delivery is signed, so the receiver can check it came from Tuff.',
   lastResponse: (status: number) => `Last response ${status}`,
   noDeliveries: 'No deliveries yet',
   off: 'Off',

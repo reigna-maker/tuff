@@ -18,9 +18,9 @@ export const MAIL_SETTINGS: Words<typeof en.MAIL_SETTINGS> = {
   keyPlaceholder: 're_…',
   saved: '저장됨',
   sender: '보내는 주소',
-  senderPlaceholder: 'Compound <tuff@example.com>',
+  senderPlaceholder: 'Tuff <tuff@example.com>',
   fromEnv: '서버 환경 변수로 설정됨',
-  fromEnvHint: '변경하려면 .env의 SMTP_URL 또는 RESEND_API_KEY를 수정하고 Compound를 다시 시작하세요.',
+  fromEnvHint: '변경하려면 .env의 SMTP_URL 또는 RESEND_API_KEY를 수정하고 Tuff를 다시 시작하세요.',
   via: (how: string, sender: string) => `${how}, 보내는 주소 ${sender}`,
   couldntSave: '저장하지 못했어요. 입력란을 확인하고 다시 시도해 주세요.',
 }

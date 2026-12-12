@@ -28,13 +28,13 @@ export type Mail = {
   /** Where an answer goes, when it is not us — a self-hosting request's sender, an inviter. */
   replyTo?: string
   /**
-   * A person the mail is from, when it is one: "Ana via Compound", at our own
+   * A person the mail is from, when it is one: "Ana via Tuff", at our own
    * address. An invitation is a note from somebody, and is read as one
    * only when it says so where the inbox looks.
    */
   fromName?: string
   /**
-   * Whose name the From says the letter comes through: Compound, unless it is a
+   * Whose name the From says the letter comes through: Tuff, unless it is a
    * workspace that wears its own — "Ana via Acme", or "Acme" alone when no
    * person sends it. The address stays ours.
    */
@@ -89,10 +89,10 @@ const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/g
 /**
  * The From line for a person's name at our address. The name is whatever
  * they typed, so it keeps to one line, has nothing that could close the
- * quotes or pass for an address, and is short; "via Compound" says whose
+ * quotes or pass for an address, and is short; "via Tuff" says whose
  * address it is. Nothing left of it, and the mail is from the product.
  *
- * `via` is a branded workspace's name in Compound's place, kept the same way:
+ * `via` is a branded workspace's name in Tuff's place, kept the same way:
  * "Ana via Acme", and with no person, "Acme"
  * alone at our address.
  */
@@ -104,7 +104,7 @@ export function fromPerson(name: string, from: string = mailFrom(), via?: string
 
 /**
  * The name a From line shows, made safe, or null for the sender's own.
- * A person comes through Compound, or through a branded workspace; with a
+ * A person comes through Tuff, or through a branded workspace; with a
  * brand, a person whose name cleans to nothing is "Someone via Acme", and
  * the brand stands alone only when the letter says `bare`. A brand that
  * cleans to nothing is no brand.
@@ -112,7 +112,7 @@ export function fromPerson(name: string, from: string = mailFrom(), via?: string
 export function fromShown(name: string, via?: string, how: { bare?: boolean; someone?: string } = {}): string | null {
   const person = personName(name)
   const brand = via ? personName(via) : ''
-  if (!brand) return person ? `${person} via Compound` : null
+  if (!brand) return person ? `${person} via Tuff` : null
   if (how.bare) return brand
   return `${person || personName(how.someone ?? '') || 'Someone'} via ${brand}`
 }
@@ -315,7 +315,7 @@ export function senderAddress(raw: string, vendor: string | null, sends: boolean
   if (vendor) return vendor
   if (!sends) return ''
   throw new Error(
-    'MAIL_FROM is not set. With RESEND_API_KEY it says who letters are from, an address your Resend domain may send as: MAIL_FROM="Compound <tuff@example.com>" — see .env.example',
+    'MAIL_FROM is not set. With RESEND_API_KEY it says who letters are from, an address your Resend domain may send as: MAIL_FROM="Tuff <tuff@example.com>" — see .env.example',
   )
 }
 
@@ -399,7 +399,7 @@ export async function send(mail: Mail): Promise<boolean> {
  *
  * nodemailer's advisories have been in parsing addresses and in regexes a
  * hostile string can make slow, so it is never handed anybody's text where
- * it would parse it: the recipients are addresses Compound validated, checked
+ * it would parse it: the recipients are addresses Tuff validated, checked
  * again here as plain ones and passed as an array; the sender is an object,
  * its name already one line; the subject and every header value go through
  * `oneLine`. The transport is built from the URL by us, field by field, and
@@ -484,7 +484,7 @@ type MailWay = SmtpWay | { via: 'resend'; key: string; from: string }
 /**
  * How this letter leaves: the environment's way when it has one, else what
  * is saved, else none — and `refused` when the saved mail server is now at
- * an address Compound does not send to, or cannot be found. The environment's
+ * an address Tuff does not send to, or cannot be found. The environment's
  * `SMTP_URL` is the machine's own word and is not checked.
  */
 async function mailWay(): Promise<MailWay | 'refused' | null> {
@@ -518,7 +518,7 @@ function smtpTransport(key: string, options: SmtpOptions): Promise<Transport> {
     const made = import('nodemailer').then(
       (m) =>
         m.createTransport(options, {
-          /* Nothing Compound sends attaches a file, and a letter must never
+          /* Nothing Tuff sends attaches a file, and a letter must never
              read one from disk or fetch one by URL if it ever did. */
           disableFileAccess: true,
           disableUrlAccess: true,
@@ -538,7 +538,7 @@ const MAY_SAY = new Set(['list-unsubscribe', 'list-unsubscribe-post'])
 
 async function sendSmtp(mail: Mail, smtp: SmtpWay): Promise<boolean> {
   /* Checked again where nodemailer would parse them: a plain address, or
-     nothing is sent. Every caller hands one Compound validated already. */
+     nothing is sent. Every caller hands one Tuff validated already. */
   if (!PLAIN_ADDRESS.test(mail.to) || (mail.replyTo && !PLAIN_ADDRESS.test(mail.replyTo))) {
     console.error('[mail] not sent: an address is not a plain one')
     return false
@@ -588,14 +588,14 @@ export function letter(lines: string[], button: { label: string; url: string }, 
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
   const w = sentIn(language).letter
-  const text = [...lines, '', `${button.label}${w.colon} ${button.url}`, '', '— Compound'].join('\n')
+  const text = [...lines, '', `${button.label}${w.colon} ${button.url}`, '', '— Tuff'].join('\n')
   /* Escaped like every other word: it is a language file's now, thirteen
      of them, and none is HTML. */
   const fallback = esc(w.fallback)
   const html = `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
 <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;padding:32px">
-<tr><td style="font-size:17px;font-weight:600;color:#1d1d1f;padding-bottom:16px">Compound</td></tr>
+<tr><td style="font-size:17px;font-weight:600;color:#1d1d1f;padding-bottom:16px">Tuff</td></tr>
 ${lines.map((l) => `<tr><td style="font-size:15px;line-height:1.5;color:#3a3a3c;padding-bottom:12px">${esc(l)}</td></tr>`).join('')}
 <tr><td style="padding:12px 0 8px"><a href="${esc(button.url)}" style="display:inline-block;background:#007aff;color:#fff;text-decoration:none;font-size:15px;font-weight:500;padding:12px 24px;border-radius:999px">${esc(button.label)}</a></td></tr>
 <tr><td style="font-size:12px;color:#8e8e93;padding-top:16px">${fallback} ${esc(button.url)}</td></tr>

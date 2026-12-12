@@ -3,10 +3,10 @@ import { say } from '../data/words.js'
 
 /** Signing up — `ui/SignUp.tsx`. */
 export const SIGN_UP = say('signUp', 'SIGN_UP', {
-  docTitle: 'Get started — Compound',
+  docTitle: 'Get started — Tuff',
   tooMany: 'Too many attempts. Wait a few minutes and try again.',
   couldntCreate: 'Couldn’t create your account. Check the fields and try again.',
-  couldntReach: 'Couldn’t reach Compound. Check your connection and try again.',
+  couldntReach: 'Couldn’t reach Tuff. Check your connection and try again.',
   checkEmail: 'Check your email.',
   differentEmail: 'Use a different email',
   start: 'Start a workspace.',

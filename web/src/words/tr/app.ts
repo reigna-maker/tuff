@@ -18,7 +18,7 @@ export const APP: Words<typeof en.APP> = {
   checkEmail: 'E-postanızı kontrol edin.',
   backToSignIn: 'Girişe dön',
   oneMoreStep: 'Bir adım kaldı.',
-  signInToTuff: 'Compound’a giriş yapın.',
+  signInToTuff: 'Tuff’a giriş yapın.',
   email: 'E-posta',
   codeOrRecovery: 'Uygulamanızdaki kod veya bir yedek kod',
   forgot: 'Şifrenizi mi unuttunuz?',

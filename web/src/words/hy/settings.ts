@@ -10,7 +10,7 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   profile: 'Պրոֆիլ',
   profileAbout: 'Ձեր նկարը, անունը, պաշտոնը, էլ. փոստը և գաղտնաբառը։',
   preferences: 'Նախընտրություններ',
-  preferencesAbout: 'Ձեր լեզուն և Compound-ի տեսքը այս սարքում։',
+  preferencesAbout: 'Ձեր լեզուն և Tuff-ի տեսքը այս սարքում։',
   appearance: 'Տեսք',
   theme: 'Թեմա',
   themeHint: 'Պահվում է այս սարքում։',

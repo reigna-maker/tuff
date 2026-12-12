@@ -200,7 +200,7 @@ export function Notifications() {
         </Line>
         <Hairline inset={16} />
         <OnThisDevice />
-        {/* In a browser on a Mac: whether Compound's links open in the app.
+        {/* In a browser on a Mac: whether Tuff's links open in the app.
             The edition's;
             the open edition has no Mac app and draws nothing. */}
         {edition.desktop && <edition.desktop.OpenLinks />}

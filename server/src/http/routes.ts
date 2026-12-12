@@ -113,7 +113,7 @@ export const app = new Hono<{ Variables: Vars }>()
    more. Nothing while the watchdog is off. */
 app.use('*', watching)
 
-/* Compound tried on one computer over plain http answers only requests
+/* Tuff tried on one computer over plain http answers only requests
    addressed to localhost. Nothing anywhere else. */
 app.use('*', onlyLocalhost)
 
@@ -352,10 +352,10 @@ app.use('/api/*', async (c, next) => {
  * scanner that opens every link turned people's digests off for them.
  */
 const digestPage = (said: string, button?: string) =>
-  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Compound</title>` +
+  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Tuff</title>` +
   `<body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">` +
   `<div style="max-width:480px;margin:80px auto;background:#fff;border-radius:16px;padding:32px;font-size:15px;line-height:1.5;color:#3a3a3c">` +
-  `<div style="font-size:17px;font-weight:600;color:#1d1d1f;padding-bottom:16px">Compound</div>${said}` +
+  `<div style="font-size:17px;font-weight:600;color:#1d1d1f;padding-bottom:16px">Tuff</div>${said}` +
   (button
     ? `<form method="post" style="margin:24px 0 0"><button type="submit" style="font:inherit;font-weight:500;background:#007aff;color:#fff;border:0;border-radius:999px;padding:12px 24px;cursor:pointer">${button}</button></form>`
     : '') +
@@ -390,7 +390,7 @@ app.use('/digest/*', async (c, next) => {
 
 app.get('/digest/off', (c) =>
   digestOwner(c)
-    ? c.html(digestPage('Stop the emails about what you haven’t read on Compound?', 'Stop these emails'))
+    ? c.html(digestPage('Stop the emails about what you haven’t read on Tuff?', 'Stop these emails'))
     : c.html(digestPage(DIGEST_BAD), 400),
 )
 
@@ -645,9 +645,9 @@ app.route('/auth', access)
 /* Your own server's first opening, behind its setup link; nothing on the
    service. */
 app.route('/auth', setup)
-/* Back from installing the Compound app on GitHub. */
+/* Back from installing the Tuff app on GitHub. */
 app.route('/', githubReturns)
-/* Back from adding the Compound app to Slack. */
+/* Back from adding the Tuff app to Slack. */
 app.route('/', slackReturns)
 
 /* --------------------------------------------------------------- signed in */
@@ -775,7 +775,7 @@ const FOREVER = /^\/api\/(projects\/[^/]+\/(forever|sample)|files\/[^/]+\/foreve
  */
 const inviteOnItsHost = (c: Context) => c.req.method === 'GET' && hostOf(c) !== null && /^\/api\/invite\/[^/]+$/.test(c.req.path)
 const NOT_ON_A_HOST = {
-  error: { code: 'not_on_a_host', message: 'Open Compound at usetuff.com to change this.' },
+  error: { code: 'not_on_a_host', message: 'Open Tuff at usetuff.com to change this.' },
 } as const
 
 // After authentication, because who is asking is what the ceiling is per.
@@ -902,7 +902,7 @@ app.get('/api/me', async (c) => {
           mark_icon: ws.mark_icon,
           mark_tint: ws.mark_tint,
           icon_url: ws.icon_key ? linkFor(ws.icon_key) : null,
-          /* Its own name and mark, worn in Compound's place where its plan
+          /* Its own name and mark, worn in Tuff's place where its plan
              says so — the tab's icon and title, Settings' line. */
           brand: await brandHere(tx, ws.id),
           /* Where its own links point: its domain, when it has one on a

@@ -6,15 +6,15 @@ import { setOwnName } from './title.js'
 /**
  * A branded workspace's name and mark, worn by the window while it is open.
  *
- * The tab's icon becomes the workspace's mark, drawn here as Compound draws it
+ * The tab's icon becomes the workspace's mark, drawn here as Tuff draws it
  * everywhere else (its picture, or its glyph or letter on its colour), and a
  * window with no place to name is titled with the workspace's name. Null
- * puts Compound's back. The server decides whether there is a brand; this only
+ * puts Tuff's back. The server decides whether there is a brand; this only
  * wears what it was handed.
  *
  * The last one worn is kept on this device beside the workspace it was for,
  * and worn again at the next start in that workspace before `/api/me` has
- * answered (`wearKept`) — otherwise every load would show Compound's icon and
+ * answered (`wearKept`) — otherwise every load would show Tuff's icon and
  * then the agency's, which is the jerk the project's handbook asks not to ship.
  */
 /* Under the prefix signing out clears (`wipe`, `data/api.ts`): the next
@@ -46,7 +46,7 @@ function keep(k: Kept | null): void {
     if (k) localStorage.setItem(KEY, JSON.stringify(k))
     else localStorage.removeItem(KEY)
   } catch {
-    // Not kept: the next start shows Compound's icon until the server answers.
+    // Not kept: the next start shows Tuff's icon until the server answers.
   }
 }
 
@@ -144,7 +144,7 @@ export const brandLook = (b: Brand): string => lookOf(b)
 let asked = 0
 
 /**
- * Wear a workspace's brand, or null for Compound's. `ws` is the workspace it is
+ * Wear a workspace's brand, or null for Tuff's. `ws` is the workspace it is
  * for, and the brand is kept for the next start in it; without one — a
  * public page — nothing is kept, and only the icon changes.
  */

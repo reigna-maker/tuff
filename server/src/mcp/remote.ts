@@ -29,7 +29,7 @@ remote.post('/mcp', async (c) => {
      says where to sign in, which is how a client finds out. */
   if (!ctx?.viaMcp) {
     c.header('www-authenticate', `Bearer resource_metadata="${origin(c)}/.well-known/oauth-protected-resource"`)
-    return c.json({ error: 'invalid_token', error_description: 'Connect Compound to get a token.' }, 401)
+    return c.json({ error: 'invalid_token', error_description: 'Connect Tuff to get a token.' }, 401)
   }
 
   /* Imported here, not above: the routes mount this file, and the app has

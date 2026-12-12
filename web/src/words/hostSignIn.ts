@@ -15,11 +15,11 @@ export const HOST_SIGN_IN = say('hostSignIn', 'HOST_SIGN_IN', {
   wrongCode: 'That code didn’t work. Check it, or ask for a new one.',
   tooMany: 'Too many attempts. Try again in a few minutes.',
   couldNotSend: 'Couldn’t send the code. Try again.',
-  tuffAccount: 'Use your Compound account',
+  tuffAccount: 'Use your Tuff account',
   notIn: (name: string) => `This account isn’t in ${name}.`,
   providerFailed: 'Signing in that way didn’t work here. Use a code from your email instead.',
   expired: 'Your sign-in expired. Sign in again.',
   security: 'Sign-in and security',
-  securityHint: 'Your password, two-factor authentication, devices and connected apps are changed on Compound.',
+  securityHint: 'Your password, two-factor authentication, devices and connected apps are changed on Tuff.',
   openTuff: 'Open',
 })

@@ -4,7 +4,7 @@ import { count, plural } from './grammar.js'
 
 export const ADMIN: Words<typeof en.ADMIN> = {
   webhooksHint:
-    'Надсилає кожну зміну в робочому просторі на URL. Кожну доставку підписано, тож отримувач може перевірити, що вона від Compound.',
+    'Надсилає кожну зміну в робочому просторі на URL. Кожну доставку підписано, тож отримувач може перевірити, що вона від Tuff.',
   lastResponse: (status: number) => `Остання відповідь: ${status}`,
   noDeliveries: 'Доставок поки немає',
   off: 'Вимкнено',

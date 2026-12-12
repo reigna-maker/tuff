@@ -22,7 +22,7 @@ export const waysIn = new Hono<{ Variables: Vars }>()
 
 const refused = (c: Context) => c.json({ error: { code: 'forbidden', message: 'Connected tools can’t change how you sign in.' } }, 403)
 
-const refusedToPage = (c: Context) => c.json({ error: { code: 'forbidden', message: 'Only the Compound app can do this.' } }, 403)
+const refusedToPage = (c: Context) => c.json({ error: { code: 'forbidden', message: 'Only the Tuff app can do this.' } }, 403)
 
 const Proof = z.object({
   password: z.string().max(1024).optional(),
@@ -152,7 +152,7 @@ waysIn.post('/me/ways-in/:provider/finish', async (c) => {
     return c.json({ error: { code: 'gone', message: 'This took too long. Try again.' } }, 410)
   }
   if (done.outcome === 'taken') {
-    return c.json({ error: { code: 'taken', message: 'That account already signs in to another Compound account.' } }, 409)
+    return c.json({ error: { code: 'taken', message: 'That account already signs in to another Tuff account.' } }, 409)
   }
   /* The address there, so the app can say which account it connected. */
   return c.json({ provider: p, email: done.email })

@@ -41,7 +41,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: 'Il est maintenant joint par un runner',
   disconnected: 'Il a été déconnecté',
   tooOld: 'Sa CLI est trop ancienne pour s’exécuter',
-  yourTuffServer: 'Sa CLI a une autre connexion Compound que l’exécution ne pouvait pas écarter',
+  yourTuffServer: 'Sa CLI a une autre connexion Tuff que l’exécution ne pouvait pas écarter',
   unaskedTool: 'Sa CLI a utilisé un outil sans demander, l’exécution a donc été arrêtée',
   otherMcp: 'Sa CLI a connecté un autre serveur MCP, l’exécution a donc été arrêtée',
   needsTrusted:

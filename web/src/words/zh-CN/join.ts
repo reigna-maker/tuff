@@ -2,7 +2,7 @@ import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
 export const JOIN: Words<typeof en.JOIN> = {
-  docTitle: '加入 — Compound',
+  docTitle: '加入 — Tuff',
   docTitleIn: (workspace: string) => `加入 — ${workspace}`,
   couldntJoin: '无法加入，请重试。',
   enterAll: '请输入你的名字、邮箱和密码。',
@@ -20,7 +20,7 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `此邀请已发送至 ${email}。`,
   joining: '正在加入…',
   anotherAccount: '使用其他账号',
-  newOrNot: '第一次使用 Compound？请设置密码。已有账号？请使用该账号的邮箱和密码。',
+  newOrNot: '第一次使用 Tuff？请设置密码。已有账号？请使用该账号的邮箱和密码。',
   yourName: '你的名字',
   email: '邮箱',
   code: '验证器应用中的验证码或恢复码',

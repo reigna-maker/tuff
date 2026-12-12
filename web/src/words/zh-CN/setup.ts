@@ -2,10 +2,10 @@ import type * as en from '../setup.js'
 import type { Words } from '../../data/words.js'
 
 export const SETUP: Words<typeof en.SETUP> = {
-  docTitle: '设置 Compound',
+  docTitle: '设置 Tuff',
   step: (n: number) => `第 ${n} 步，共 2 步`,
   mailTitle: '设置邮件。',
-  mailIntro: 'Compound 通过邮件发送邀请、通知和重置密码的链接。',
+  mailIntro: 'Tuff 通过邮件发送邀请、通知和重置密码的链接。',
   testTo: '发送测试邮件至',
   test: '发送测试邮件',
   testing: '正在发送…',
@@ -14,8 +14,8 @@ export const SETUP: Words<typeof en.SETUP> = {
   continue: '继续',
   skip: '暂时跳过',
   skipTitle: '不设置邮件就继续？',
-  skipWont: '没有邮件，Compound 就无法发送邀请、通知或重置密码的链接。',
-  skipWill: '你仍然可以邀请别人：Compound 会显示一个链接，由你发给对方。',
+  skipWont: '没有邮件，Tuff 就无法发送邀请、通知或重置密码的链接。',
+  skipWill: '你仍然可以邀请别人：Tuff 会显示一个链接，由你发给对方。',
   skipLater: '你可以稍后在服务器设置中设置邮件。',
   skipGo: '不设置邮件，继续',
   back: '返回',
@@ -32,5 +32,5 @@ export const SETUP: Words<typeof en.SETUP> = {
   done: '它已经有所有者了。请登录以继续。',
   signIn: '登录',
   tooMany: '尝试次数过多，请几分钟后重试。',
-  couldntReach: '无法连接到 Compound。请检查网络连接后重试。',
+  couldntReach: '无法连接到 Tuff。请检查网络连接后重试。',
 }

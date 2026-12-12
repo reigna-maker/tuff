@@ -10,7 +10,7 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   profile: 'Profil',
   profileAbout: 'Foto, nama, jabatan, email, dan kata sandi Anda.',
   preferences: 'Preferensi',
-  preferencesAbout: 'Bahasa Anda, dan tampilan Compound di perangkat ini.',
+  preferencesAbout: 'Bahasa Anda, dan tampilan Tuff di perangkat ini.',
   appearance: 'Tampilan',
   theme: 'Tema',
   themeHint: 'Disimpan di perangkat ini.',

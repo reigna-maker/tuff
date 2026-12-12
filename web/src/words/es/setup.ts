@@ -2,10 +2,10 @@ import type * as en from '../setup.js'
 import type { Words } from '../../data/words.js'
 
 export const SETUP: Words<typeof en.SETUP> = {
-  docTitle: 'Configurar Compound',
+  docTitle: 'Configurar Tuff',
   step: (n: number) => `Paso ${n} de 2`,
   mailTitle: 'Configura el correo.',
-  mailIntro: 'Compound envía por correo las invitaciones, las notificaciones y los enlaces para restablecer la contraseña.',
+  mailIntro: 'Tuff envía por correo las invitaciones, las notificaciones y los enlaces para restablecer la contraseña.',
   testTo: 'Enviar un correo de prueba a',
   test: 'Enviar un correo de prueba',
   testing: 'Enviando…',
@@ -14,8 +14,8 @@ export const SETUP: Words<typeof en.SETUP> = {
   continue: 'Continuar',
   skip: 'Omitir por ahora',
   skipTitle: '¿Continuar sin correo?',
-  skipWont: 'Sin correo, Compound no puede enviar invitaciones, notificaciones ni enlaces para restablecer la contraseña.',
-  skipWill: 'Aun así puedes invitar a personas: Compound te muestra un enlace para que se lo envíes tú.',
+  skipWont: 'Sin correo, Tuff no puede enviar invitaciones, notificaciones ni enlaces para restablecer la contraseña.',
+  skipWill: 'Aun así puedes invitar a personas: Tuff te muestra un enlace para que se lo envíes tú.',
   skipLater: 'Puedes configurar el correo más adelante en la configuración del servidor.',
   skipGo: 'Continuar sin correo',
   back: 'Atrás',
@@ -32,5 +32,5 @@ export const SETUP: Words<typeof en.SETUP> = {
   done: 'Ya tiene un propietario. Inicia sesión para continuar.',
   signIn: 'Iniciar sesión',
   tooMany: 'Demasiados intentos. Inténtalo de nuevo dentro de unos minutos.',
-  couldntReach: 'No se pudo contactar con Compound. Comprueba tu conexión e inténtalo de nuevo.',
+  couldntReach: 'No se pudo contactar con Tuff. Comprueba tu conexión e inténtalo de nuevo.',
 }

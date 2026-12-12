@@ -94,7 +94,7 @@ type Item = { workspace: string; title: string; line: string; url: string }
  * The letter. `brand` is a branded workspace's name, when every note in it
  * is that workspace's (`brandOfDigest`): it heads the letter and signs it,
  * the subject says no product, and "more" is in the workspace. Without it,
- * the letter is Compound's, as it always was.
+ * the letter is Tuff's, as it always was.
  */
 export function digestLetter(
   name: string,
@@ -106,7 +106,7 @@ export function digestLetter(
 ): { subject: string; text: string; html: string } {
   const w = sentIn(language).digest
   const subject = (brand ? w.subjectBranded : w.subject)(items.length + more)
-  const signed = brand ?? 'Compound'
+  const signed = brand ?? 'Tuff'
   const groups = new Map<string, Item[]>()
   for (const i of items) groups.set(i.workspace, [...(groups.get(i.workspace) ?? []), i])
   const text = [

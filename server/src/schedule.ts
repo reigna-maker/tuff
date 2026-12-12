@@ -97,7 +97,7 @@ export async function maySchedule(
 
 /** The refusal of a time sent by an agent, a token or a tool. */
 export const BY_PERSON = {
-  error: { code: 'schedule_by_person', message: 'A schedule’s time is set by a person, in Compound.' },
+  error: { code: 'schedule_by_person', message: 'A schedule’s time is set by a person, in Tuff.' },
 }
 
 /** The refusals a cap answers with. */

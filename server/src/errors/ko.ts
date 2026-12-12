@@ -17,11 +17,11 @@ export const ERRORS_KO: ErrorWords = {
   exact: {
     /* Mark all as read. */
     'One to five hundred room ids': '대화 ID를 1~500개 입력하세요.',
-    'A schedule’s time is set by a person, in Compound.': '예약 시간은 사람이 Compound에서 정해요.',
+    'A schedule’s time is set by a person, in Tuff.': '예약 시간은 사람이 Tuff에서 정해요.',
     /* A workspace's own domain, and a session made on it. */
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       '여기서는 비밀번호를 사용하지 않아요. 이메일로 받은 코드로 로그인하세요.',
-    'Open Compound at usetuff.com to change this.': '이 항목을 바꾸려면 usetuff.com에서 Compound를 여세요.',
+    'Open Tuff at usetuff.com to change this.': '이 항목을 바꾸려면 usetuff.com에서 Tuff를 여세요.',
     /* A project's feedback page. */
     'This page doesn’t exist.': '이 페이지는 없어요.',
     'This page is paused. Try again later.': '이 페이지는 일시 중지되었어요. 나중에 다시 시도해 주세요.',
@@ -178,10 +178,10 @@ export const ERRORS_KO: ErrorWords = {
     'You are no longer in this workspace.': '더 이상 이 워크스페이스에 속해 있지 않아요.',
     'Connected tools can’t change how you sign in.': '연결된 도구는 로그인 방법을 바꿀 수 없어요.',
     'This sign-in method isn’t set up.': '이 로그인 방법은 설정되어 있지 않아요.',
-    'Only the Compound app can do this.': '이 작업은 Compound 앱에서만 할 수 있어요.',
+    'Only the Tuff app can do this.': '이 작업은 Tuff 앱에서만 할 수 있어요.',
     'Start again.': '처음부터 다시 시작하세요.',
     'This took too long. Try again.': '시간이 너무 오래 걸렸어요. 다시 시도해 주세요.',
-    'That account already signs in to another Compound account.': '이 계정은 이미 다른 Compound 계정의 로그인에 사용되고 있어요.',
+    'That account already signs in to another Tuff account.': '이 계정은 이미 다른 Tuff 계정의 로그인에 사용되고 있어요.',
     'This is how you sign in. Set a password before removing it.': '지금 사용하는 로그인 방법이에요. 제거하기 전에 비밀번호를 설정하세요.',
     'Enter a valid email address.': '올바른 이메일 주소를 입력하세요.',
     'That’s already your email address.': '이미 사용 중인 내 이메일 주소예요.',
@@ -286,30 +286,30 @@ export const ERRORS_KO: ErrorWords = {
     'Slack isn’t set up on this server.': '이 서버에는 Slack이 설정되어 있지 않아요.',
     'That link has run out. Connect Slack again.': '링크가 만료되었어요. Slack을 다시 연결하세요.',
     'Slack didn’t confirm it. Try again.': 'Slack에서 확인해 주지 않았어요. 다시 시도해 주세요.',
-    'That Slack workspace is connected to another Compound workspace.': '이 Slack 워크스페이스는 다른 Compound 워크스페이스에 연결되어 있어요.',
+    'That Slack workspace is connected to another Tuff workspace.': '이 Slack 워크스페이스는 다른 Tuff 워크스페이스에 연결되어 있어요.',
     'Slack didn’t answer. Try again in a moment.': 'Slack에서 응답이 없어요. 잠시 후 다시 시도해 주세요.',
     'Connect Slack in the workspace’s settings first.': '먼저 워크스페이스 설정에서 Slack을 연결하세요.',
-    'Slack stopped accepting Compound. The owner connects it again in Settings.':
-      'Slack에서 더 이상 Compound를 받아들이지 않아요. 소유자가 설정에서 다시 연결해야 해요.',
-    'Compound can’t post in that channel. In a private channel, add the app first.':
-      'Compound가 이 채널에 게시할 수 없어요. 비공개 채널이라면 먼저 앱을 추가하세요.',
+    'Slack stopped accepting Tuff. The owner connects it again in Settings.':
+      'Slack에서 더 이상 Tuff를 받아들이지 않아요. 소유자가 설정에서 다시 연결해야 해요.',
+    'Tuff can’t post in that channel. In a private channel, add the app first.':
+      'Tuff가 이 채널에 게시할 수 없어요. 비공개 채널이라면 먼저 앱을 추가하세요.',
     'GitHub isn’t set up on this server.': '이 서버에는 GitHub가 설정되어 있지 않아요.',
     'That link has run out. Connect GitHub again.': '링크가 만료되었어요. GitHub를 다시 연결하세요.',
     'That installation isn’t one this workspace started.': '이 워크스페이스에서 시작한 설치가 아니에요.',
     'That GitHub account is connected to another workspace.': '이 GitHub 계정은 다른 워크스페이스에 연결되어 있어요.',
     'Connect GitHub in the workspace’s settings first.': '먼저 워크스페이스 설정에서 GitHub를 연결하세요.',
-    'The Compound app can’t see that repository.': 'Compound 앱이 이 저장소에 접근할 수 없어요.',
+    'The Tuff app can’t see that repository.': 'Tuff 앱이 이 저장소에 접근할 수 없어요.',
     'Type the repository’s full name to confirm: it’s public, and so will everything synced to it be.':
       '확인하려면 저장소의 전체 이름을 입력하세요. 공개 저장소이므로 여기에 동기화되는 모든 내용도 공개돼요.',
     'GitHub didn’t confirm it. Try again.': 'GitHub에서 확인해 주지 않았어요. 다시 시도해 주세요.',
     'That GitHub account is linked to somebody else.': '이 GitHub 계정은 다른 사람과 연결되어 있어요.',
-    'Connect your own GitHub in Account settings first, so Compound can see this installation is yours.':
-      '이 설치가 내 것임을 Compound가 알 수 있도록 먼저 계정 설정에서 내 GitHub를 연결하세요.',
+    'Connect your own GitHub in Account settings first, so Tuff can see this installation is yours.':
+      '이 설치가 내 것임을 Tuff가 알 수 있도록 먼저 계정 설정에서 내 GitHub를 연결하세요.',
     'Connect your own GitHub with access to that repository to link it.': '연결하려면 이 저장소에 접근할 수 있는 내 GitHub를 연결하세요.',
     'Waiting for GitHub. Try again in a moment.': 'GitHub를 기다리고 있어요. 잠시 후 다시 시도해 주세요.',
     /* `http/pullMerge.ts`: Approve & merge on a task's pull request. */
     'Only you can merge, signed in here.': '병합은 여기에 로그인한 본인만 할 수 있어요.',
-    'Connect your GitHub to merge from Compound.': 'Compound에서 병합하려면 GitHub를 연결하세요.',
+    'Connect your GitHub to merge from Tuff.': 'Tuff에서 병합하려면 GitHub를 연결하세요.',
     'Say merge: true, a method (squash, merge or rebase) and the head commit.':
       'merge: true, 방법(squash, merge 또는 rebase), head 커밋을 지정하세요.',
     'This can’t be merged now.': '지금은 병합할 수 없어요.',
@@ -538,21 +538,21 @@ export const ERRORS_KO: ErrorWords = {
     'This server is set up for another email. Use the one in OWNER_EMAIL.':
       '이 서버는 다른 이메일로 설정되어 있어요. OWNER_EMAIL에 있는 이메일을 사용하세요.',
     'That’s the development account. Use your own email.': '개발용 계정이에요. 내 이메일을 사용하세요.',
-    'Write the sender as tuff@example.com or Compound <tuff@example.com>.':
-      '보내는 사람을 tuff@example.com 또는 Compound <tuff@example.com> 형식으로 입력하세요.',
+    'Write the sender as tuff@example.com or Tuff <tuff@example.com>.':
+      '보내는 사람을 tuff@example.com 또는 Tuff <tuff@example.com> 형식으로 입력하세요.',
     'That isn’t a Resend API key.': 'Resend API 키가 아니에요.',
     'Write the server as smtp.example.com, without smtp:// or a port.': '서버를 smtp:// 와 포트 없이 smtp.example.com 형식으로 입력하세요.',
     'Use port 465, 587, 25 or 2525.': '포트 465, 587, 25 또는 2525를 사용하세요.',
-    'Without TLS, Compound only sends through a server on this machine or its own network, with no user or password.':
-      'TLS가 없으면 Compound는 사용자 이름과 비밀번호 없이 이 컴퓨터나 같은 네트워크에 있는 서버로만 보내요.',
+    'Without TLS, Tuff only sends through a server on this machine or its own network, with no user or password.':
+      'TLS가 없으면 Tuff는 사용자 이름과 비밀번호 없이 이 컴퓨터나 같은 네트워크에 있는 서버로만 보내요.',
     'Mail is set by the server’s environment. Change SMTP_URL or RESEND_API_KEY there.':
       '이메일은 서버 환경에서 설정돼요. 그곳에서 SMTP_URL이나 RESEND_API_KEY를 바꾸세요.',
     'Enter the password. It’s asked again when the server or the user changes.':
       '비밀번호를 입력하세요. 서버나 사용자가 바뀌면 다시 입력해야 해요.',
     'Enter the API key.': 'API 키를 입력하세요.',
     'Couldn’t find that server. Check its name.': '서버를 찾지 못했어요. 이름을 확인하세요.',
-    'That server is on a private network. Compound sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
-      '이 서버는 사설 네트워크에 있어요. 서버에 SMTP_ALLOW_PRIVATE=1이 설정되어 있지 않으면 Compound는 공개 메일 서버로만 보내요.',
+    'That server is on a private network. Tuff sends only to public mail servers unless SMTP_ALLOW_PRIVATE=1 is set on the server.':
+      '이 서버는 사설 네트워크에 있어요. 서버에 SMTP_ALLOW_PRIVATE=1이 설정되어 있지 않으면 Tuff는 공개 메일 서버로만 보내요.',
     'Not allowed.': '허용되지 않아요.',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': '이 에이전트를 연결한 사람만 전체 권한을 줄 수 있어요.',

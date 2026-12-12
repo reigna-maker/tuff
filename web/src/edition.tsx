@@ -1,7 +1,7 @@
 import type { WebEdition } from './editionShape.js'
 
 /*
- * Compound on your own server.
+ * Tuff on your own server.
  *
  * The mirror copies this file over `edition.tsx`, and the tree it copies
  * has no `cloud/` folder: no landing, so `/` is the app's sign-in; no plans,

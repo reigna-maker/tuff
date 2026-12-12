@@ -110,7 +110,7 @@ async function ask(k: PlaneKey, path: string, inPlace = true): Promise<Response>
   if (!/^[a-z0-9_-]{1,48}$/.test(k.slug)) throw new Refused(400, 'Not a Plane workspace.')
   for (let tries = 0; ; tries++) {
     const r = await fetch(`${API}/workspaces/${k.slug}${path}`, {
-      headers: { 'x-api-key': k.key, accept: 'application/json', 'user-agent': 'Compound' },
+      headers: { 'x-api-key': k.key, accept: 'application/json', 'user-agent': 'Tuff' },
       redirect: 'manual',
       signal: AbortSignal.timeout(30_000),
     })

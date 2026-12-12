@@ -145,7 +145,7 @@ type Row = {
   runner?: RunnerPresence | null | undefined
 }
 
-/** Whether a way of reaching it is a webhook Compound calls: an address, a key. */
+/** Whether a way of reaching it is a webhook Tuff calls: an address, a key. */
 const hooked = (r: Reach) => r === 'webhook' || r === 'routine'
 
 /**

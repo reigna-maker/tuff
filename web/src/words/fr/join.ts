@@ -2,7 +2,7 @@ import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
 export const JOIN: Words<typeof en.JOIN> = {
-  docTitle: 'Rejoindre — Compound',
+  docTitle: 'Rejoindre — Tuff',
   docTitleIn: (workspace: string) => `Rejoindre — ${workspace}`,
   couldntJoin: 'Impossible de rejoindre l’espace de travail. Réessayez.',
   enterAll: 'Saisissez votre nom, votre adresse e-mail et votre mot de passe.',
@@ -25,7 +25,7 @@ export const JOIN: Words<typeof en.JOIN> = {
   joining: 'Un instant…',
   anotherAccount: 'Utiliser un autre compte',
   newOrNot:
-    'Première fois sur Compound ? Choisissez un mot de passe. Vous avez déjà un compte ? Utilisez son adresse e-mail et son mot de passe.',
+    'Première fois sur Tuff ? Choisissez un mot de passe. Vous avez déjà un compte ? Utilisez son adresse e-mail et son mot de passe.',
   yourName: 'Votre nom',
   email: 'Adresse e-mail',
   code: 'Code de votre application, ou code de secours',

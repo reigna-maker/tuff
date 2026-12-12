@@ -30,7 +30,7 @@ async function jira<T>(k: JiraKey, path: string, body?: unknown, inPlace = true)
         headers: {
           authorization: `Basic ${Buffer.from(`${k.email}:${k.token}`).toString('base64')}`,
           accept: 'application/json',
-          'user-agent': 'Compound',
+          'user-agent': 'Tuff',
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -187,7 +187,7 @@ export async function attachmentOf(k: JiraKey, id: string): Promise<ArrayBuffer 
   if (!site || !/^\d{1,20}$/.test(id)) return null
   const r = await patiently(() =>
     fetch(`https://${site}/rest/api/3/attachment/content/${id}?redirect=false`, {
-      headers: { authorization: `Basic ${Buffer.from(`${k.email}:${k.token}`).toString('base64')}`, 'user-agent': 'Compound' },
+      headers: { authorization: `Basic ${Buffer.from(`${k.email}:${k.token}`).toString('base64')}`, 'user-agent': 'Tuff' },
       redirect: 'manual',
       signal: AbortSignal.timeout(60_000),
     }),

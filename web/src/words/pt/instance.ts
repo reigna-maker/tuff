@@ -35,7 +35,7 @@ export const INSTANCE: Words<typeof en.INSTANCE> = {
   notThem: 'Não confere. Tente novamente.',
   version: 'Versão',
   running: (v: string) => `Versão ${v}`,
-  checkOn: 'O Compound verifica se há novas versões uma vez por dia.',
+  checkOn: 'O Tuff verifica se há novas versões uma vez por dia.',
   checkOff: 'A verificação de novas versões está desativada.',
   unreleased: 'Uma versão de desenvolvimento. Ela não verifica novas versões.',
   isOut: (v: string) => `A versão ${v} está disponível`,

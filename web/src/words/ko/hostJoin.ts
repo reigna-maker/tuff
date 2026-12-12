@@ -19,5 +19,5 @@ export const HOST_JOIN: Words<typeof en.HOST_JOIN> = {
   couldntJoin: '참여하지 못했어요. 다시 시도해 주세요.',
   confirmFirst: '먼저 이메일을 확인하세요. 보내 드린 링크를 연 다음 이 초대로 돌아오세요.',
   noLonger: '더 이상 유효하지 않은 초대예요. 초대한 사람에게 새 초대를 요청하세요.',
-  sameEmail: '이미 Compound를 쓰고 있나요? 같은 이메일을 사용하세요.',
+  sameEmail: '이미 Tuff를 쓰고 있나요? 같은 이메일을 사용하세요.',
 }

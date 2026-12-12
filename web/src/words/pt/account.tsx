@@ -36,7 +36,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   sent: 'Enviado',
   sendAgain: 'Enviar de novo',
   cancel: 'Cancelar',
-  emailHint: 'Usado para entrar e para os e-mails do Compound.',
+  emailHint: 'Usado para entrar e para os e-mails do Tuff.',
   password: 'Senha',
   noPasswordYet: 'Sua conta ainda não tem senha. Defina uma para entrar também com seu e-mail.',
   changingSignsOut: 'Alterá-la encerra a sessão nos seus outros dispositivos.',
@@ -133,7 +133,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   newSignIn: 'Novo login',
   notYouHint: 'Não reconhece um login? Encerre a sessão nesse dispositivo e altere sua senha.',
   pushUnsupported:
-    'Este navegador não pode mostrar notificações. No iPhone, elas só funcionam depois que você adiciona o Compound à Tela de Início.',
+    'Este navegador não pode mostrar notificações. No iPhone, elas só funcionam depois que você adiciona o Tuff à Tela de Início.',
   pushUnavailable: 'As notificações push não estão configuradas neste servidor, então não podem ser ativadas.',
   pushDenied:
     'As notificações estão bloqueadas para este site. Para permiti-las, abra as configurações do site ao lado da barra de endereço.',
@@ -178,7 +178,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   removeSays: (name: string) => `Confirme que é você. Você não poderá mais entrar com esta conta ${name}.`,
   continue: 'Continuar',
   wayAdded: 'Conectada. Você já pode entrar com ela.',
-  wayTaken: 'Essa conta já é usada para entrar em outra conta do Compound.',
+  wayTaken: 'Essa conta já é usada para entrar em outra conta do Tuff.',
   wayFailed: 'Não foi possível conectar. Tente novamente.',
   wayUnreachable: (name: string) => `Não foi possível acessar ${name}. Tente novamente em alguns minutos.`,
   wayRemoved: 'Removida.',

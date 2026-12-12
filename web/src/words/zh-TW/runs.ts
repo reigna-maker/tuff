@@ -40,7 +40,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: '現在由 runner 執行',
   disconnected: '已中斷連結',
   tooOld: '它的 CLI 版本太舊，無法執行',
-  yourTuffServer: '它的 CLI 有另一個 Compound 連線，這次執行無法將它排除',
+  yourTuffServer: '它的 CLI 有另一個 Tuff 連線，這次執行無法將它排除',
   unaskedTool: '它的 CLI 未經詢問就使用了工具，所以已停止執行',
   otherMcp: '它的 CLI 連結了另一個 MCP 伺服器，所以已停止執行',
   needsTrusted: 'Grok Build 只有在開啟「不需詢問即可執行指令」時才能執行。請在執行它的電腦上為這個代理程式開啟。',

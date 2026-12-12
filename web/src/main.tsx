@@ -109,7 +109,7 @@ const app =
 /* A branded workspace's icon and name, as the tab last wore them, before
    the server has said again — `data/brand.ts`. */
 if (app) wearKept(stored()?.workspace_id)
-/* A screen's address in a browser that chose to open Compound's links in the
+/* A screen's address in a browser that chose to open Tuff's links in the
    Mac app: handed to it before the app is drawn, so the app never shows
    behind the page that says so.
    Never on a workspace's own domain, never in the app. */

@@ -18,11 +18,11 @@ export const WEBHOOK_KEY: Words<typeof en.WEBHOOK_KEY> = {
   routineUrl: 'Rutin URL’si',
   routineUrlHint: 'claude.ai/code/routines adresindeki rutinin API tetikleyicisinden.',
   routineRights:
-    'Rutin için Compound’ın MCP bağlayıcısını bağlarken bu ajan olarak giriş yapın. Böylece bu ajanın haklarıyla ve projeleriyle çalışır. Siz olarak giriş yaparsanız sizin tüm haklarınıza sahip olur.',
+    'Rutin için Tuff’ın MCP bağlayıcısını bağlarken bu ajan olarak giriş yapın. Böylece bu ajanın haklarıyla ve projeleriyle çalışır. Siz olarak giriş yaparsanız sizin tüm haklarınıza sahip olur.',
   routineToken: 'Rutin token’ı',
-  routineTokenHint: 'Authorization olarak gönderilir. Saatte en fazla 30 çalıştırma; Compound daha fazlasını göndermez.',
+  routineTokenHint: 'Authorization olarak gönderilir. Saatte en fazla 30 çalıştırma; Tuff daha fazlasını göndermez.',
   routineBadUrl: 'Rutinin URL’sini kullanın: https://api.anthropic.com/v1/claude_code/routines/…/fire',
   routineLimit: 'Saatte en fazla 30 çalıştırma.',
   routineMade:
-    'Token’ı şimdi kopyalayın; bir daha gösterilmeyecek. Rutin, Compound’ın MCP bağlayıcısı üzerinden veya bu token’la okur ve yanıtlar.',
+    'Token’ı şimdi kopyalayın; bir daha gösterilmeyecek. Rutin, Tuff’ın MCP bağlayıcısı üzerinden veya bu token’la okur ve yanıtlar.',
 }

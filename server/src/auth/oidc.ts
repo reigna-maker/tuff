@@ -44,7 +44,7 @@ export const talking = {
 
 /**
  * Whether plain http may be spoken to the provider: only where this server
- * is itself on http://localhost — somebody trying Compound on a laptop against
+ * is itself on http://localhost — somebody trying Tuff on a laptop against
  * a Keycloak beside it. Decided from `APP_URL` alone, never from a
  * request, whose `Host` its sender writes; with `APP_URL` unset, no.
  */

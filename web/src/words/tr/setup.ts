@@ -2,10 +2,10 @@ import type * as en from '../setup.js'
 import type { Words } from '../../data/words.js'
 
 export const SETUP: Words<typeof en.SETUP> = {
-  docTitle: 'Compound’ı kurun',
+  docTitle: 'Tuff’ı kurun',
   step: (n: number) => `Adım ${n} / 2`,
   mailTitle: 'E-postayı ayarlayın.',
-  mailIntro: 'Compound davetleri, bildirimleri ve şifre sıfırlama bağlantılarını e-postayla gönderir.',
+  mailIntro: 'Tuff davetleri, bildirimleri ve şifre sıfırlama bağlantılarını e-postayla gönderir.',
   testTo: 'Deneme e-postasının gideceği adres',
   test: 'Deneme e-postası gönder',
   testing: 'Gönderiliyor…',
@@ -14,8 +14,8 @@ export const SETUP: Words<typeof en.SETUP> = {
   continue: 'Devam',
   skip: 'Şimdilik atla',
   skipTitle: 'E-posta olmadan devam edilsin mi?',
-  skipWont: 'E-posta olmadan Compound davet, bildirim veya şifre sıfırlama bağlantısı gönderemez.',
-  skipWill: 'Yine de kişileri davet edebilirsiniz: Compound size, onlara kendiniz göndereceğiniz bir bağlantı gösterir.',
+  skipWont: 'E-posta olmadan Tuff davet, bildirim veya şifre sıfırlama bağlantısı gönderemez.',
+  skipWill: 'Yine de kişileri davet edebilirsiniz: Tuff size, onlara kendiniz göndereceğiniz bir bağlantı gösterir.',
   skipLater: 'E-postayı daha sonra Sunucu ayarları bölümünden ayarlayabilirsiniz.',
   skipGo: 'E-posta olmadan devam et',
   back: 'Geri',
@@ -32,5 +32,5 @@ export const SETUP: Words<typeof en.SETUP> = {
   done: 'Zaten bir sahibi var. Devam etmek için giriş yapın.',
   signIn: 'Giriş yap',
   tooMany: 'Çok fazla deneme. Birkaç dakika sonra tekrar deneyin.',
-  couldntReach: 'Compound’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
+  couldntReach: 'Tuff’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
 }

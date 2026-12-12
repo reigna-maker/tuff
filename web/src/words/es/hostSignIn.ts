@@ -15,11 +15,11 @@ export const HOST_SIGN_IN: Words<typeof en.HOST_SIGN_IN> = {
   wrongCode: 'Ese código no ha funcionado. Compruébalo o pide uno nuevo.',
   tooMany: 'Demasiados intentos. Inténtalo de nuevo dentro de unos minutos.',
   couldNotSend: 'No se pudo enviar el código. Inténtalo de nuevo.',
-  tuffAccount: 'Usar tu cuenta de Compound',
+  tuffAccount: 'Usar tu cuenta de Tuff',
   notIn: (name: string) => `Esta cuenta no está en ${name}.`,
   providerFailed: 'Iniciar sesión de esa forma no ha funcionado aquí. Usa un código de tu correo electrónico.',
   expired: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
   security: 'Inicio de sesión y seguridad',
-  securityHint: 'Tu contraseña, la autenticación en dos pasos, tus dispositivos y las aplicaciones conectadas se cambian en Compound.',
+  securityHint: 'Tu contraseña, la autenticación en dos pasos, tus dispositivos y las aplicaciones conectadas se cambian en Tuff.',
   openTuff: 'Abrir',
 }

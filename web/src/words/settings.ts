@@ -10,7 +10,7 @@ export const SETTINGS = say('settings', 'SETTINGS', {
   profile: 'Profile',
   profileAbout: 'Your picture, name, title, email and password.',
   preferences: 'Preferences',
-  preferencesAbout: 'Your language, and how Compound looks on this device.',
+  preferencesAbout: 'Your language, and how Tuff looks on this device.',
   appearance: 'Appearance',
   theme: 'Theme',
   themeHint: 'Kept on this device.',

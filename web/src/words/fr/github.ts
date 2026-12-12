@@ -7,7 +7,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   connect: 'Connecter GitHub',
   linkYoursFirst: 'Connecter votre GitHub',
   linkYoursFirstHint:
-    'D’abord votre propre GitHub, pour que Compound voie que l’installation que vous faites est la vôtre. Puis connectez l’espace de travail.',
+    'D’abord votre propre GitHub, pour que Tuff voie que l’installation que vous faites est la vôtre. Puis connectez l’espace de travail.',
   connecting: 'Connexion…',
   disconnect: 'Déconnecter',
   connectedTo: (who: string) => `Connecté à ${who}`,
@@ -90,7 +90,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
     checking: 'GitHub vérifie encore les conflits. Réessayez dans un instant.',
     behind: 'Cette branche est en retard sur sa base. Mettez-la à jour d’abord sur GitHub.',
     blocked: 'La protection de branche sur GitHub ne permet pas encore de la fusionner.',
-    link_github: 'Connectez votre GitHub dans les paramètres du compte pour fusionner depuis Compound.',
+    link_github: 'Connectez votre GitHub dans les paramètres du compte pour fusionner depuis Tuff.',
     github_forbidden: 'Votre compte GitHub ne peut pas fusionner dans ce dépôt.',
     not_this_repository: 'Cette pull request n’est pas dans le dépôt du projet.',
     moved: 'De nouveaux commits ont été poussés. Vérifiez à nouveau la pull request avant de fusionner.',

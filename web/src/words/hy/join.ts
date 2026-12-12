@@ -2,7 +2,7 @@ import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
 export const JOIN: Words<typeof en.JOIN> = {
-  docTitle: 'Միանալ — Compound',
+  docTitle: 'Միանալ — Tuff',
   docTitleIn: (workspace: string) => `Միանալ — ${workspace}`,
   couldntJoin: 'Չհաջողվեց միանալ։ Նորից փորձեք։',
   enterAll: 'Մուտքագրեք Ձեր անունը, էլ. հասցեն և գաղտնաբառը։',
@@ -21,7 +21,7 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `Այս հրավերն ուղարկվել է ${email} հասցեին։`,
   joining: 'Միանում եք…',
   anotherAccount: 'Օգտագործել այլ հաշիվ',
-  newOrNot: 'Առաջին անգա՞մ եք Compound-ում։ Ընտրեք գաղտնաբառ։ Արդեն ունե՞ք հաշիվ։ Օգտագործեք դրա էլ. հասցեն և գաղտնաբառը։',
+  newOrNot: 'Առաջին անգա՞մ եք Tuff-ում։ Ընտրեք գաղտնաբառ։ Արդեն ունե՞ք հաշիվ։ Օգտագործեք դրա էլ. հասցեն և գաղտնաբառը։',
   yourName: 'Ձեր անունը',
   email: 'Էլ. հասցե',
   code: 'Կոդ Ձեր հավելվածից կամ պահուստային կոդ',

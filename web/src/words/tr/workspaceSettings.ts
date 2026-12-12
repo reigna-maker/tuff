@@ -15,7 +15,7 @@ export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
   symbol: 'Sembol',
   firstLetter: 'İlk harf',
   colour: 'Renk',
-  branded: 'Paylaşılan belgeler, geri bildirim sayfaları ve e-postalar Compound yerine bu adı ve resmi gösterir.',
+  branded: 'Paylaşılan belgeler, geri bildirim sayfaları ve e-postalar Tuff yerine bu adı ve resmi gösterir.',
   creatingProjects: 'Proje oluşturma',
   creatingProjectsHint:
     'Kimlerin proje oluşturabileceği. Sahip her zaman oluşturabilir; belirli kişilere Kişiler ve ajanlar bölümünden izin verebilirsiniz.',

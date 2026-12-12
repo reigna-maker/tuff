@@ -40,7 +40,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   nowRunner: 'Այժմ runner-ի միջոցով է',
   disconnected: 'Անջատվել է',
   tooOld: 'Դրա CLI-ն չափազանց հին է գործարկվելու համար',
-  yourTuffServer: 'Դրա CLI-ն ունի Compound-ի հետ այլ կապ, որը գործարկումը չկարողացավ բացառել',
+  yourTuffServer: 'Դրա CLI-ն ունի Tuff-ի հետ այլ կապ, որը գործարկումը չկարողացավ բացառել',
   unaskedTool: 'Դրա CLI-ն օգտագործեց գործիք առանց հարցնելու, ուստի գործարկումը կանգնեցվեց',
   otherMcp: 'Դրա CLI-ն միացրեց այլ MCP սերվեր, ուստի գործարկումը կանգնեցվեց',
   needsTrusted:

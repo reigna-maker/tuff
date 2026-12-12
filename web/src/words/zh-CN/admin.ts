@@ -2,7 +2,7 @@ import type * as en from '../admin.js'
 import type { Words } from '../../data/words.js'
 
 export const ADMIN: Words<typeof en.ADMIN> = {
-  webhooksHint: '把工作区中的每项更改发送到一个 URL。每次发送都带有签名，接收方可以确认它来自 Compound。',
+  webhooksHint: '把工作区中的每项更改发送到一个 URL。每次发送都带有签名，接收方可以确认它来自 Tuff。',
   lastResponse: (status: number) => `最近一次响应 ${status}`,
   noDeliveries: '暂无发送记录',
   off: '已关闭',

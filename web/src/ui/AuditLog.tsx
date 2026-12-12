@@ -192,8 +192,8 @@ function device(ua: string | null): string | null {
         ? 'Chrome'
         : /Safari\//.test(ua)
           ? 'Safari'
-          : /Compound/i.test(ua)
-            ? 'Compound'
+          : /Tuff/i.test(ua)
+            ? 'Tuff'
             : null
   return browser && system ? A.logOn(browser, system) : (browser ?? system)
 }
