@@ -17,6 +17,10 @@ DOMAIN=${DOMAIN:-compound.adedire.net}
 KEY=${KEY:-$HOME/.ssh/compound.pub}
 OCPUS=${OCPUS:-2}
 MEMORY=${MEMORY:-12}
+# How many rounds to try when Oracle has no free servers, and the minutes
+# between rounds: TRIES=20 keeps at it for about an hour.
+TRIES=${TRIES:-1}
+WAIT_MINUTES=${WAIT_MINUTES:-3}
 # The key that opens the server from this Cloud Shell, made the first time.
 if [ ! -f "$KEY" ] && [ "$KEY" = "$HOME/.ssh/compound.pub" ]; then
   mkdir -p -m 700 "$HOME/.ssh"
@@ -71,7 +75,9 @@ if [ -z "$ID" ] || [ "$ID" = "None" ]; then
 #!/bin/bash
 curl -fsSL https://raw.githubusercontent.com/reigna-maker/tuff/main/compound/server/install.sh | DOMAIN=$DOMAIN bash
 EOF
+  say "Server size: $OCPUS cores, $MEMORY GB memory"
   ID=''
+  for try in $(seq 1 "$TRIES"); do
   for AD in "${ADS[@]}"; do
     say "Starting the server in $AD (this can take a few minutes)..."
     if OUT=$(oci compute instance launch -c "$T" --availability-domain "$AD" \
@@ -91,10 +97,16 @@ EOF
     echo "Oracle could not start the server (the message above says why). Send a screenshot of it to Claude."
     exit 1
   done
+  [ -n "$ID" ] && break
+  if [ "$try" -lt "$TRIES" ]; then
+    say "Round $try of $TRIES: no space yet. Trying again in $WAIT_MINUTES minutes ($(date -u '+%H:%M') UTC). Keep this tab open."
+    sleep $((WAIT_MINUTES * 60))
+  fi
+  done
   if [ -z "$ID" ]; then
     echo
-    echo "OUT OF CAPACITY: Oracle has no free Arm servers in this region right now. Nothing is broken"
-    echo "and nothing was charged. Paste the same line again later; it carries on from here."
+    echo "OUT OF CAPACITY: Oracle has no free Arm servers in this region right now ($TRIES round(s) tried)."
+    echo "Nothing is broken and nothing was charged. Paste the same line again later; it carries on from here."
     exit 1
   fi
 fi
