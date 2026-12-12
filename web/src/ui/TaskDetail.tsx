@@ -78,6 +78,7 @@ import { HistoryPanel } from './taskDetail/history.jsx'
 import { Time } from './taskDetail/time.jsx'
 import { NewSubtask } from './taskDetail/newSubtask.jsx'
 import { Blockers } from './taskDetail/blockers.jsx'
+import { Finish } from './compound/Finish.jsx'
 import { RunBlock } from './taskDetail/runs.jsx'
 import { ScheduleBlock, SchedulePick, myZone } from './taskDetail/schedule.jsx'
 import { SCHEDULE } from '../words/schedule.js'
@@ -147,7 +148,7 @@ export function TaskDetail({
   canMake = false,
   canRemind = false,
   meId,
-  lists,
+  lists: given,
   triageStart,
   canReadActivity,
   onAllActivity,
@@ -219,6 +220,10 @@ export function TaskDetail({
    */
   behind: Behind
 }) {
+  /* Compound: a column the Mark complete button just added, shown here
+     until the project's own read of its lists has it. */
+  const [added, setAdded] = useState<Placed[]>([])
+  const lists = useMemo(() => [...given, ...added.filter((a) => !given.some((g) => g.id === a.id))], [given, added])
   /*
    * Opened on what is already known about it.
    *
@@ -1408,6 +1413,26 @@ export function TaskDetail({
           paragraph after its heading rather than the next section.
         */}
             <div className="flex shrink-0 flex-col gap-2">
+              {/* Compound: Mark complete and the other outcomes, over the
+                  title — compound/README.md. */}
+              <Finish
+                lists={lists}
+                listId={task.list_id}
+                projectId={projectId}
+                disabled={!canWrite}
+                onAdded={(l) => setAdded((had) => [...had, l])}
+                onMove={(into, finishes) => {
+                  const l = lists.find((x) => x.id === into)
+                  void patch(
+                    {
+                      ...takenBy(l, task, { lists, several: severalIn(projectId) }),
+                      list_id: into,
+                      completed_at: finishes ? (task.completed_at ?? new Date().toISOString()) : null,
+                    },
+                    { list_id: into },
+                  )
+                }}
+              />
               {/*
             As many lines as the title takes.
 

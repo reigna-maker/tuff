@@ -377,6 +377,14 @@ export function useTaskData({
   }, [projectId])
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision is the trigger: the lists are read again when the project says something changed
   useEffect(() => void loadLists().catch(unlessOffline(() => setLists([]))), [loadLists, revision])
+  /* Compound: a column added by the Mark complete button (ui/compound/Finish.tsx). */
+  useEffect(() => {
+    const again = (e: Event) => {
+      if ((e as CustomEvent<{ projectId?: string }>).detail?.projectId === projectId) void loadLists().catch(() => {})
+    }
+    window.addEventListener('compound:lists-changed', again)
+    return () => window.removeEventListener('compound:lists-changed', again)
+  }, [loadLists, projectId])
 
   // Leaving the view is when finished work stops being news.
   // biome-ignore lint/correctness/useExhaustiveDependencies: leaving the view is when finished work stops being news
