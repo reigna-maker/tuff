@@ -61,6 +61,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: 'Ձեր գաղտնաբառը',
   codeOrRecovery: 'Ձեր նույնականացման հավելվածի կոդը կամ վերականգնման կոդ',
   couldntChangePassword: 'Չհաջողվեց փոխել գաղտնաբառը։ Նորից փորձեք։',
+  couldntSignOutOthers: 'Չհաջողվեց դուրս գալ մյուս սարքերից։ Նորից փորձեք։',
   changePassword: 'Փոխել գաղտնաբառը',
   changing: 'Փոխվում է…',
   staySignedIn: 'Այստեղ Դուք կմնաք մուտք գործած։ Ձեր մյուս սարքերը դուրս կբերվեն։',

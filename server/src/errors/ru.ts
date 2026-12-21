@@ -26,6 +26,29 @@ const of = (written: string, one: string, other: string) => plural(written, { on
  */
 export const ERRORS_RU: ErrorWords = {
   exact: {
+    /* A board shared to the web. */
+    'Unarchive this project before sharing its board.': 'Верните проект из архива, чтобы опубликовать доску.',
+    'Turn on Tasks before sharing the board.': 'Включите Задачи, чтобы опубликовать доску.',
+    'Use a password of 8 to 200 characters.': 'Пароль должен быть от 8 до 200 символов.',
+    'Share the board to the web first.': 'Сначала опубликуйте доску в интернете.',
+    'This board isn’t shared.': 'Доступ к этой доске закрыт.',
+    'Enter the password to see this board.': 'Введите пароль, чтобы открыть эту доску.',
+    'Too many tries. Try again later.': 'Слишком много попыток. Попробуйте позже.',
+    'Wrong password.': 'Неверный пароль.',
+    /* A whole workspace moved. */
+    'An export is already being made.': 'Экспорт уже выполняется.',
+    'Choose the .zip Tuff made.': 'Выберите файл .zip, созданный Tuff.',
+    'Couldn’t read that file. Choose the .zip Tuff made.': 'Не удалось прочитать файл. Выберите файл .zip, созданный Tuff.',
+    'Only the owner can export the workspace.': 'Экспортировать рабочее пространство может только владелец.',
+    'Part of the archive is missing.': 'Часть архива отсутствует.',
+    'That archive is too large to import here.': 'Этот архив слишком большой для импорта сюда.',
+    'That isn’t a Tuff archive.': 'Это не архив Tuff.',
+    'The file is still being read. Try again in a moment.': 'Файл ещё читается. Повторите попытку через минуту.',
+    'There’s nothing in that archive to import.': 'В этом архиве нечего импортировать.',
+    'These people were already invited.': 'Эти люди уже приглашены.',
+    'This archive is from a newer version of Tuff. Update this server and try again.':
+      'Этот архив создан в более новой версии Tuff. Обновите этот сервер и повторите попытку.',
+    'You can export three times a day. Try again tomorrow.': 'Экспортировать можно три раза в день. Повторите попытку завтра.',
     /* Mark all as read. */
     'One to five hundred room ids': 'Укажите от 1 до 500 ID чатов.',
     'A schedule’s time is set by a person, in Tuff.': 'Время расписания задаёт человек в Tuff.',
@@ -153,6 +176,8 @@ export const ERRORS_RU: ErrorWords = {
     /* Account: the name, the password, the address, the second factor, the data. */
     'Enter your name.': 'Введите имя.',
     'Connected tools can’t change your password.': 'Подключённые инструменты не могут менять ваш пароль.',
+    'You can only manage your calendar link from Tuff itself, signed in.':
+      'Управлять ссылкой на календарь можно только в самом Tuff, войдя в аккаунт.',
     'Fill in both passwords.': 'Введите оба пароля.',
     'Use at least 12 characters.': 'Используйте не менее 12 символов.',
     'Your account doesn’t have a password yet.': 'У вашего аккаунта ещё нет пароля.',
@@ -260,6 +285,8 @@ export const ERRORS_RU: ErrorWords = {
       'У рабочего пространства один владелец. Пригласите этого человека как участника, а затем передайте ему рабочее пространство в настройках.',
     'Choose at least one project for these permissions.': 'Выберите хотя бы один проект для этих прав.',
     'You can only give these permissions on projects you manage.': 'Эти права можно давать только в проектах, которыми вы управляете.',
+    'Only the owner can set what someone may do in the workspace.':
+      'Решать, что человеку можно делать в рабочем пространстве, может только владелец.',
     'Only the owner can hand the workspace over.': 'Передать рабочее пространство может только владелец.',
     'Choose who to hand it to.': 'Выберите, кому его передать.',
     'You’re the owner already.': 'Вы уже владелец.',
@@ -361,6 +388,22 @@ export const ERRORS_RU: ErrorWords = {
     'Only whoever installed the app on GitHub can connect it.': 'Подключить приложение может только тот, кто установил его в GitHub.',
     'That repository is linked to another project.': 'Этот репозиторий привязан к другому проекту.',
     'A sample project can’t be linked to a repository.': 'Демо-проект нельзя привязать к репозиторию.',
+    'Choose GitLab or Gitea, and give the repository’s address and an access token.':
+      'Выберите GitLab или Gitea и укажите адрес репозитория и токен доступа.',
+    'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
+      'Это не адрес репозитория. Используйте адрес вида https://gitlab.com/group/project.',
+    'Tuff can’t reach addresses on a private network from here.': 'Tuff не может обращаться отсюда к адресам частной сети.',
+    'Use an https address.': 'Используйте адрес https.',
+    'Couldn’t reach that server. Check the address and try again.': 'Не удалось связаться с сервером. Проверьте адрес и попробуйте снова.',
+    'That token wasn’t accepted.': 'Этот токен не принят.',
+    'Couldn’t find that repository with this token.': 'С этим токеном репозиторий не найден.',
+    'That server didn’t accept the request. Try again.': 'Сервер не принял запрос. Попробуйте снова.',
+    'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
+      'Чтобы добавить вебхук, токену нужна роль Maintainer (в Gitea — права администратора).',
+    'This project is linked to a GitHub repository. Unlink it first.': 'Этот проект привязан к репозиторию GitHub. Сначала отвяжите его.',
+    'This project already has a repository. Disconnect it first.': 'У этого проекта уже есть репозиторий. Сначала отключите его.',
+    'This project is linked to a GitLab or Gitea repository. Disconnect it first.':
+      'Этот проект привязан к репозиторию GitLab или Gitea. Сначала отключите его.',
     'Somebody you chose isn’t on this project.': 'Кого-то из выбранных людей нет в этом проекте.',
     'A project needs at least one tool.': 'В проекте должен быть хотя бы один инструмент.',
     'A link starts with http:// or https://.': 'Ссылка должна начинаться с http:// или https://.',
@@ -376,6 +419,9 @@ export const ERRORS_RU: ErrorWords = {
     'Not a reminder this event can have.': 'Такое напоминание для этого события недоступно.',
     'Not a time zone.': 'Такого часового пояса нет.',
     'This event can’t be saved as it is.': 'Это событие нельзя сохранить в таком виде.',
+    'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
+      'Это событие изменилось после того, как вы его прочитали. Прочитайте его снова и пишите заметки или участников по тому, что в нём сейчас.',
+    'You can put up to 20 reactions on a task.': 'На задачу можно поставить до 20 реакций.',
     'The end is before the start.': 'Конец раньше начала.',
     'That sprint belongs to another project.': 'Этот спринт из другого проекта.',
     'A task can’t wait on itself.': 'Задача не может ждать саму себя.',
@@ -387,6 +433,9 @@ export const ERRORS_RU: ErrorWords = {
     'Couldn’t move the task there. Try again.': 'Не удалось переместить туда задачу. Попробуйте ещё раз.',
     'Couldn’t put the task there. Try again.': 'Не удалось поместить туда задачу. Попробуйте ещё раз.',
     'The end date can’t be before the start date.': 'Дата окончания не может быть раньше даты начала.',
+    'A copied comment keeps the words it was copied with.': 'Скопированный комментарий сохраняет слова, с которыми его скопировали.',
+    'A task with more than 1,000 comments can’t be copied with them.':
+      'Задачу с более чем 1000 комментариев нельзя скопировать вместе с ними.',
     'Choose another list to move the tasks to.': 'Выберите другой список, куда переместить задачи.',
     'Choose where to move this list’s tasks.': 'Выберите, куда переместить задачи из этого списка.',
     'Import isn’t available yet.': 'Импорт пока недоступен.',
@@ -537,6 +586,10 @@ export const ERRORS_RU: ErrorWords = {
     'a sprint from another project': 'Этот спринт из другого проекта.',
     'a task from another project': 'Эта задача из другого проекта.',
     'a folder from another project': 'Эта папка из другого проекта.',
+    'Say on: true or false.': 'Укажите on: true или false.',
+    'Only an agent with a runner can do this.': 'Это может только агент с runner.',
+    'Only whoever connected this agent or the owner can change this.': 'Изменить это может только тот, кто подключил агента, или владелец.',
+    'a copied comment keeps the words it was copied with': 'Скопированный комментарий сохраняет слова, с которыми его скопировали.',
     /* A tree that would not be one — migration 353. */
     'not a folder': 'Это не папка.',
     'a deleted folder': 'Эта папка удалена.',

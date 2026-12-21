@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ProjectInList, TaskCopied } from '@tracker/shared-schema'
 import { MORE } from '../data/words.js'
 import { TASK_DETAIL as W } from '../words/taskDetail.js'
-import { api } from '../data/api.js'
+import { Refused, api } from '../data/api.js'
 import { recall } from '../data/memory.js'
 import { numbered } from '../data/route.js'
 import { Button, Dialog } from './kit.jsx'
@@ -21,6 +21,10 @@ import { ProjectMark, markOf } from './icons.jsx'
  *
  * The press waits for the server: the copy's number is the server's to
  * give, and the screen opens the copy at its address once it has one.
+ *
+ * Under the lines, the box that takes the comments too — off each time the
+ * window opens. The plan counts them and their files either
+ * way, so turning it over redraws the lines from what is already here.
  */
 export function CopyTaskDialog({
   taskId,
@@ -63,6 +67,7 @@ export function CopyTaskDialog({
   const asked = useRef(new Set<string>())
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<string | null>(null)
+  const [talk, setTalk] = useState(false)
 
   const ask = useCallback(
     (to: string) => {
@@ -87,6 +92,9 @@ export function CopyTaskDialog({
   const plan = chosen ? plans[chosen] : undefined
   const target = projects.find((p) => p.id === chosen)
   const ready = Boolean(target && plan && plan !== 'failed')
+  /* How many comments it can take there: the box is greyed with none. */
+  const talkable = plan && plan !== 'failed' ? (plan.comments ?? 0) : 0
+  const withTalk = talk && talkable > 0
 
   const go = async () => {
     if (!target || !ready) return
@@ -95,14 +103,15 @@ export function CopyTaskDialog({
     try {
       const made = await api<TaskCopied>(`/tasks/${taskId}/copy`, {
         method: 'POST',
-        body: JSON.stringify({ project_id: target.id }),
+        body: JSON.stringify({ project_id: target.id, ...(withTalk ? { comments: true } : {}) }),
       })
       if (!made.id || made.number == null) throw new Error('no copy')
       /* The address knows the copy's number before it is asked to say it. */
       numbered([{ id: made.id, number: made.number }], target.id, 'task')
       onCopied({ projectId: target.id, id: made.id, number: made.number, tasks: made.tasks })
-    } catch {
-      setSaid(W.couldntCopy)
+    } catch (e) {
+      const code = e instanceof Refused ? (e.said as { error?: { code?: string } } | undefined)?.error?.code : undefined
+      setSaid(code === 'too_many_comments' ? W.copyTooManyComments : W.couldntCopy)
       setBusy(false)
     }
   }
@@ -115,9 +124,16 @@ export function CopyTaskDialog({
           plan.list_name ? W.copyList(plan.list_name) : null,
           plan.subtasks > 0 ? W.copyParts(plan.subtasks) : null,
           plan.files > 0 ? W.copyFiles(plan.files) : null,
+          withTalk ? W.copyCommentsGo(talkable) : null,
+          withTalk && (plan.comment_files ?? 0) > 0 ? W.copyCommentFiles(plan.comment_files ?? 0) : null,
+          /* Said beside the box too when it is off for want of any other. */
+          (withTalk || talkable === 0) && (plan.comments_edited ?? 0) > 0 ? W.copyCommentsEdited(plan.comments_edited ?? 0) : null,
+          plan.repeat ? W.copyRepeats : null,
+          plan.repeat && plan.repeat_time_left ? W.copyRepeatTime : null,
+          plan.repeat_dropped && plan.list_name ? W.copyRepeatDropped(plan.list_name) : null,
           plan.labels_dropped.length ? W.copyLabels(plan.labels_dropped.join(', ')) : null,
           plan.assignees_dropped.length ? W.copyUnassigned(names(plan.assignees_dropped), target.name) : null,
-          W.copyNotCarried,
+          withTalk ? W.copyNotCarriedButComments : W.copyNotCarried,
           plan.github_to ? W.copyGithubTo(target.name) : null,
         ].filter((l): l is string => Boolean(l))
       : []
@@ -191,6 +207,22 @@ export function CopyTaskDialog({
               lines.map((l) => <p key={l}>{l}</p>)
             )}
           </div>
+          {/* Always there, greyed until there is something to take, so
+              choosing a project moves nothing. */}
+          <label
+            className={`flex shrink-0 items-center gap-3 px-4 text-base ${talkable > 0 ? 'cursor-pointer text-ink' : 'text-ink-3'}`}
+            style={{ height: 'var(--row-h)', borderTop: '1px solid var(--line)' }}
+          >
+            <input
+              type="checkbox"
+              data-testid="copy-task-comments"
+              className="size-4 shrink-0"
+              checked={withTalk}
+              disabled={talkable === 0 || busy}
+              onChange={(e) => setTalk(e.target.checked)}
+            />
+            {W.copyComments}
+          </label>
         </div>
       )}
     </Dialog>

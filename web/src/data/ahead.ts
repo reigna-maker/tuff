@@ -87,8 +87,11 @@ export function sectionReads(section: SettingsSection, can: readonly string[]): 
       return host ? [] : ['/me/email', '/github/me']
     case 'notifications':
       return host ? [] : ['/inbox/settings']
+    case 'calendar':
+      return host || !can.includes('calendar.feed') ? [] : [CALENDAR_FEED]
     case 'security':
-      return host ? [] : ['/2fa', '/me/ways-in', '/sessions']
+      /* And the calendar link, said beside the devices. */
+      return host ? [] : ['/2fa', '/me/ways-in', '/sessions', ...(can.includes('calendar.feed') ? [CALENDAR_FEED] : [])]
     case 'tokens':
       return can.includes('agent.use') ? ['/tokens'] : []
     case 'general':
@@ -100,11 +103,15 @@ export function sectionReads(section: SettingsSection, can: readonly string[]): 
     case 'integrations':
       return can.includes('audit.read') ? ['/github', '/github/me', '/slack', '/webhooks'] : []
     case 'import':
-      return can.includes('audit.read') ? ['/import'] : []
+      return can.includes('audit.read') ? ['/import', '/import/tuff'] : []
+    case 'export':
+      return can.includes('workspace.export') ? ['/workspace/exports'] : []
     default:
       return []
   }
 }
+/** Your calendar link's state. */
+export const CALENDAR_FEED = '/me/calendar-feed'
 export const projectSettingsReads = (id: string, can: string[]) => [
   `/projects/${id}/members`,
   `/projects/${id}/lists`,
@@ -115,6 +122,7 @@ export const projectSettingsReads = (id: string, can: string[]) => [
   `/projects/${id}/ai-budget`,
   '/github',
   `/projects/${id}/github`,
+  `/projects/${id}/forge`,
   '/slack',
   `/projects/${id}/slack`,
   `/projects/${id}/feedback`,
@@ -127,6 +135,22 @@ export const projectSettingsReads = (id: string, can: string[]) => [
 export const membersReads = (can: string[]) => [
   ...(membersDoor(can) ? ['/agents'] : []),
   ...(can.includes('people.invite') ? ['/invites'] : []),
+]
+/* Reports: the dashboard, one answer for the whole page, and the list its
+   address asks for under its numbers — read on the way to its row, so it is
+   drawn whole. */
+export const REPORTS_DASHBOARD = '/overview?view=dashboard'
+export const reportsListPath = (lens: string, who?: string, on?: string) =>
+  lens === 'day'
+    ? `/overview?view=day&on=${encodeURIComponent(on ?? '')}`
+    : `/overview?view=${lens}${who && lens !== 'unassigned' ? `&who=${encodeURIComponent(who)}` : ''}`
+/* The dashboard draws the queue of what nobody has beside the workload,
+   and a person's row opened into their tasks — read with it, so the page
+   is whole when it draws. */
+export const REPORTS_QUEUE = reportsListPath('unassigned')
+export const reportsReads = (lens?: string, who?: string, on?: string, person?: string) => [
+  REPORTS_DASHBOARD,
+  ...(lens ? [reportsListPath(lens, who, on)] : [REPORTS_QUEUE, ...(person ? [reportsListPath('open', person)] : [])]),
 ]
 /* Your own server's owner screen. */
 export const instanceReads = ['/instance']

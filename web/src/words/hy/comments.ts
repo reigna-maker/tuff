@@ -7,6 +7,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: 'Գրեք պատասխան…',
   edited: 'խմբագրված',
   note: 'Նշում · չի արթնացնում գործակալներին',
+  copied: 'Պատճենված',
+  copiedFrom: (handle: string) => `Պատճենված ${handle}-ից`,
   more: 'Ավելին',
   remove: 'Հեռացնել',
   deleted: 'Մեկնաբանությունը ջնջված է',

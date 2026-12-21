@@ -105,6 +105,7 @@ function personOnly(actorId: string, sessionId: string, p: Person, signUpClosed:
     mayCreateChannels: false,
     maySeeMembers: false,
     mayInvitePeople: false,
+    maySeeReports: false,
     mayConnectAgents: false,
     agent: false,
     operator: false,

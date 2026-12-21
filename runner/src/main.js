@@ -4,36 +4,40 @@ import { homedir } from 'node:os'
 import { release } from './held.js'
 import { createRunner } from './runner.js'
 import { install, uninstall } from './service.js'
-import { configPath, load, parseFlags, SettingsError } from './settings.js'
+import { configPath, load, parseFlags, SettingsError, settingsFile } from './settings.js'
 
 export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
 export const HELP = `Tuff runner ${VERSION} — waits for work given to your Tuff agent and starts
-a fresh Claude Code, Codex, Grok Build, Cursor or Antigravity process on this
-machine for each piece.
+a fresh Claude Code, Codex, Grok Build, Cursor, Antigravity or OpenCode
+process on this machine for each piece.
 
   TUFF_TOKEN=tok_… npx -y @usetuff/runner
   TUFF_TOKEN=tok_… npx -y @usetuff/runner install
 
   tuff-runner [settings]            run in this terminal
   tuff-runner install [settings]    run at every sign-in (macOS, Linux)
-  tuff-runner uninstall             stop running at sign-in
+  tuff-runner uninstall [--config <file>]
+                                    stop running that settings file at sign-in
   tuff-runner release               let runs start again in a folder an earlier
                                     careful run changed, once you have checked it
 
 Settings (flags win over ${configPath('~').replace(homedir(), '~')}):
   --token <token>       the agent's token — better in TUFF_TOKEN, off the command line
   --server <address>    default https://usetuff.com
-  --cli claude|codex|grok|cursor|agy  default claude
+  --cli claude|codex|grok|cursor|opencode|agy  default claude
   --dir <folder>        where the agent works; default this folder
-  --max <n>             runs at once; default 1
+  --max <n>             runs at once, 1 to 8; default 8, and the agent's
+                        "How many at once" in Tuff caps it too
   --preset careful      edits accepted, everything else asks (the default)
   --claude-path <path>  this copy of Claude Code, not the one found
   --codex-path <path>   this copy of Codex, not the one found
   --agy-path <path>     this copy of Antigravity, not the one found
   --grok-path <path>    this copy of Grok Build, not the one found
   --cursor-path <path>  this copy of Cursor's CLI, not the one found
-  --config <file>       another settings file
+  --opencode-path <path>  this copy of OpenCode, not the one found
+  --config <file>       another settings file, for another agent here;
+                        installed, it is a service of its own
 
 Only in the settings file:
   "preset": "trusted"   no questions at all — for a machine you are willing
@@ -74,7 +78,8 @@ export async function main(args, { env = process.env, log = (l) => console.log(l
     log(`Unknown command: ${positionals.join(' ')}. See tuff-runner --help.`)
     return 2
   }
-  if (cmd === 'uninstall') return uninstall({ home, log, ...deps.service })
+  /* The file's path alone: its service is found without a token or the rest of the settings. */
+  if (cmd === 'uninstall') return uninstall({ home, file: settingsFile({ values, home, cwd }), log, ...deps.service })
   /* What an earlier careful run changed, let go (`held.js`): said, so it is let go knowingly. */
   if (cmd === 'release') {
     const { held, broken } = release(home)

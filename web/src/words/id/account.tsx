@@ -60,6 +60,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: 'Kata sandi Anda',
   codeOrRecovery: 'Kode dari autentikator Anda, atau kode pemulihan',
   couldntChangePassword: 'Tidak dapat mengubah kata sandi. Coba lagi.',
+  couldntSignOutOthers: 'Tidak dapat keluar dari perangkat lain. Coba lagi.',
   changePassword: 'Ubah kata sandi',
   changing: 'Mengubah…',
   staySignedIn: 'Anda tetap masuk di sini. Perangkat lain Anda akan dikeluarkan.',

@@ -22,7 +22,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { cursorServers, grokServers } from './acp.js'
+import { cursorServers, grokServers, opencodeHome, opencodeServers } from './acp.js'
 import { flat, MCP_NAME } from './fields.js'
 import { agyServers, geminiHome, parseCodexToml, pointsAt } from './mcp.js'
 
@@ -265,7 +265,29 @@ function acpReader(own, servers) {
   }
 }
 
-const READERS = { claude, codex, agy, grok: acpReader('.grok', grokServers), cursor: acpReader('.cursor', cursorServers) }
+/* OpenCode: skills in its own folder (`~/.config/opencode/skill` or
+   `skills`) and `.opencode/skill` or `skills` in the working folder and
+   above; MCP servers in its configs (`opencodeServers`). It reads Claude
+   Code's skills too, which Claude Code's list shows. */
+async function opencode({ dir, home, env, server }) {
+  const skills = []
+  for (const sub of ['skill', 'skills']) skills.push(...(await skillsIn(join(opencodeHome(home, env, dir), sub), 'user')))
+  for (const d of upwards(dir)) {
+    if (d === home) continue
+    for (const sub of ['skill', 'skills']) skills.push(...(await skillsIn(join(d, '.opencode', sub), 'project')))
+  }
+  const mcp = []
+  for (const { name, config, source } of opencodeServers({ dirs: [dir], home, env }).servers) {
+    const n = nameOf(name)
+    if (!n || n === MCP_NAME) continue
+    /* OpenCode's own words for a transport: `local` is a command it starts, `remote` an address. */
+    const transport = config.type === 'local' ? 'stdio' : config.type === 'remote' ? 'http' : transportOf(config)
+    mcp.push({ name: n, transport, source: source === 'managed' ? 'user' : source, ours: ourOf(config, server) })
+  }
+  return { skills: capped(skills, MAX_SKILLS), mcp: capped(mcp, MAX_MCP) }
+}
+
+const READERS = { claude, codex, agy, grok: acpReader('.grok', grokServers), cursor: acpReader('.cursor', cursorServers), opencode }
 
 /**
  * Every CLI's lists, read now: `{ skills: { claude, codex, agy }, mcp: {

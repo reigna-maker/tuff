@@ -85,7 +85,7 @@ export async function itIsThem(
 }
 
 /** What six digits from the inbox were sent for — each is no other's yes. */
-export type Purpose = 'leave' | 'ways' | 'twofa' | 'twofa-off' | 'mail'
+export type Purpose = 'leave' | 'ways' | 'twofa' | 'twofa-off' | 'mail' | 'export'
 
 /**
  * Six digits to the inbox of an account with nothing to type, for the two
@@ -124,7 +124,9 @@ export async function mailCode(
             ? said.whoWays
             : purpose === 'mail'
               ? said.whoMail
-              : said.whoLeave,
+              : purpose === 'export'
+                ? said.whoExport
+                : said.whoLeave,
     open: said.open,
   }
   await send({

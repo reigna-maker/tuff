@@ -9,6 +9,7 @@ import { type TaskData } from './useTaskData.js'
 import { type BoardMoves } from './useBoardMoves.js'
 import { type TaskActions } from './useTaskActions.js'
 import { type PartsFold, readPartsFold, keepPartsFold } from './view.jsx'
+import { onASharedBoard } from '../../data/sharedBoard.js'
 
 /**
  * The list as drawn: sub-tasks under their parents, the bands, and the
@@ -369,6 +370,9 @@ export function useListShape({
     /* `along` is the order a range runs in. The list has one order and passes
        nothing; the board has one per column and passes that column. */
     (id: string, how: 'one' | 'range', along?: { id: string }[]) => {
+      /* A board shared to the web has nothing to do to several at once,
+         so nothing is taken there. */
+      if (onASharedBoard()) return
       setTaken((was) => {
         const next = new Set(was)
         if (how === 'range' && anchor.current) {

@@ -88,6 +88,60 @@ function guard(ctx: AuthContext): string | null {
   return null
 }
 
+/**
+ * What an invitation may say about the person — the words the owner
+ * says on a person's page (`PATCH /api/people/:id`), each null for "the
+ * workspace's default". `docs/specs/member-rights.md`, "Said on the
+ * invitation".
+ */
+const PERSON_WORDS = {
+  may_create_projects: z.boolean().nullish(),
+  may_create_channels: z.boolean().nullish(),
+  may_see_members: z.boolean().nullish(),
+  may_invite_people: z.boolean().nullish(),
+  may_see_reports: z.boolean().nullish(),
+  may_connect_agents: z.boolean().nullish(),
+  /* Whether they are a client. */
+  client: z.boolean().nullish(),
+}
+type Words = { [K in keyof typeof PERSON_WORDS]: boolean | null }
+
+/** The words, absent said as null — what the row stores. */
+function wordsOf(b: { [K in keyof typeof PERSON_WORDS]?: boolean | null | undefined }): Words {
+  return {
+    may_create_projects: b.may_create_projects ?? null,
+    may_create_channels: b.may_create_channels ?? null,
+    may_see_members: b.may_see_members ?? null,
+    may_invite_people: b.may_invite_people ?? null,
+    may_see_reports: b.may_see_reports ?? null,
+    may_connect_agents: b.may_connect_agents ?? null,
+    /* True or nothing: not a client is what everybody is unsaid, so false
+       says nothing and is taken from anybody. */
+    client: b.client === true ? true : null,
+  }
+}
+
+/** Whether any of them is said: null is saying nothing, and anybody may. */
+const saysAnything = (w: Words): boolean => Object.values(wordsOf(w)).some((v) => v !== null)
+
+/*
+ * Who may say them: whoever may say them on the person's page, which is
+ * `people.role` — the owner's, never an agent's, a token's or a tool's.
+ * Asked of `can()`, which refuses an MCP or API token; and a bearer that
+ * speaks as the owner for a door of its own — GitHub's, an import's, a
+ * room's hook — is refused here as well, as `people.delete` is: nothing
+ * sends one here today, and a door that ever forwarded a request must not
+ * be able to make an invitation that lets somebody invite (the review).
+ */
+const maySayWords = (ctx: AuthContext): boolean => !ctx.viaGithub && !ctx.viaImport && !ctx.viaHook && allow(ctx, 'people.role')
+
+/* Refused, not dropped: an invitation that quietly carried less than it
+   was asked to would make somebody who is not what the inviter thinks —
+   as `rights` with no project is refused. */
+const NOT_YOUR_WORDS = {
+  error: { code: 'forbidden', message: 'Only the owner can set what someone may do in the workspace.' },
+} as const
+
 invites.get('/invites', async (c) => {
   const ctx = c.get('ctx')
   const denied = guard(ctx)
@@ -113,6 +167,8 @@ invites.get('/invites', async (c) => {
         }[]
       >`select id, role, project_ids, email, rights, created_at, expires_at,
                used_at, used_by, deleted_at,
+               may_create_projects, may_create_channels, may_see_members,
+               may_invite_people, may_see_reports, may_connect_agents, client,
                -- Mailed to the workspace's own domain, which no longer opens
                -- it — released, paused, dropped or taken: taken nowhere now
                -- (migration 328), so it must be sent again. The server says
@@ -142,12 +198,18 @@ invites.post('/invites', async (c) => {
        */
       rights: z.array(Right).default([...RIGHTS_ON_JOINING]),
       ttl_hours: z.number().int().min(1).max(720).default(168),
+      /* What the owner says about the person, as on their page — null or
+         absent is the workspace's default. `docs/specs/member-rights.md`,
+         "Said on the invitation". */
+      ...PERSON_WORDS,
     })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
 
   const denied = guard(ctx)
   if (denied) return c.json({ error: { code: 'forbidden', message: denied } }, 403)
+  const words = wordsOf(body.data)
+  if (saysAnything(words) && !maySayWords(ctx)) return c.json(NOT_YOUR_WORDS, 403)
   if (body.data.role === 'owner') {
     return c.json(
       {
@@ -214,11 +276,15 @@ invites.post('/invites', async (c) => {
   await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     await tx`
       insert into invite (id, workspace_id, role, project_ids, email, rights,
-                          token_hash, created_by, expires_at)
+                          token_hash, created_by, expires_at,
+                          may_create_projects, may_create_channels, may_see_members,
+                          may_invite_people, may_see_reports, may_connect_agents, client)
       values (${id}, ${ctx.workspaceId}, ${body.data.role}::role_kind,
               ${body.data.project_ids}, ${body.data.email ?? null}, ${body.data.rights},
               ${hashToken(token)},
-              ${ctx.actorId}, now() + ${`${body.data.ttl_hours} hours`}::interval)`
+              ${ctx.actorId}, now() + ${`${body.data.ttl_hours} hours`}::interval,
+              ${words.may_create_projects}, ${words.may_create_channels}, ${words.may_see_members},
+              ${words.may_invite_people}, ${words.may_see_reports}, ${words.may_connect_agents}, ${words.client})`
   })
   if (byHand) await delivered(id, token, body.data.email!, 'by hand')
   await withoutActor(
@@ -331,15 +397,20 @@ invites.post('/invites/:id/resend', async (c) => {
 
   const id = uuidv7()
   const token = generateToken('inv')
-  type Was = { role: string; project_ids: string[]; email: string | null; rights: string[]; ttl_hours: number }
+  type Was = { role: string; project_ids: string[]; email: string | null; rights: string[]; ttl_hours: number } & Words
   let was: Was | 'missing' | 'forbidden'
   try {
     was = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
       const [row] = await tx<Was[]>`
         select role, project_ids, email, rights,
-               greatest(1, least(720, round(extract(epoch from (expires_at - created_at)) / 3600)))::int as ttl_hours
+               greatest(1, least(720, round(extract(epoch from (expires_at - created_at)) / 3600)))::int as ttl_hours,
+               may_create_projects, may_create_channels, may_see_members,
+               may_invite_people, may_see_reports, may_connect_agents, client
         from invite where id = ${old} and deleted_at is null and used_at is null`
       if (!row) return 'missing' as const
+      /* What it says about the person, only by somebody who may say it —
+         the same question as sending it first. */
+      if (saysAnything(row) && !maySayWords(ctx)) return 'forbidden' as const
       /* Onto the projects it names only by somebody who could have
          written it so — the same two questions as sending it first. */
       if (row.project_ids.length > 0) {
@@ -363,9 +434,13 @@ invites.post('/invites/:id/resend', async (c) => {
       if (await workspaceFull(tx, ctx.workspaceId)) throw new FullAgain()
       await tx`
         insert into invite (id, workspace_id, role, project_ids, email, rights,
-                            token_hash, created_by, expires_at)
+                            token_hash, created_by, expires_at,
+                            may_create_projects, may_create_channels, may_see_members,
+                            may_invite_people, may_see_reports, may_connect_agents, client)
         values (${id}, ${ctx.workspaceId}, ${row.role}::role_kind, ${row.project_ids}, ${row.email}, ${row.rights},
-                ${hashToken(token)}, ${ctx.actorId}, now() + ${`${row.ttl_hours} hours`}::interval)`
+                ${hashToken(token)}, ${ctx.actorId}, now() + ${`${row.ttl_hours} hours`}::interval,
+                ${row.may_create_projects}, ${row.may_create_channels}, ${row.may_see_members},
+                ${row.may_invite_people}, ${row.may_see_reports}, ${row.may_connect_agents}, ${row.client})`
       return row
     })
   } catch (e) {

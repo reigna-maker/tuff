@@ -403,6 +403,61 @@ test('an agent wears a premade face: only a known one, set by whoever may, read 
   assert.equal(queued.length, 0)
 })
 
+test('a premade face wears one of the twelve glazes: only a known one, by whoever may change the face, said in its address and its row', async () => {
+  const boss = await makeOwner()
+  const p = await makeProject(boss.ctx, boss.workspaceId, 'Glazes')
+  const made = await send('POST', '/api/agents', boss.token, { name: 'Glazed', project_ids: [p], reach: 'mcp' })
+  const agent = made.body.agent_id as string
+  const carol = await addPerson(boss.ctx, boss.workspaceId, 'member', [p])
+  const carolToken = await signedIn(carol.actorId, boss.workspaceId)
+  const row = async () =>
+    (
+      (await send('GET', '/api/agents', boss.token)).body.agents as {
+        actor_id: string
+        avatar_url: string | null
+        avatar_tint: string | null
+      }[]
+    ).find((a) => a.actor_id === agent)!
+
+  // Only the twelve, and nothing that could leave the folder.
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'bot-3', tint: 'chartreuse' })).status, 400)
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'bot-3', tint: '../x' })).status, 400)
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'bot-3', tint: 7 })).status, 400)
+  // Not by somebody who may not change its face, nor through its token.
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, carolToken, { preset: 'bot-3', tint: 'mint' })).status, 403)
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, made.body.token as string, { preset: 'bot-3', tint: 'mint' })).status, 403)
+  assert.equal((await row()).avatar_url, null)
+
+  // Worn: in the address every reader is given, and in the agent's row.
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'bot-3', tint: 'mint' })).status, 200)
+  assert.equal((await row()).avatar_url, '/faces/bot-3-mint.png')
+  assert.equal((await row()).avatar_tint, 'mint')
+  const people = (await send('GET', '/api/people', boss.token)).body.people as { actor_id: string; avatar_url: string | null }[]
+  assert.equal(people.find((x) => x.actor_id === agent)!.avatar_url, '/faces/bot-3-mint.png')
+
+  // A face picked again with no tint is in its own glaze; null says the same.
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'geo-2' })).status, 200)
+  assert.deepEqual([(await row()).avatar_url, (await row()).avatar_tint], ['/faces/geo-2.png', null])
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'geo-2', tint: 'porcelain' })).status, 200)
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'geo-2', tint: null })).status, 200)
+  assert.equal((await row()).avatar_url, '/faces/geo-2.png')
+
+  // A key with something after its glaze — a material, tried in a preview
+  // and taken out — reads as the face in that glaze; an empty
+  // glaze before it is the face's own.
+  await owner`update actor set avatar_key = 'preset:bot-3:mint:plush' where id = ${agent}`
+  assert.deepEqual([(await row()).avatar_url, (await row()).avatar_tint], ['/faces/bot-3-mint.png', 'mint'])
+  await owner`update actor set avatar_key = 'preset:bot-3::clay' where id = ${agent}`
+  assert.deepEqual([(await row()).avatar_url, (await row()).avatar_tint], ['/faces/bot-3.png', null])
+
+  // Its letters again: the glaze goes with the face, and nothing is queued to free.
+  assert.equal((await send('PUT', `/api/agents/${agent}/avatar`, boss.token, { preset: 'bot-1', tint: 'graphite' })).status, 200)
+  assert.equal((await send('DELETE', `/api/agents/${agent}/avatar`, boss.token)).status, 200)
+  assert.deepEqual([(await row()).avatar_url, (await row()).avatar_tint], [null, null])
+  const queued = await owner`select 1 from storage_orphan where key like 'preset:%'`
+  assert.equal(queued.length, 0)
+})
+
 test('an agent hears another agent, counted, and not what it cannot see', async () => {
   const boss = await makeOwner()
   const p = await makeProject(boss.ctx, boss.workspaceId, 'Two')
@@ -928,4 +983,24 @@ test('an agent’s reach is changed on its page: by whoever manages it, checked 
   assert.ok(lines.some((e) => e.meta.reach === 'mcp' && e.meta.authorization === 'removed'))
   const text = JSON.stringify(audit.body)
   assert.ok(!text.includes('first-host-key') && !text.includes('sk-ant-routine') && !text.includes('trig_reach'))
+})
+
+/*
+ * A project's people come first and its agents under them, each by name.
+ *
+ * The query said `order by 6`, which was `agent` until `joined` was put
+ * before it; from then it sorted by whether somebody had joined, and an
+ * agent called Claude Code stood above the people in every assignee menu.
+ */
+test('a project lists its people first and its agents under them', async () => {
+  const boss = await makeOwner()
+  const project = await makeProject(boss.ctx, boss.workspaceId, 'Ordered')
+  const made = await send('POST', '/api/agents', boss.token, { name: 'Aardvark', project_ids: [project], reach: 'webhook', url: HOOK })
+  assert.equal(made.status, 201, JSON.stringify(made.body))
+  const listed = (await send('GET', `/api/projects/${project}/members`, boss.token)).body.members as { actor_id: string; agent: boolean }[]
+  assert.deepEqual(
+    listed.map((m) => m.agent),
+    [...listed.filter((m) => !m.agent).map(() => false), ...listed.filter((m) => m.agent).map(() => true)],
+  )
+  assert.equal(listed.at(-1)?.actor_id, made.body.agent_id)
 })

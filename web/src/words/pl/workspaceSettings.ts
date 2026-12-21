@@ -1,0 +1,68 @@
+import type * as en from '../workspaceSettings.js'
+import type { Words } from '../../data/words.js'
+import { count, plural } from './grammar.js'
+
+export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
+  couldNotSave: 'Nie udało się zapisać. Spróbuj ponownie.',
+  couldNotUpload: 'Nie udało się przesłać. Spróbuj ponownie.',
+  workspace: 'Przestrzeń robocza',
+  changeIcon: 'Zmień ikonę',
+  workspaceName: 'Nazwa przestrzeni roboczej',
+  uploading: 'Przesyłanie…',
+  changePicture: 'Zmień obraz',
+  uploadPicture: 'Prześlij obraz',
+  removePicture: 'Usuń obraz',
+  symbol: 'Symbol',
+  firstLetter: 'Pierwsza litera',
+  colour: 'Kolor',
+  branded: 'Udostępnione dokumenty, strony opinii i e-maile pokazują tę nazwę i obraz zamiast Tuff.',
+  creatingProjects: 'Tworzenie projektów',
+  creatingProjectsHint: 'Kto może tworzyć projekty. Właściciel może zawsze, a wybranym osobom możesz na to pozwolić w Osoby i agenci.',
+  invitingPeople: 'Zapraszanie osób',
+  invitingPeopleHint: 'Kto może zapraszać osoby do przestrzeni roboczej.',
+  editingOthers: 'Edycja cudzych treści',
+  editingOthersHint:
+    'Czy członkowie mogą edytować dokumenty i opisy zadań napisane przez kogoś innego. Wiadomości i komentarze może edytować tylko ich autor.',
+  membersPage: 'Strona Osoby i agenci',
+  membersPageHint:
+    'Kto może otwierać Osoby i agenci, z pracą, tygodniami i godzinami każdego. Każdy nadal może przypisywać zadania komukolwiek i dodawać osoby do projektów.',
+  everyone: 'Wszyscy',
+  onlyTheOwner: 'Tylko właściciel',
+  allowed: 'Dozwolone',
+  notAllowed: 'Niedozwolone',
+  permissions: 'Uprawnienia',
+  owner: 'Właściciel',
+  deleteWorkspace: 'Usuń przestrzeń roboczą',
+  deleteWorkspaceEllipsis: 'Usuń przestrzeń roboczą…',
+  deleteLastOwner:
+    'To ostatnia przestrzeń robocza jedynego właściciela tego serwera. Najpierw dodaj innego właściciela w ustawieniach serwera.',
+  deleteHint: 'Dla wszystkich w niej, od razu. Przechowujemy ją przez 30 dni na wypadek, gdybyś zmienił(a) zdanie.',
+  deleteName: (name: string) => `Usunąć „${name}”?`,
+  deleteWhat: (projects: number, people: number, agents: number) =>
+    `${count(projects)} ${plural(projects, { one: 'projekt', few: 'projekty', many: 'projektów', other: 'projektu' })} z zadaniami, czatami i plikami; osoby: ${count(people)}${agents ? `, agenci: ${count(agents)}` : ''}. Wszyscy od razu stracą dostęp i dostaną e-mail.`,
+  deleteBack: (support: string) =>
+    `Przechowujemy ją przez 30 dni: aby ją odzyskać, napisz na ${support}. Potem zostanie usunięta na zawsze.`,
+  deleteBackOwn: 'Nie znika od razu na zawsze: aby ją odzyskać, poproś właściciela tego serwera.',
+  typeName: (name: string) => `Wpisz „${name}”, aby potwierdzić`,
+  deleting: 'Usuwanie…',
+  deleteGo: 'Usuń przestrzeń roboczą',
+  couldNotDelete: 'Nie udało się usunąć przestrzeni roboczej. Spróbuj ponownie.',
+  handOver: 'Przekaż przestrzeń roboczą',
+  handOverHint: 'Ustaw kogoś innego jako właściciela. Zostaniesz członkiem we wszystkich projektach, które możesz teraz otworzyć.',
+  inviteFirst: 'Najpierw kogoś zaproś. Przestrzeń roboczą można przekazać tylko komuś, kto do niej należy.',
+  handOverEllipsis: 'Przekaż…',
+  wrongPasswordOrCode: 'Nieprawidłowe hasło lub kod. Spróbuj ponownie.',
+  codeDidNotMatch: 'Ten kod się nie zgadza. Spróbuj ponownie albo wyślij sobie nowy e-mailem.',
+  wrongPassword: 'Nieprawidłowe hasło. Spróbuj ponownie.',
+  tooManyAttempts: 'Za dużo prób. Odczekaj kilka minut i spróbuj ponownie.',
+  couldNotHandOver: 'Nie udało się przekazać. Spróbuj ponownie.',
+  handingOver: 'Przekazywanie…',
+  makeTheOwner: (name: string | null) => (name ? `Ustaw jako właściciela: ${name}` : 'Ustaw jako właściciela'),
+  whatTheyWillDo:
+    'Nowy właściciel będzie zarządzać osobami i wszystkimi projektami. Ty zostaniesz członkiem i tylko on może ponownie uczynić cię właścicielem.',
+  newOwner: 'Nowy właściciel',
+  yourPassword: 'Twoje hasło',
+  password: 'Hasło',
+  codeFromAuthenticator: 'Kod z aplikacji uwierzytelniającej albo kod zapasowy',
+  codeFromEmail: 'Kod z e-maila',
+}

@@ -7,6 +7,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: 'Tulis balasan…',
   edited: 'diedit',
   note: 'Catatan · tidak membangunkan agen',
+  copied: 'Disalin',
+  copiedFrom: (handle: string) => `Disalin dari ${handle}`,
   more: 'Lainnya',
   remove: 'Hapus',
   deleted: 'Komentar dihapus',

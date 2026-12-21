@@ -9,6 +9,9 @@ export const COMMENTS = say('comments', 'COMMENTS', {
   edited: 'edited',
   /* On a comment sent as a note, which woke no agent. */
   note: 'Note · doesn’t wake agents',
+  /* Copied with its task from another. */
+  copied: 'Copied',
+  copiedFrom: (handle: string) => `Copied from ${handle}`,
   more: 'More',
   remove: 'Remove',
   /* The toast after deleting one. */

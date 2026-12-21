@@ -253,6 +253,8 @@ export type Due = {
     | 'unsent'
     | 'deploy_failed'
     | 'signed_in'
+    | 'calendar_link_made'
+    | 'calendar_link_stopped'
   object_type: 'post' | 'task' | 'file' | 'message' | 'conversation' | 'actor' | 'project' | 'event'
   object_id: string
   /** What happened, in the product's words — `docs/specs/notifications.md`. */
@@ -327,6 +329,19 @@ export async function about(d: Due, language?: Tongue): Promise<Told | null> {
       url: `/${row.slug}/account`,
       tag: `signed_in:${d.workspace_id}`,
     }
+  }
+  /* A calendar link made, or stopped by itself:
+     what the note says, and the Calendar section, where it is turned off or
+     made again. Read as the person told: a workspace left tells nothing. */
+  if (d.object_type === 'actor' && (d.reason === 'calendar_link_made' || d.reason === 'calendar_link_stopped')) {
+    const [row] = await withActor(
+      d.actor_id,
+      d.workspace_id,
+      (tx) => tx<{ slug: string }[]>`select slug::text from workspace where id = ${d.workspace_id}`,
+    ).catch(() => [])
+    if (!row) return null
+    const title = WHY[d.reason]
+    return { title, body: d.what ?? title, reason: d.reason, url: `/${row.slug}/settings/calendar`, tag: `${d.reason}:${d.workspace_id}` }
   }
   if (d.object_type === 'actor' && d.reason === 'unsent') {
     const [row] = await withActor(

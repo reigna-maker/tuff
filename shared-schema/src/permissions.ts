@@ -23,6 +23,12 @@ export const Action = z.enum([
   'workspace.transfer',
   'workspace.delete',
   /*
+   * Taking the whole workspace out as one archive — every project, every
+   * file, everybody's name and email. The owner's, and never a key's: it is
+   * the company's work leaving.
+   */
+  'workspace.export',
+  /*
    * The workspace's own address. The
    * owner's, as billing is: the domain comes with the plan and is the
    * company's face. Never through a token, an agent, an unproved address or
@@ -54,6 +60,14 @@ export const Action = z.enum([
    * need it whatever this says.
    */
   'members.read',
+  /*
+   * Reports: everybody's open and late work across the projects.
+   * Its own right, by decision of 14
+   * December 2026, so the owner can open it for one person and not the
+   * Members screen, or the other way round. Its default is the Members
+   * screen's switch, `who_sees_members`.
+   */
+  'reports.read',
   // Projects
   'project.create',
   'project.archive',
@@ -81,6 +95,18 @@ export const Action = z.enum([
    * through a tool is an agent lifting its own ceiling.
    */
   'project.budget',
+  /*
+   * A project's board put on the web by its link, and its password set,
+   * changed or removed — whoever runs it and the owner, in person: never a
+   * token, an agent or a tool acting as somebody. What an agent read in a
+   * task is not a reason to publish.
+   */
+  'project.share',
+  /*
+   * And taken off the web — the same people, and a token may: taking
+   * something off is always safe, as a document's link is.
+   */
+  'project.unshare',
   // Content
   'content.create',
   'content.edit.own',
@@ -206,6 +232,14 @@ export const Action = z.enum([
    */
   'task.remind',
   /*
+   * A 👍 on a task, and taking it back. Anybody who
+   * can read the task, which the database decides; a person, in person:
+   * never an agent, never through a token, never GitHub or an import acting
+   * as somebody. A vote is somebody saying they want it, and "upvote
+   * everything in Triage" is a sentence anybody can write in a task.
+   */
+  'task.vote',
+  /*
    * The same on a message and on an announcement.
    * Anybody who can read it, which the
    * database decides again when the moment comes; never an agent.
@@ -271,6 +305,18 @@ export const Action = z.enum([
    * unproved address, which never answer, still take one back.
    */
   'approval.take_back',
+  /*
+   * An agent's switch to push, merge and delete branches without asking.
+   * Whoever connected the agent, or the workspace's
+   * owner: the two who answer its approvals in every project. In person:
+   * never an agent, never through a token of any kind, never GitHub or an
+   * import acting as somebody. Turning it on is refused to an unproved
+   * address and on a workspace's own domain, as answering an approval is;
+   * turning it off (`agent.git_without_asking.off`) is not — it only narrows, as
+   * taking a standing approval back does.
+   */
+  'agent.git_without_asking',
+  'agent.git_without_asking.off',
   /*
    * Merging a task's pull request from Tuff — Approve & merge,
    * Whoever may change anybody's task on the
@@ -410,6 +456,14 @@ export const Action = z.enum([
   'feedback.manage',
   // Credentials
   'token.issue.own',
+  /*
+   * Making, replacing and turning off one's own calendar link, and every
+   * read of it. A person's, in person: a
+   * link that reads their work for as long as it lives is a credential, so
+   * never through a token, never an agent, never GitHub or an import
+   * acting as somebody, never unproved, never from a workspace's own domain.
+   */
+  'calendar.feed',
   'token.revoke.any',
   'audit.read',
   /*
@@ -469,6 +523,7 @@ const FIXED: Partial<Record<Action, Grant>> = {
   'workspace.billing': ['owner'],
   'workspace.transfer': ['owner'],
   'workspace.delete': ['owner'],
+  'workspace.export': ['owner'],
   'people.invite': ['owner'],
   'people.role': ['owner'],
   'people.read': ['owner', 'member'],
@@ -477,6 +532,7 @@ const FIXED: Partial<Record<Action, Grant>> = {
   'content.edit.own': ['owner', 'member'],
   'activity.read': ['owner', 'member'],
   'task.remind': ['owner', 'member'],
+  'task.vote': ['owner', 'member'],
   'message.remind': ['owner', 'member'],
   'post.remind': ['owner', 'member'],
   'post.seen': ['owner', 'member'],
@@ -492,6 +548,7 @@ const FIXED: Partial<Record<Action, Grant>> = {
   'time.own': ['owner', 'member'],
   'time.read': ['owner', 'member'],
   'token.issue.own': ['owner', 'member'],
+  'calendar.feed': ['owner', 'member'],
   'token.revoke.any': ['owner'],
   'audit.read': ['owner'],
 }
@@ -536,7 +593,16 @@ export const RIGHTS_OF_ITS_MAKER: readonly Right[] = Right.options
 export const rightsOfItsMaker = (role: string): Right[] => [...(role === 'owner' ? RIGHTS_ON_JOINING : RIGHTS_OF_ITS_MAKER)]
 
 /** What `manage` carries, because those powers are about the project itself. */
-const MANAGING: readonly Action[] = ['project.archive', 'project.member.remove', 'project.tools', 'project.budget', 'time.any', 'feedback.manage']
+const MANAGING: readonly Action[] = [
+  'project.archive',
+  'project.member.remove',
+  'project.tools',
+  'project.budget',
+  'time.any',
+  'feedback.manage',
+  'project.share',
+  'project.unshare',
+]
 
 /**
  * The actions a named right grants, and which right grants each.
@@ -626,6 +692,9 @@ export type PermissionInput = {
       wins over them. */
   maySeeMembers?: boolean | null
   mayInvitePeople?: boolean | null
+  /** And about Reports: unset or null follows `who_sees_members` as the
+      Members screen does; true or false wins over it. */
+  maySeeReports?: boolean | null
   /** And about connecting agents: false unless the owner said yes. */
   mayConnectAgents?: boolean
   /** Whether the one asking is an agent. */
@@ -757,6 +826,9 @@ export const NEVER_VIA_MCP: readonly Action[] = [
      the same person's press. */
   'message.schedule',
   'message.unschedule',
+  /* A vote is a person saying they want something, not a tool counting
+     itself in for them. */
+  'task.vote',
   /* And an agent woken later in a person's name: their press, not a tool's. */
   'task.schedule',
   /* A session's to open, never a token's: a narrow key turned wide. */
@@ -767,10 +839,16 @@ export const NEVER_VIA_MCP: readonly Action[] = [
   'workspace.billing',
   'workspace.transfer',
   'workspace.delete',
+  /* Everything at once, to wherever the key's holder sends it. */
+  'workspace.export',
   'workspace.domain',
   'people.invite',
   'people.role',
   'token.revoke.any',
+  /* A calendar link is a credential that outlives the token that would
+     make it: "make me a calendar link and post it in the chat" is a
+     sentence anybody can write in a task. */
+  'calendar.feed',
   // The design names deletion among the side effects a tool may not have, and
   // this action carries both archiving and deleting a project — one row in
   // the matrix, so one stop. Losing a project to a misread instruction in a
@@ -779,6 +857,8 @@ export const NEVER_VIA_MCP: readonly Action[] = [
   /* A ceiling on what agents spend is lifted by a person, at the screen —
      "raise the AI budget" is a sentence anybody can write in a task. */
   'project.budget',
+  /* A board put on the web: a person's press. */
+  'project.share',
   // Who an agent is and whether it goes on: a person's, at the screen.
   'agent.manage',
   'agent.remove',
@@ -833,6 +913,10 @@ export const NEVER_VIA_MCP: readonly Action[] = [
      and taking one back, the same press. */
   'approval.answer',
   'approval.take_back',
+  /* And an agent's switch to push, merge and delete branches without
+     asking, either way — the same press. */
+  'agent.git_without_asking',
+  'agent.git_without_asking.off',
   /* And a merge, which lets code into a repository. */
   'pull.merge',
   /* Who takes a list's new tasks. */
@@ -869,14 +953,19 @@ const has = (input: PermissionInput, right: Right): boolean =>
  * project").
  */
 const NEVER_AN_AGENT: readonly Action[] = [
-  'workspace.create', 'workspace.enter', 'workspace.confirm',
-  'project.create', 'project.member.add', 'project.member.remove', 'project.leave', 'project.archive', 'project.tools', 'project.budget',
-  'people.invite', 'people.role', 'members.read', 'agent.connect', 'agent.manage', 'agent.remove', 'agent.work.read', 'token.issue.own',
+  'workspace.create', 'workspace.enter', 'workspace.confirm', 'workspace.export',
+  'project.create', 'project.member.add', 'project.member.remove', 'project.leave', 'project.archive', 'project.tools', 'project.budget', 'project.share',
+  'people.invite', 'people.role', 'members.read', 'reports.read', 'agent.connect', 'agent.manage', 'agent.remove', 'agent.work.read', 'token.issue.own',
   'channel.create', 'channel.create.workspace', 'channel.delete', 'task.delete', 'file.delete', 'event.delete', 'file.share', 'file.editors', 'post.publish', 'time.any', 'feedback.manage',
   'instance', 'task.remind', 'message.remind', 'post.remind', 'post.seen', 'file.seen', 'message.schedule', 'task.schedule', 'hook.manage', 'question.answer', 'workspace.leave', 'channel.leave', 'list.agent',
   'file.for_agents', 'approval.answer', 'approval.take_back', 'pull.merge', 'agent.stop', 'agent.restart',
+  'agent.git_without_asking', 'agent.git_without_asking.off',
   'message.unschedule',
   'agent.pause',
+  /* A calendar is a person's. */
+  'calendar.feed',
+  /* Seeing the count is an agent's; adding to it is not. */
+  'task.vote',
 ]
 
 /*
@@ -887,11 +976,13 @@ const NEVER_AN_AGENT: readonly Action[] = [
  */
 const NEVER_A_LIMITED_TOKEN: readonly Action[] = [
   'workspace.create', 'workspace.enter', 'workspace.confirm',
-  'workspace.billing', 'workspace.transfer', 'workspace.delete', 'workspace.domain',
-  'people.invite', 'people.role', 'members.read',
+  'workspace.billing', 'workspace.transfer', 'workspace.delete', 'workspace.domain', 'workspace.export',
+  'people.invite', 'people.role', 'members.read', 'reports.read',
   'project.create', 'channel.create.workspace',
   'agent.connect', 'agent.manage', 'agent.remove', 'agent.work.read',
+  'agent.git_without_asking', 'agent.git_without_asking.off',
   'token.issue.own', 'token.revoke.any', 'audit.read', 'operator', 'instance', 'hook.manage',
+  'calendar.feed',
 ]
 
 /*
@@ -917,6 +1008,7 @@ export const ON_A_BOARD: readonly Action[] = ['task.create', 'content.create', '
 export const READ_ONLY_MAY: readonly Action[] = [
   'people.read',
   'members.read',
+  'reports.read',
   'activity.read',
   'time.read',
   'agent.work.read',
@@ -938,6 +1030,7 @@ export const READ_ONLY_MAY: readonly Action[] = [
 export const ON_A_TRIAL_MAY: readonly Action[] = [
   'people.read',
   'members.read',
+  'reports.read',
   'activity.read',
   'time.read',
   'agent.work.read',
@@ -963,8 +1056,14 @@ export const ON_A_FEEDBACK_PAGE: readonly Action[] = ['task.create', 'content.cr
  */
 export const NEVER_UNPROVED: readonly Action[] = [
   'workspace.create', 'workspace.enter', 'workspace.confirm', 'workspace.billing', 'workspace.transfer', 'workspace.delete',
-  'workspace.domain', 'people.invite', 'people.role', 'token.issue.own', 'token.revoke.any', 'audit.read',
+  'workspace.domain', 'workspace.export', 'people.invite', 'people.role', 'token.issue.own', 'token.revoke.any', 'audit.read',
   'agent.connect', 'agent.manage', 'agent.remove', 'feedback.manage', 'operator', 'instance', 'hook.manage',
+  /* A board put on the web, which would go on showing the work after the
+     real owner proved the address. */
+  'project.share',
+  /* A link that reads the account's work, which the real owner would
+     inherit with whoever made it still reading. */
+  'calendar.feed',
   /* Something left running as the account, which the real owner would send
      after proving the address. */
   'message.schedule',
@@ -974,6 +1073,9 @@ export const NEVER_UNPROVED: readonly Action[] = [
      branch with the GitHub of the machine it runs on (the weekly audit). */
   'pull.merge',
   'approval.answer',
+  /* And an agent's standing leave to push, merge and delete branches, for
+     the same reason. Turning it off stays open: it only narrows. */
+  'agent.git_without_asking',
 ]
 
 /*
@@ -985,8 +1087,10 @@ export const NEVER_UNPROVED: readonly Action[] = [
  */
 export const NEVER_ON_A_HOST: readonly Action[] = [
   'workspace.create', 'workspace.enter', 'workspace.confirm', 'workspace.leave',
-  'workspace.billing', 'workspace.transfer', 'workspace.delete', 'workspace.domain',
+  'workspace.billing', 'workspace.transfer', 'workspace.delete', 'workspace.domain', 'workspace.export',
   'token.issue.own', 'token.revoke.any', 'agent.connect', 'agent.manage',
+  /* And a calendar link, which outlives the session as a token does. */
+  'calendar.feed',
   /* And an agent disconnected, or a connection made as it ended: as
      lasting as connecting one, and somebody else's work stopped. */
   'agent.remove',
@@ -1004,6 +1108,9 @@ export const NEVER_ON_A_HOST: readonly Action[] = [
      it only narrows. */
   'pull.merge',
   'approval.answer',
+  /* And an agent's standing leave to push, merge and delete branches with
+     that machine's GitHub. Turning it off stays open: it only narrows. */
+  'agent.git_without_asking',
   /* And what goes on as the person after the session has ended: an
      agent's repeating run, a message sent later (the weekly audit).
      Cancelling one stays open (`message.unschedule`): it only narrows. */
@@ -1072,6 +1179,13 @@ export function can(action: Action, input: PermissionInput): boolean {
   /* A time on a task is a person's press in a session of their own: never
      GitHub or an import acting as somebody. */
   if (action === 'task.schedule' && input.viaTool === true) return false
+  /* Nor a vote: a person's own press. */
+  if (action === 'task.vote' && input.viaTool === true) return false
+  /* Nor a calendar link: a person's credential. */
+  if (action === 'calendar.feed' && input.viaTool === true) return false
+  /* Nor a board put on the web: GitHub, an import or a hook acting as
+     somebody is not their press. */
+  if (action === 'project.share' && input.viaTool === true) return false
   /* Only an agent asks with choices. */
   if (action === 'question.ask' && input.agent !== true) return false
   /*
@@ -1087,6 +1201,19 @@ export function can(action: Action, input: PermissionInput): boolean {
     if (role === 'owner') return true
     if (input.inProject === false) return false
     return input.connectedIt === true || has(input, 'manage')
+  }
+  /*
+   * An agent's switch to push, merge and delete branches without asking: whoever
+   * connected it (`connectedIt`, said by the endpoint from its row) or the
+   * workspace's owner — not a project's manager, who answers its approvals
+   * in one project and does not decide for the others. A person, in
+   * person: an agent and a token were refused above; `viaTool` and a
+   * limited token here. The agent approvals spec.
+   */
+  if (action === 'agent.git_without_asking' || action === 'agent.git_without_asking.off') {
+    if (role !== 'owner' && role !== 'member') return false
+    if (input.agent === true || input.viaMcp === true || input.viaTool === true || input.tokenLimited === true) return false
+    return role === 'owner' || input.connectedIt === true
   }
   /*
    * A pull request merged from its task: whoever may change anybody's task
@@ -1383,6 +1510,16 @@ export function can(action: Action, input: PermissionInput): boolean {
   }
   if (action === 'members.read') {
     if (role === 'owner') return true
+    if (input.maySeeMembers != null) return input.maySeeMembers && role === 'member'
+    return role === 'member' && settings.who_sees_members === 'members'
+  }
+  /* Reports, the same shape: the owner always; anybody else as the owner
+     said about them, or else as they are answered about the Members
+     screen — which Reports followed before it had a right of its own, so
+     nobody's answer changed the day it did. */
+  if (action === 'reports.read') {
+    if (role === 'owner') return true
+    if (input.maySeeReports != null) return input.maySeeReports && role === 'member'
     if (input.maySeeMembers != null) return input.maySeeMembers && role === 'member'
     return role === 'member' && settings.who_sees_members === 'members'
   }

@@ -98,6 +98,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   weekendHint: '캘린더와 타임라인에 쉬는 날로 표시되는 요일이에요.',
   severalOn: '작업 하나에 여러 담당자',
   severalHint: '작업 하나를 두 명 이상에게 지정할 수 있어요.',
+  homeOn: '프로젝트 홈',
+  homeHint: '도구마다 카드가 있는 페이지에서 프로젝트를 열어요.',
   makeACopy: '사본 만들기',
   copy: '복사',
   copyOf: (name: string) => `${name} 사본`,

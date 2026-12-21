@@ -8450,6 +8450,58 @@ test('a letter opens the control on the row the cursor is standing on', async ({
   })
 })
 
+test('three long labels wrap inside their fact and push the facts under them down, over nothing beside them (issue #34)', async ({
+  page,
+}) => {
+  await login(page)
+  await openProject(page, 'Website')
+  const stamp = `${Date.now()}`.slice(-6)
+  const title = `Wrapped ${stamp}`
+  await add(page, 'new-task', title)
+  await page.locator('[data-open-task]').filter({ hasText: title }).click()
+  await expect(page.getByTestId('task-title')).toHaveValue(title, { timeout: 15_000 })
+
+  for (const name of [`bot-reviewed-${stamp}`, `needs-human-review-${stamp}`, `needs-info-${stamp}`]) {
+    await page.locator('[data-labels]').click()
+    await page.getByTestId('label-search').fill(name)
+    await page.getByTestId('label-make').click()
+    await expect(page.locator('[data-labels]')).toContainText(name)
+    if (await page.locator('[data-label-menu]').isVisible()) await page.keyboard.press('Escape')
+  }
+  await expect(page.locator('[data-labels] [data-label]')).toHaveCount(3)
+
+  /* Every chip is inside the fact, the fact is more than one line, and no
+     other fact's box meets it — they ran over Priority beside them. */
+  const laid = await page.evaluate(() => {
+    const fact = (e: Element) => {
+      let at: Element | null = e
+      while (at && !at.querySelector(':scope > [data-fact-label]')) at = at.parentElement
+      return at
+    }
+    const labels = document.querySelector('[data-labels]')
+    const own = labels && fact(labels)
+    if (!own) return null
+    const box = own.getBoundingClientRect()
+    const chips = [...labels.querySelectorAll('[data-label]')].map((c) => c.getBoundingClientRect())
+    const others = [...document.querySelectorAll('[data-fact-label]')]
+      .map((l) => l.parentElement!)
+      .filter((f) => f !== own)
+      .map((f) => f.getBoundingClientRect())
+    const meet = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+    return {
+      inside: chips.every((c) => c.left >= box.left - 1 && c.right <= box.right + 1 && c.bottom <= box.bottom + 1),
+      lines: new Set(chips.map((c) => Math.round(c.top))).size,
+      tall: Math.round(box.height),
+      over: others.some((o) => meet(o, box)) || others.some((o) => chips.some((c) => meet(o, c))),
+    }
+  })
+  expect(laid).not.toBeNull()
+  expect(laid!.inside).toBe(true)
+  expect(laid!.lines).toBeGreaterThan(1)
+  expect(laid!.tall).toBeGreaterThan(36)
+  expect(laid!.over).toBe(false)
+})
+
 test('a label is made where it is needed, offered before it is remade, and shown on the row', async ({ page }) => {
   await login(page)
   await openProject(page, 'Website')
@@ -13968,9 +14020,10 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   await openConnect(page)
   const asked = page.getByTestId('agent-connect')
   await asked.getByTestId('agent-name').fill(name)
-  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.locator('[data-agent-reach="webhook"]').click()
   await asked.getByTestId('agent-url').fill('https://93.184.215.14/tuff')
+  await asked.getByTestId('agent-connect-next').click()
+  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   // What it holds, shown once.
   const made = page.getByTestId('agent-made')
@@ -14011,6 +14064,7 @@ test('an agent is connected from the plus in Members, opened beside the list, of
   await openConnect(page)
   const viaMcp = page.getByTestId('agent-connect')
   await viaMcp.getByTestId('agent-name').fill(mcpName)
+  await viaMcp.getByTestId('agent-connect-next').click()
   await viaMcp.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await viaMcp.getByTestId('agent-connect-go').click()
   const shown = page.getByTestId('agent-made')
@@ -14056,6 +14110,7 @@ test('an agent’s page reads as a person’s, puts it on a project and takes it
   const asked = page.getByTestId('agent-connect')
   const name = `Pager ${Date.now()}`
   await asked.getByTestId('agent-name').fill(name)
+  await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   await page.getByTestId('agent-made').getByRole('button', { name: 'Done' }).click()
@@ -14142,9 +14197,9 @@ test('an agent’s page reads as a person’s, puts it on a project and takes it
 
 /*
  * A premade face: picked when it is
- * connected, changed on its page, alive there and still in a list, still
- * everywhere for somebody who asked for less motion, and back to its
- * initials.
+ * connected, changed on its page, alive there and still
+ * in a list, still everywhere for somebody who asked for less motion, and
+ * never put back to letters — a premade face is changed for another.
  */
 test('an agent wears a premade robot: picked when connected, changed on its page, alive only where it should be', async ({ page }) => {
   await login(page)
@@ -14153,12 +14208,15 @@ test('an agent wears a premade robot: picked when connected, changed on its page
   const asked = page.getByTestId('agent-connect')
   const name = `Robo ${Date.now()}`
   await asked.getByTestId('agent-name').fill(name)
+  // One robot is already picked, on the stage from the first step; another
+  // is one press, and no letters are offered.
+  await expect(page.locator('[data-stage-face] [data-agent-face]')).toHaveCount(1)
+  await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
-  // One robot is already picked; another is one press, and initials too.
   await expect(asked.locator('[data-agent-face-pick][aria-pressed="true"]')).toHaveCount(1)
   await asked.locator('[data-agent-face-pick="bot-2"]').click()
   await expect(asked.locator('[data-agent-face-pick="bot-2"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(asked.locator('[data-agent-face-pick="initials"]')).toBeVisible()
+  await expect(asked.locator('[data-agent-face-pick="initials"]')).toHaveCount(0)
   await asked.getByTestId('agent-connect-go').click()
   await page.getByTestId('agent-made').getByRole('button', { name: 'Done' }).click()
 
@@ -14169,6 +14227,27 @@ test('an agent wears a premade robot: picked when connected, changed on its page
   const head = open.getByTestId('agent-face').locator('[data-agent-face]')
   await expect(head).toHaveAttribute('data-agent-face', 'bot-2', { timeout: 15_000 })
   await expect(head).toHaveAttribute('data-live', '')
+  /* Never cut to a circle: nothing between the face and the page's head
+     both hides what overflows it and is rounded — only a picture or a
+     letter is a disc. And the camera is not drawn over it until it is
+     pointed at. */
+  const clipped = await head.evaluate((n) => {
+    const stop = n.closest('[data-agent-open]')
+    const cut: string[] = []
+    for (let el: Element | null = n; el && el !== stop; el = el.parentElement) {
+      const s = getComputedStyle(el)
+      const hides = s.overflow !== 'visible' || s.clipPath !== 'none' || s.maskImage !== 'none'
+      if (hides && s.borderRadius !== '0px') cut.push(`${el.tagName} ${s.borderRadius}`)
+    }
+    return cut
+  })
+  expect(clipped).toEqual([])
+  const camera = open.locator('[data-face-camera]')
+  await expect(camera).toHaveAttribute('data-face-camera', 'hover')
+  await expect(camera).toHaveCSS('opacity', '0')
+  await open.getByTestId('agent-face').hover()
+  await expect(camera).toHaveCSS('opacity', '1')
+  await page.mouse.move(0, 0)
   const moving = (sel: string) =>
     page
       .locator(sel)
@@ -14180,22 +14259,202 @@ test('an agent wears a premade robot: picked when connected, changed on its page
   await expect(listed).not.toHaveAttribute('data-live', '')
   expect(await listed.evaluate((n) => n.querySelector('.af-eyes')!.getAnimations().length)).toBe(0)
 
-  // Changed from its face, at once and for good.
+  // Changed from its face, at once and for good, and its glaze with it:
+  // the menu stays for the second press, every face in it drawn in that glaze.
   await open.getByTestId('agent-face').click()
-  await page.locator('[data-agent-face-pick="bot-4"]').click()
-  await expect(head).toHaveAttribute('data-agent-face', 'bot-4')
+  await page.locator('[data-agent-face-pick="bot-5"]').click()
+  await expect(head).toHaveAttribute('data-agent-face', 'bot-5')
+  // The glaze is painted onto the drawings already there: the face over
+  // the menu and the faces in it are the same nodes after it.
+  const drawings = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { drawn?: Element[] }
+      const now = [
+        ...document.querySelectorAll('[data-agent-open] [data-testid="agent-face"] [data-agent-face] svg, [data-agent-face-pick] svg'),
+      ]
+      const same = !!w.drawn && w.drawn.length === now.length && now.every((n, i) => n === w.drawn![i])
+      w.drawn = now
+      return same
+    })
+  await drawings()
+  await page.locator('[data-agent-glaze="mint"]').click()
+  await expect(page.locator('[data-agent-glaze="mint"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('[data-agent-face-pick="bot-1"] [data-agent-face]')).toHaveAttribute('data-agent-tint', 'mint')
+  await expect(head).toHaveAttribute('data-agent-tint', 'mint')
+  expect(await drawings()).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(head).toHaveAttribute('data-agent-face', 'bot-5')
+  await expect(head).toHaveAttribute('data-agent-tint', 'mint')
   await page.reload()
-  await expect(open.getByTestId('agent-face').locator('[data-agent-face]')).toHaveAttribute('data-agent-face', 'bot-4', { timeout: 15_000 })
+  const after = open.getByTestId('agent-face').locator('[data-agent-face]')
+  await expect(after).toHaveAttribute('data-agent-face', 'bot-5', { timeout: 15_000 })
+  await expect(after).toHaveAttribute('data-agent-tint', 'mint')
 
   // Less motion asked for: nothing moves, even where it lives.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect.poll(() => moving('[data-agent-open] [data-agent-face]')).toBe(0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
-  // Back to its initials.
+  // No way back to letters from a premade face: it is changed for another.
   await open.getByTestId('agent-face').click()
-  await page.getByTestId('agent-drop-avatar').click()
-  await expect(open.getByTestId('agent-face').locator('[data-agent-face]')).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.locator('[data-agent-face-pick]').first()).toBeVisible()
+  await expect(page.getByTestId('agent-drop-avatar')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+})
+
+/*
+ * The window that connects an agent, as the
+ * author drew it: a column 440 wide in the middle of the screen, a stage
+ * across its top over two steps, opened whole, one height whatever the
+ * step, the name typed in a field on the stage, the four ways in two by
+ * two, the twelve faces and the twelve glazes on one grid of six columns, the face
+ * and its glaze shown on the stage as they are picked, and what was
+ * chosen kept across Back. On a phone the same, narrower and smaller.
+ */
+test('the connect window is a stage over two steps, centred, drawn whole and one height', async ({ page }) => {
+  await login(page)
+  await page.getByTestId('nav-members').click()
+  const panel = '[data-dialog-panel]'
+  const heights = await drawnWhole(page, panel, async () => {
+    await openConnect(page)
+  })
+  expect(heights.length, `the window grew as it opened: ${heights.join(' → ')}`).toBe(1)
+  const asked = page.getByTestId('agent-connect')
+  const stage = page.locator('[data-agent-stage]')
+  await expect(page.locator('[data-face-cluster]').first()).toBeVisible()
+  const tall = (await page.locator(panel).boundingBox())!.height
+  // In the middle of the screen, the stage across its top.
+  const seen = page.viewportSize()!
+  const at = (await page.locator(panel).boundingBox())!
+  expect(Math.abs(at.x + at.width / 2 - seen.width / 2)).toBeLessThan(2)
+  expect(Math.abs(at.y + at.height / 2 - seen.height / 2)).toBeLessThan(2)
+  expect(Math.round(at.width)).toBe(440)
+  const band = (await page.locator('[data-stage-pane]').boundingBox())!
+  expect(band.y).toBe(at.y)
+  expect(Math.round(band.width)).toBe(Math.round(at.width))
+  // The name is a field to look at before it is pressed.
+  const field = asked.getByTestId('agent-name')
+  expect(await field.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+  // One axis: the picture and the name centred on the window's middle, and
+  // nothing under the name.
+  await expect(asked.locator('[data-agent-stage] > *')).toHaveCount(2)
+  const centred = async () => {
+    const mid = at.x + at.width / 2
+    for (const sel of ['[data-agent-stage] [data-stage-picture]', '[data-agent-stage] [data-testid="agent-name"]']) {
+      const b = (await page.locator(sel).boundingBox())!
+      expect(Math.abs(b.x + b.width / 2 - mid), sel).toBeLessThan(2)
+    }
+  }
+  await centred()
+  // The four ways in, two by two.
+  const tops = await asked.locator('[data-agent-reach]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+  expect(tops).toHaveLength(4)
+  expect(new Set(tops).size).toBe(2)
+  const name = `Staged ${Date.now()}`
+  await asked.getByTestId('agent-name').fill(name)
+  await asked.locator('[data-agent-reach="runner"]').click()
+  await expect(asked.locator('[data-agent-reach="runner"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(stage).not.toContainText('On your computer')
+  await asked.getByTestId('agent-connect-next').click()
+  expect((await page.locator(panel).boundingBox())!.height).toBe(tall)
+  await asked.locator('[data-agent-face-pick="geo-2"]').click()
+  await centred()
+  // The twelve faces offered and the twelve glazes on one grid: rows of
+  // six, the same columns in every row.
+  const grid = async (sel: string) =>
+    asked.locator(sel).evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { top: Math.round(r.top), left: Math.round(r.left) }
+      }),
+    )
+  const faces = await grid('[data-agent-face-pick]')
+  expect(faces).toHaveLength(12)
+  expect(new Set(faces.map((f) => f.top)).size).toBe(2)
+  await expect(asked.locator('[data-agent-face-pick="bot-4"], [data-agent-face-pick="bot-10"]')).toHaveCount(0)
+  const columns = faces.slice(0, 6).map((f) => f.left)
+  expect(faces.slice(6).map((x) => x.left)).toEqual(columns)
+  expect(new Set(columns.slice(1).map((x, i) => x - columns[i]!)).size).toBe(1)
+  // The twelve glazes in one row, flat, from the first face's column to
+  // the last one's edge.
+  const glazes = await asked.locator('[data-agent-glaze]').evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect()
+      return { top: Math.round(r.top), left: r.left, right: r.right, width: r.width, image: getComputedStyle(el).backgroundImage }
+    }),
+  )
+  expect(glazes).toHaveLength(12)
+  expect(new Set(glazes.map((g) => g.top)).size).toBe(1)
+  expect(glazes.every((g) => g.image === 'none' && g.width === 24)).toBe(true)
+  const lastFace = (await asked.locator('[data-agent-face-pick]').nth(5).boundingBox())!
+  expect(Math.abs(glazes[0]!.left - columns[0]!)).toBeLessThan(1.5)
+  expect(Math.abs(glazes[11]!.right - (lastFace.x + lastFace.width))).toBeLessThan(1.5)
+  // The glazes under a head of their own, like the faces'.
+  await expect(asked.locator('[data-agent-glazes]').locator('xpath=..').getByText('Colour', { exact: true })).toBeVisible()
+  // A glaze is a repaint, not a moment: the same drawings, in place.
+  const kept = async () =>
+    page.evaluate(() => {
+      const w = window as unknown as { kept?: Element[] }
+      const now = [...document.querySelectorAll('[data-stage-face] [data-agent-face] svg, [data-agent-face-pick] svg')]
+      const same = !!w.kept && w.kept.length === now.length && now.every((n, i) => n === w.kept![i])
+      w.kept = now
+      return same
+    })
+  await kept()
+  await asked.locator('[data-agent-glaze="teal"]').click()
+  const big = stage.locator('[data-stage-face] [data-agent-face]')
+  await expect(big).toHaveAttribute('data-agent-face', 'geo-2')
+  await expect(big).toHaveAttribute('data-agent-tint', 'teal')
+  expect(await kept()).toBe(true)
+  await asked.locator('[data-agent-glaze="red"]').click()
+  await expect(big).toHaveAttribute('data-agent-tint', 'red')
+  expect(await kept()).toBe(true)
+  await asked.locator('[data-agent-glaze="teal"]').click()
+  await expect(big).toHaveAttribute('data-agent-tint', 'teal')
+  expect((await page.locator(panel).boundingBox())!.height).toBe(tall)
+  // Access is a switch, on by default: off, it only reads; the row's
+  // words turn it as well.
+  const access = asked.getByRole('switch', { name: 'Full access' })
+  await expect(access).toBeChecked()
+  await asked.locator('[data-agent-connect-access]').getByText('Full access', { exact: true }).click()
+  await expect(access).not.toBeChecked()
+  await expect(asked.locator('[data-agent-connect-access]')).toHaveAttribute('data-agent-connect-access', 'read')
+  await access.click()
+  await expect(access).toBeChecked()
+  // Back and on again: nothing chosen is lost.
+  await asked.getByTestId('agent-connect-back').click()
+  await expect(asked.locator('[data-agent-reach="runner"]')).toHaveAttribute('aria-checked', 'true')
+  await asked.getByTestId('agent-connect-next').click()
+  await expect(asked.locator('[data-agent-face-pick="geo-2"]')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(asked).toHaveCount(0)
+
+  // On a phone the stage is smaller under the tabs, the ways two by two, the glazes still one row.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  /* A phone opens on one person; back to the list, where the plus is. */
+  await page.getByTestId('person-back').or(page.getByTestId('agent-back')).click()
+  await openConnect(page)
+  const strip = (await page.locator('[data-stage-pane]').boundingBox())!
+  const box = (await page.locator(panel).boundingBox())!
+  expect(strip.width).toBeGreaterThan(box.width - 4)
+  expect(strip.height).toBe(188)
+  const phoneAsked = page.getByTestId('agent-connect')
+  await expect(phoneAsked.getByTestId('agent-name')).toBeVisible()
+  const two = await phoneAsked
+    .locator('[data-agent-reach]')
+    .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+  expect(new Set(two).size).toBe(2)
+  await phoneAsked.getByTestId('agent-name').fill(`Strip ${Date.now()}`)
+  await phoneAsked.getByTestId('agent-connect-next').click()
+  const row = await phoneAsked.locator('[data-agent-glaze]').evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect()
+      return { top: Math.round(r.top), right: r.right }
+    }),
+  )
+  expect(new Set(row.map((g) => g.top)).size).toBe(1)
+  expect(Math.max(...row.map((g) => g.right))).toBeLessThanOrEqual(box.x + box.width)
 })
 
 /*
@@ -14220,9 +14479,24 @@ test('Members is one list in two groups that fold, searched as one, and its plus
   expect(heights.length, `the window grew as it opened: ${heights.join(' → ')}`).toBe(1)
   await expect(page.getByTestId('invite')).toBeVisible()
   await expect(page.getByTestId('add-tab-people')).toHaveAttribute('data-on', /.*/)
+  // Each tab its glyph before its word.
+  for (const t of ['add-tab-people', 'add-tab-agents']) await expect(page.getByTestId(t).locator('svg')).toHaveCount(1)
+  // Nobody yet: the glyph on a disc the size the initials will take, in a
+  // fill of its own rather than the stage's.
+  const nobody = page.locator('[data-invite-nobody]')
+  const disc = await nobody.evaluate((n) => ({
+    size: n.getBoundingClientRect().width,
+    fill: getComputedStyle(n).backgroundColor,
+    ground: getComputedStyle(n.closest('[data-stage-pane]') ?? n.parentElement!.parentElement!).backgroundColor,
+  }))
+  expect(disc.size).toBe(96)
+  expect(disc.fill).not.toBe('rgba(0, 0, 0, 0)')
+  expect(disc.fill).not.toBe(disc.ground)
   // What is typed on one tab is still there after a look at the other, and
   // the window keeps its height across them.
   await page.getByTestId('invite-emails').fill('kept@example.com')
+  // The stage beside the form shows who is being invited, as they will be drawn.
+  await expect(page.locator('[data-invite-stage-who]')).toHaveText('kept@example.com')
   const tall = (await page.locator(panel).boundingBox())!.height
   await page.getByTestId('add-tab-agents').click()
   const asked = page.getByTestId('agent-connect')
@@ -14235,6 +14509,7 @@ test('Members is one list in two groups that fold, searched as one, and its plus
   // An agent connected from it, which lands in the agents' group.
   const name = `Grouped ${Date.now()}`
   await asked.getByTestId('agent-name').fill(name)
+  await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   const made = page.getByTestId('agent-made')
@@ -14293,6 +14568,7 @@ test('a task an agent has in progress shows it working, on its face and in words
   const asked = page.getByTestId('agent-connect')
   const name = `Worker ${Date.now()}`
   await asked.getByTestId('agent-name').fill(name)
+  await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Onboarding' }).click()
   await asked.getByTestId('agent-connect-go').click()
   await page.getByTestId('agent-made').getByRole('button', { name: 'Done' }).click()
@@ -14366,7 +14642,8 @@ test("the chip sits as far from the track's ends as from its top and bottom, wit
    * The second reading: the padding we meant is the
    * track's, not the chosen tab's. The chip is measured against the track
    * on all four sides — at the first answer and at the last, where it has
-   * slid to — and the words keep the twelve they always had at their sides.
+   * slid to — and the words have sixteen at their sides, the room we
+   * asked for inside each tab.
    * Whole pixels: the dialog is still settling from its scale when it is
    * read, and 3.99999 is the same four.
    */
@@ -14393,8 +14670,8 @@ test("the chip sits as far from the track's ends as from its top and bottom, wit
     height: Math.round(el.getBoundingClientRect().height),
     ring: getComputedStyle(el.parentElement!.querySelector('[data-glow]')!).boxShadow,
   }))
-  expect(look.left).toBe('12px')
-  expect(look.right).toBe('12px')
+  expect(look.left).toBe('16px')
+  expect(look.right).toBe('16px')
   expect(look.height).toBe(28)
   expect(look.ring).not.toContain('0px 0px 0px 1px')
 })

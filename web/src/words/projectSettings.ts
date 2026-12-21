@@ -98,6 +98,9 @@ export const PROJECT_SETTINGS = say('projectSettings', 'PROJECT_SETTINGS', {
   weekendHint: 'Days shown as days off in calendars and on the timeline.',
   severalOn: 'Several people on a task',
   severalHint: 'Lets you assign a task to more than one person.',
+  /* A project's home. */
+  homeOn: 'Project home',
+  homeHint: 'Opens the project on a page with a card for each tool.',
   makeACopy: 'Make a copy',
   copy: 'Copy',
   copyOf: (name: string) => `${name} copy`,

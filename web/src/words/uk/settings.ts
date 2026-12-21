@@ -19,6 +19,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   themeDark: 'Темна',
   notifications: 'Сповіщення',
   notificationsAbout: 'Про що й коли вам надходять сповіщення.',
+  calendar: 'Календар',
+  calendarAbout: 'Ваші завдання й події в Google Календарі, Календарі Apple або Outlook.',
   security: 'Безпека',
   securityAbout: 'Двофакторна автентифікація, способи входу та пристрої, на яких виконано вхід.',
   tokens: 'API-токени',
@@ -35,6 +37,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   integrationsAbout: 'GitHub, Slack і вебхуки.',
   import: 'Імпорт',
   importAbout: 'Перенесіть проєкти й завдання з іншого сервісу.',
+  export: 'Експорт',
+  exportAbout: 'Завантажте весь робочий простір одним файлом.',
   audit: 'Журнал аудиту',
   auditAbout: 'Хто що робив у цьому робочому просторі.',
 }

@@ -554,13 +554,16 @@ export function useRoomTools({
   /* On a phone three names do not fit beside the faces, and they ran on
      under what came after them: the first of the others, and how many more. Somebody else first, since you know you are there. */
   const named = [...members].sort((a, b) => Number(a.actor_id === meId) - Number(b.actor_id === meId)).map((m) => m.name)
+  /* People first, then agents, each in the order they came: the faces read
+     as the team and the agents beside it. */
+  const ordered = [...members].sort((a, b) => Number(Boolean(a.agent)) - Number(Boolean(b.agent)))
   const people =
     room && !alone ? (
       <span data-members={members.length} data-open={few ? undefined : ''} className="flex min-w-px items-center overflow-hidden">
         <RoomPeople
-          members={members}
+          members={ordered}
           meId={meId}
-          said={(members.length <= 3 ? members.map((m) => m.name).join(', ') : W.peopleCount(members.length)) + besides}
+          said={(members.length <= 3 ? ordered.map((m) => m.name).join(', ') : W.peopleCount(members.length)) + besides}
           {...(phone && members.length > 1 && members.length <= 3
             ? /* A group's head already names them as "Emily Brooks +1",
                  counting the others; the row under it counting you too

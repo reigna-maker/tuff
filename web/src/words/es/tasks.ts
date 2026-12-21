@@ -91,4 +91,11 @@ export const TASKS: Words<typeof en.TASKS> = {
   listStopped: (made: number, n: number) => `Se detuvo tras ${made} de ${n}. El resto no se creó.`,
   pasteAsOne: 'Pegar como una sola tarea',
   cancel: 'Cancelar',
+  sortVotes: 'votos',
+  votesWord: 'Votos',
+  voteFor: (title: string) => `Votar por ${title}`,
+  unvoteFor: (title: string) => `Quitar tu voto de ${title}`,
+  nVotes: (n: number) => (one(n) ? `${n} voto` : `${n} votos`),
+  noVotes: 'Sin votos',
+  voted: (you: boolean, many: boolean) => (you ? (many ? ' habéis votado' : ' has votado') : many ? ' han votado' : ' ha votado'),
 }

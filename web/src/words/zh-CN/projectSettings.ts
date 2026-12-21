@@ -87,6 +87,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   weekendHint: '在日历和时间线上显示为非工作日的日子。',
   severalOn: '一个任务可有多位负责人',
   severalHint: '允许把一个任务分配给多个人。',
+  homeOn: '项目主页',
+  homeHint: '在一个每个工具各有一张卡片的页面上打开项目。',
   makeACopy: '创建副本',
   copy: '复制',
   copyOf: (name: string) => `${name}（副本）`,

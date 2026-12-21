@@ -48,11 +48,57 @@ export type Task = {
   waiting_on?: string[]
   /** How it repeats, or nothing. */
   repeat?: Repeat | null
+  /** Whether its next one opens on its date, and the day it does. */
+  repeat_on_date?: boolean
+  repeat_opens_on?: string | null
   /** The time on its repeat, who set it and its next run. */
   repeat_at?: RepeatAt | null
   repeat_by?: string | null
   repeat_run_at?: string | null
+  /** Its 👍: how many, who in the order they voted, and their names.
+      Absent from a server before them. */
+  votes?: number
+  voter_ids?: string[]
+  voter_names?: string[]
 }
+
+/** How many voted for it. */
+export const votesOf = (t: Pick<Task, 'votes' | 'voter_ids'>): number => t.votes ?? t.voter_ids?.length ?? 0
+
+/*
+ * The counts the order by votes reads while a hand is on the list or the
+ * board.
+ *
+ * Ordered by votes, a vote moves its row, and the row somebody just pressed
+ * left from under the pointer with the next one sliding into its place. So
+ * the counts are held as they were when the pointer came on, and the order
+ * reads those while it stays; the rows still say the counts as they are.
+ * Let go when the pointer leaves, and whoever listens sorts again.
+ */
+let held: Map<string, number> | null = null
+const letGo = new Set<() => void>()
+
+/** Hold the order by votes where it stands, for these rows. */
+export function holdVotes(rows: readonly Task[]): void {
+  if (held) return
+  held = new Map(rows.map((t) => [t.id, votesOf(t)]))
+}
+
+/** And let it settle into what the counts say now. */
+export function letVotesGo(): void {
+  if (!held) return
+  held = null
+  for (const said of letGo) said()
+}
+
+/** Told when the held order is let go, to sort again. */
+export function onVotesLetGo(said: () => void): () => void {
+  letGo.add(said)
+  return () => letGo.delete(said)
+}
+
+/** The count a row sorts by: held while the pointer is on the list, live otherwise. */
+const votesSortedBy = (t: Task): number => held?.get(t.id) ?? votesOf(t)
 
 /** The copy for showing, signed for this reader, and its size or nothing. */
 export type TaskPicture = { file_id: string; thumb_url: string; width?: number | null; height?: number | null }
@@ -180,6 +226,9 @@ const ORDERS: Record<string, (a: Task, b: Task) => number> = {
      are made in time order too, so the order is total and nothing a row
      has done to it moves it. */
   created: (a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || (b.id < a.id ? -1 : b.id > a.id ? 1 : 0),
+  /* Most votes first, and newest first among the same count, as the
+     server orders `order=votes`. */
+  votes: (a, b) => votesSortedBy(b) - votesSortedBy(a) || (b.id < a.id ? -1 : b.id > a.id ? 1 : 0),
   /* Untriaged work after triaged work, never hidden by it — the same
      answer the dates give. */
   priority: (a, b) => rank(a.priority) - rank(b.priority),
@@ -197,6 +246,7 @@ export const SORT_SAID: Record<string, string> = {
   cycle: W.sortCycle,
   created: W.sortCreated,
   start: W.sortStart,
+  votes: W.sortVotes,
 }
 
 /**

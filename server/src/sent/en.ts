@@ -34,7 +34,16 @@ export const SENT = {
       'Someone signed in to your Tuff account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
     whoLeave:
       'Someone signed in to your Tuff account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
+    whoExport:
+      'Someone signed in to your Tuff account asked to export a whole workspace you own. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
     open: 'Open Tuff',
+  },
+  /* A whole workspace's archive is ready — `workspaceExport.ts`. */
+  exportReady: {
+    subject: (name: string) => `Your export of ${name} is ready`,
+    ready: (mb: number) => `The whole workspace is in one file of ${mb} MB. You can download it from Settings for 7 days.`,
+    who: 'If you didn’t export it, change your password and sign out your other devices from your account.',
+    open: 'Open Settings',
   },
   /* Two-factor authentication turned on — `auth/address.ts`. */
   factorOn: {
@@ -281,6 +290,8 @@ export const SENT = {
     unsent: 'Message not sent',
     deploy_failed: 'Deploy failed',
     signed_in: 'New sign-in',
+    calendar_link_made: 'Calendar link made',
+    calendar_link_stopped: 'Calendar link stopped',
     /* What stands in for a title there is none of. */
     aMessage: 'A message',
     something: 'Something',
@@ -295,6 +306,22 @@ export const SENT = {
     what: (where: string, when: string) => `Your Tuff account was signed in on ${where}, ${when}.`,
     then: 'If this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.',
     review: 'Review devices',
+  },
+  /* A calendar link made, or stopped by itself: its note, its push and its letter — `calendarNotice.ts`. */
+  calendarLink: {
+    madeLine: 'A private link to your tasks and events was made. Not you? Turn it off in Settings › Calendar.',
+    unreadLine: 'No calendar read it for 90 days, so it was turned off. Get a new link in Settings › Calendar.',
+    signedOutLine: 'Signing out of every device turned it off. Get a new link in Settings › Calendar.',
+    madeSubject: 'A calendar link was made for your Tuff account',
+    madeWhat: 'A private calendar link to your Tuff tasks and events was just made. Anyone with the link can see their titles and dates.',
+    madeThen: 'If this wasn’t you, turn it off in Settings › Calendar and sign out of your other devices.',
+    stoppedSubject: 'Your Tuff calendar link stopped',
+    stoppedUnread:
+      'No calendar read your Tuff calendar link for 90 days, so it was turned off. Your calendar app won’t get new tasks and events from it.',
+    stoppedSignedOut:
+      'Signing out of every device also turned off your Tuff calendar link. Your calendar app won’t get new tasks and events from it.',
+    stoppedThen: 'To see them in your calendar again, get a new link in Settings › Calendar and subscribe to it.',
+    open: 'Open calendar settings',
   },
   /* One letter a day with what was not read — `digest.ts`. */
   digest: {

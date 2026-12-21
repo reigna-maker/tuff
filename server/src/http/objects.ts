@@ -325,6 +325,15 @@ export async function commentsIn(tx: Tx, objectType: ObjectKind, objectId: strin
               c.quote, c.resolved_at, c.resolved_by, rb.name as resolved_by_name,
               /* A note, which woke no agent. */
               c.note,
+              /* Copied with its task from another, and from which: its
+                 handle only to a reader who can read the original, as the
+                 copy's feed line. */
+              c.copied_from is not null as copied,
+              case when c.copied_from is not null then (
+                select pr.key || '-' || ot.number from comment oc
+                join task ot on ot.id = oc.object_id and oc.object_type = 'task'
+                join project pr on pr.id = ot.project_id
+                where oc.id = c.copied_from) end as copied_from,
               /* A question with choices, and its answer. */
               c.choices, c.asked, c.answer, c.answer_text, c.answered_by, c.answered_at, ab.name as answered_by_name,
               /* An approval, and a question folded. */
@@ -621,9 +630,14 @@ comments.patch('/comments/:id', async (c) => {
     /* What it said before, held until the write, so two edits at once each
        compare against the words they replace and a name is not told twice
        — or not at all. */
-    const [was] = await tx<{ body: unknown; approval_kind: string | null; note: boolean }[]>`
-      select body, approval_kind, note from comment where id = ${id} and deleted_at is null for update`
+    const [was] = await tx<{ body: unknown; approval_kind: string | null; note: boolean; copied: boolean }[]>`
+      select body, approval_kind, note, copied_from is not null as copied
+      from comment where id = ${id} and deleted_at is null for update`
     if (!was) return false
+    /* Copied with its task, its words are the ones said on the original,
+       and stay them for everybody, its author too — the database holds it
+       as well (`comment_copy_holds`, migration 503). */
+    if (was.copied) return 'copied' as const
     /* An approval keeps the words it was answered on;
        the database holds it too. */
     if (was.approval_kind) return 'approval' as const
@@ -662,6 +676,8 @@ comments.patch('/comments/:id', async (c) => {
   })
   if (done === 'approval')
     return c.json({ error: { code: 'approval_fixed', message: 'An approval keeps the words it was asked with.' } }, 409)
+  if (done === 'copied')
+    return c.json({ error: { code: 'copied_fixed', message: 'A copied comment keeps the words it was copied with.' } }, 409)
   if (!done) return c.json(missing, 404)
   return c.json({ ok: true })
 })

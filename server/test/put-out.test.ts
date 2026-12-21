@@ -443,6 +443,17 @@ test('a repository link the holder made stops, and a document they shared to the
                 values (${install}, ${w.boss.workspaceId}, ${Math.floor(Math.random() * 1e12)}, 'acme', 'Organization', ${w.boss.ctx.actorId})`
   await owner()`insert into github_link (id, workspace_id, project_id, install_id, repo_id, repo_name, private, linked_by)
                 values (${link}, ${w.boss.workspaceId}, ${p}, ${install}, ${Math.floor(Math.random() * 1e12)}, 'acme/web', true, ${w.h.actor_id})`
+  /* On GitLab or Gitea too (migration 490): the holder's stops, the owner's on another project does not. */
+  const forge = { mine: uuidv7(), theirs: uuidv7() }
+  const other = await makeProject(w.boss.ctx, w.boss.workspaceId, 'Other')
+  for (const [id, project, by] of [
+    [forge.mine, p, w.h.actor_id],
+    [forge.theirs, other, w.boss.ctx.actorId],
+  ] as const) {
+    await owner()`insert into forge_link (id, workspace_id, project_id, host, base_url, repo_id, repo_name, web_url, private, linked_by)
+                  values (${id}, ${w.boss.workspaceId}, ${project}, 'gitlab', 'https://gitlab.example.com',
+                          ${Math.floor(Math.random() * 1e12)}, 'acme/web', 'https://gitlab.example.com/acme/web', true, ${by})`
+  }
   const docs = { mine: uuidv7(), theirs: uuidv7() }
   for (const [id, by] of [
     [docs.mine, w.h.actor_id],
@@ -454,6 +465,9 @@ test('a repository link the holder made stops, and a document they shared to the
   await asAuth((tx) => tx`select auth_claim_email(${w.h.actor_id})`)
   const [l] = await owner()<{ why: string | null }[]>`select stopped_why as why from github_link where id = ${link}`
   assert.equal(l!.why, 'linker_unproved')
+  const forged = await owner()<{ id: string; why: string | null }[]>`
+    select id, stopped_why as why from forge_link where id in (${forge.mine}, ${forge.theirs})`
+  assert.deepEqual(Object.fromEntries(forged.map((f) => [f.id, f.why])), { [forge.mine]: 'linker_unproved', [forge.theirs]: null })
   const shared = await owner()<{ id: string; shared: boolean }[]>`
     select id, public_token is not null as shared from file where id in (${docs.mine}, ${docs.theirs})`
   assert.deepEqual(Object.fromEntries(shared.map((f) => [f.id, f.shared])), { [docs.mine]: false, [docs.theirs]: true })

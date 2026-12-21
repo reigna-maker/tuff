@@ -89,4 +89,11 @@ export const TASKS: Words<typeof en.TASKS> = {
   listStopped: (made: number, n: number) => `在 ${made} / ${n} 处停止，其余未创建。`,
   pasteAsOne: '作为一个任务粘贴',
   cancel: '取消',
+  sortVotes: '票数',
+  votesWord: '投票',
+  voteFor: (title: string) => `为 ${title} 投票`,
+  unvoteFor: (title: string) => `撤回对 ${title} 的投票`,
+  nVotes: (n: number) => `${n} 票`,
+  noVotes: '暂无投票',
+  voted: (_you: boolean, _many: boolean) => ' 投了票',
 }

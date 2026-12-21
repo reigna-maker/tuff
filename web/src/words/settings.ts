@@ -19,6 +19,8 @@ export const SETTINGS = say('settings', 'SETTINGS', {
   themeDark: 'Dark',
   notifications: 'Notifications',
   notificationsAbout: 'What you’re notified about, and when.',
+  calendar: 'Calendar',
+  calendarAbout: 'Your tasks and events in Google Calendar, Apple Calendar or Outlook.',
   security: 'Security',
   securityAbout: 'Two-factor authentication, ways to sign in, and where you’re signed in.',
   tokens: 'API tokens',
@@ -35,6 +37,8 @@ export const SETTINGS = say('settings', 'SETTINGS', {
   integrationsAbout: 'GitHub, Slack and webhooks.',
   import: 'Import',
   importAbout: 'Bring in projects and tasks from another tool.',
+  export: 'Export',
+  exportAbout: 'Download the whole workspace as one file.',
   audit: 'Audit log',
   auditAbout: 'Who did what in this workspace.',
 })

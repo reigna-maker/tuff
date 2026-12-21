@@ -1,0 +1,38 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'Wiadomość',
+  pasteLink: 'Wklej lub wpisz link',
+  bold: 'Pogrubienie',
+  italic: 'Kursywa',
+  underline: 'Podkreślenie',
+  strikethrough: 'Przekreślenie',
+  link: 'Link',
+  numbered: 'Lista numerowana',
+  bulleted: 'Lista punktowana',
+  quote: 'Cytat',
+  code: 'Kod',
+  codeBlock: 'Blok kodu',
+  removeGif: 'Usuń GIF',
+  hideFormatting: 'Ukryj formatowanie',
+  showFormatting: 'Pokaż formatowanie',
+  emoji: 'Emoji',
+  gif: 'GIF',
+  mentionSomeone: 'Wspomnij o kimś',
+  mentionTask: 'Wspomnij o zadaniu',
+  mentionDoc: 'Wspomnij o dokumencie',
+  more: 'Więcej',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `${only === 'doc' ? 'Dokumenty' : only === 'task' ? 'Zadania' : 'Zadania i dokumenty'} pasujące do „${q}”`,
+  typeTitleWord: 'Wpisz słowo z tytułu',
+  typeTitleOrCode: (code: string | null) => `Wpisz tytuł, numer lub ${code ?? 'kod'}`,
+  noDocs: 'Brak pasujących dokumentów we wspólnych projektach',
+  noTasks: 'Brak pasujących zadań we wspólnych projektach',
+  noTasksOrDocs: 'Brak pasujących zadań i dokumentów we wspólnych projektach',
+  everyone: 'wszyscy',
+  everyoneHere: 'Wszyscy w tej rozmowie',
+  searchKlipy: 'Szukaj w KLIPY',
+  gifsFailed: 'Nie udało się wczytać GIF-ów. Spróbuj ponownie.',
+  noGifs: 'Nie znaleziono GIF-ów.',
+}

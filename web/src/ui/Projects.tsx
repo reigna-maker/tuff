@@ -9,6 +9,7 @@ import { EmptyState, GroupLabel, Hairline, PageTitle, Panel, Popover, useWide } 
 import { Icon, ProjectMark, markOf } from './icons.jsx'
 import { LeaveDialog } from './LeaveProject.jsx'
 import { PROJECT_SAID } from '../words/project.js'
+import { BOARD_SHARING } from '../words/publicBoard.js'
 
 /* From the contract — `shared-schema/src/responses.ts`. Three screens each
    kept their own Project, differing only in what they left out. */
@@ -190,7 +191,16 @@ export function Projects({
                     style={{ minHeight: 56 }}
                   >
                     <ProjectMark {...markOf(p)} size={24} />
-                    <span className="min-w-px flex-1 truncate text-base font-medium text-ink">{p.name}</span>
+                    <span className="flex min-w-px flex-1 items-center gap-2">
+                      <span className="min-w-px truncate text-base font-medium text-ink">{p.name}</span>
+                      {/* Its board on the web: said where it is listed, so nobody
+                          shares one and forgets. */}
+                      {p.public_board && (
+                        <span data-project-public title={BOARD_SHARING.shared} className="inline-flex shrink-0 text-accent">
+                          <Icon name="globe" size={14} />
+                        </span>
+                      )}
+                    </span>
                     {/* Only where there is room for them beside the name. On a
                         phone a pointer's actions are never reached by a thumb,
                         and drawn across a 390 row they stood in its middle,

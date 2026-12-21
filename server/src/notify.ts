@@ -38,6 +38,10 @@ export type Reason =
   /* A sign-in on a new device, told to the person's others — `docs/specs/new-sign-in.md`.
      Written by `newSignIn.ts`, never through `notify`. */
   | 'signed_in'
+  /* A calendar link made, or stopped by itself.
+     Written by `calendarNotice.ts`, never through `notify`. */
+  | 'calendar_link_made'
+  | 'calendar_link_stopped'
 
 /* A reason addressed to the person outranks one about something they watch,
    when one thing earns somebody two. */
@@ -55,6 +59,8 @@ const RANK: Record<Reason, number> = {
   unsent: 3,
   deploy_failed: 3,
   signed_in: 3,
+  calendar_link_made: 3,
+  calendar_link_stopped: 3,
   messaged: 2,
   joined: 2,
   subscribed: 1,

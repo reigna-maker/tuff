@@ -41,19 +41,19 @@ export const AGY_MIN = '1.5.21'
  */
 export const GROK_MIN = '1.0.92'
 
-/** Codex and Cursor state no oldest that works, so there is none to hold them to. */
-export const MINIMUM = { claude: CLAUDE_MIN, codex: null, agy: AGY_MIN, grok: GROK_MIN, cursor: null }
+/** Codex, Cursor and OpenCode state no oldest that works, so there is none to hold them to. */
+export const MINIMUM = { claude: CLAUDE_MIN, codex: null, agy: AGY_MIN, grok: GROK_MIN, cursor: null, opencode: null }
 
-export const NAMES = ['claude', 'codex', 'agy', 'grok', 'cursor']
+export const NAMES = ['claude', 'codex', 'agy', 'grok', 'cursor', 'opencode']
 
 /**
  * The CLIs a person is offered on the agent's page (`RUNNER_CLIS_OFFERED`
  * in the shared schema): while one of these is not here, or too old, the
  * runner looks again every minute, so one installed meanwhile is offered
- * without a restart. Cursor is opted into in the settings file, and is
- * not waited for.
+ * without a restart. Cursor is opted into in the settings file, and is not
+ * waited for.
  */
-export const LOOKED_FOR = ['claude', 'codex', 'grok', 'agy']
+export const LOOKED_FOR = ['claude', 'codex', 'grok', 'agy', 'opencode']
 
 /**
  * The file names each CLI goes by, when not its own name. Cursor's CLI is
@@ -86,6 +86,8 @@ const WELL_KNOWN = (home, env = {}) => [
   join(home, '.gemini', 'bin'),
   /* Grok Build's installer. */
   join(home, '.grok', 'bin'),
+  /* OpenCode's installer (`curl -fsSL https://opencode.ai/install | bash`). */
+  join(home, '.opencode', 'bin'),
   join(home, '.claude', 'local'),
   join(home, '.npm-global', 'bin'),
   join(home, '.bun', 'bin'),
@@ -135,6 +137,23 @@ const openToAll = async (p) => {
  * real file's folder writable by every user on the machine. A copy in
  * `/tmp`, or in a folder somebody left open, could be anybody's.
  */
+/**
+ * Whether a file that is there could be anybody's: it, its folder, or —
+ * through a link — the real file or the real file's folder writable by
+ * every user. False for a file that is not there, which is said as
+ * missing instead.
+ */
+export async function openPath(p) {
+  try {
+    await stat(p)
+    const real = await realpath(p)
+    for (const q of new Set([p, dirname(p), real, dirname(real)])) if (await openToAll(q)) return true
+    return false
+  } catch {
+    return false
+  }
+}
+
 async function executable(p) {
   try {
     const s = await stat(p)
@@ -285,7 +304,8 @@ export function versionText(path, { timeoutMs = 10000, env } = {}) {
 
 /**
  * One CLI: every copy found, with its version, and the one taken. A path
- * in the settings is taken whatever it is. Otherwise the first on the
+ * in the settings is taken whatever its version, unless any user on the
+ * machine could have changed it (`openPath`). Otherwise the first on the
  * path, as the shell would — unless it is too old (or says no version),
  * and then the newest that is not. Taking the newest outright let any copy
  * that printed 99.0.0 win over the one the person's shell runs.
@@ -300,6 +320,10 @@ export async function findCli(name, { env = process.env, explicit = null, shell,
     return out
   }
   let shellPath = ''
+  /* A path in the settings is held to the rule a copy on the path is: one
+     any user could have replaced is never started, said as such. */
+  if (explicit && (await openPath(explicit)))
+    return { name, path: explicit, version: null, outdated: false, others: [], missing: true, open: true }
   if (explicit) paths.push(explicit)
   else {
     paths = await lookIn((env.PATH ?? '').split(delimiter))

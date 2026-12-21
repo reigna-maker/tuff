@@ -38,6 +38,8 @@ export {
 export { Avatar, agentLabel, NotTold } from './kit/avatar.jsx'
 export { AgentDoing, AgentDoingOf, doingSaid, howLong } from './kit/doing.jsx'
 export type { Presence } from './kit/avatar.jsx'
+export type { FaceMoment } from './kit/marks.jsx'
+export type { Mood as FaceMood } from './kit/faceLife.js'
 export {
   Header,
   Empty,

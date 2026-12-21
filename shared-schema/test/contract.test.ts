@@ -260,6 +260,7 @@ test('a token made for some projects does nothing outside them, nor about the wo
     'project.create',
     'channel.create.workspace',
     'members.read',
+    'reports.read',
     'people.invite',
     'audit.read',
     'agent.connect',
@@ -299,6 +300,28 @@ test('switch: the Members screen, and not the people in it', () => {
   assert.equal(can('members.read', base('owner', { settings })), true)
   // Who is in the workspace is another question: the pickers still ask it.
   assert.equal(can('people.read', base('member', { settings })), true)
+})
+
+test("Reports: its own right, the Members screen's answer its default, the word about one person over both", () => {
+  const closed = { ...DEFAULT_SETTINGS, who_sees_members: 'owner' as const }
+  assert.equal(can('reports.read', base('member')), true)
+  assert.equal(can('reports.read', base('member', { settings: closed })), false)
+  assert.equal(can('reports.read', base('owner', { settings: closed })), true)
+  assert.equal(can('reports.read', base('member', { settings: closed, maySeeReports: true })), true)
+  assert.equal(can('reports.read', base('member', { maySeeReports: false })), false)
+  assert.equal(can('reports.read', base('member', { settings: closed, maySeeReports: null })), false)
+  // Nothing said about Reports: the person's Members answer, so nobody's
+  // answer changed the day Reports got a right of its own.
+  assert.equal(can('reports.read', base('member', { maySeeMembers: false })), false)
+  assert.equal(can('reports.read', base('member', { settings: closed, maySeeMembers: true })), true)
+  // Something said about Reports wins over the Members answer, both ways.
+  assert.equal(can('reports.read', base('member', { maySeeMembers: false, maySeeReports: true })), true)
+  assert.equal(can('reports.read', base('member', { settings: closed, maySeeMembers: true, maySeeReports: false })), false)
+  // And the word about Reports does nothing to the Members screen.
+  assert.equal(can('members.read', base('member', { maySeeReports: false })), true)
+  // The owner always; an agent never, whatever was said.
+  assert.equal(can('reports.read', base('owner', { maySeeReports: false })), true)
+  assert.equal(can('reports.read', base('member', { agent: true, maySeeReports: true })), false)
 })
 
 test("the owner's word about one person wins over the Members and invite switches", () => {
@@ -617,6 +640,20 @@ test('a board’s link may make and change tasks and nothing else', () => {
   }
 })
 
+test('a board is put on the web by whoever runs the project, in person; a token may only take it off', () => {
+  for (const action of ['project.share', 'project.unshare'] as const) {
+    assert.equal(can(action, base('owner')), true, action)
+    assert.equal(can(action, base('member', { rights: ['manage'], inProject: true })), true, action)
+    assert.equal(can(action, base('member', { rights: ['task.create', 'task.delete', 'edit.any'], inProject: true })), false, action)
+  }
+  assert.equal(can('project.share', base('owner', { viaMcp: true })), false)
+  assert.equal(can('project.share', base('owner', { viaTool: true })), false)
+  assert.equal(can('project.share', base('member', { rights: ['manage'], inProject: true, agent: true })), false)
+  assert.equal(can('project.share', base('owner', { unproved: true })), false)
+  assert.equal(can('project.unshare', base('owner', { viaMcp: true })), true)
+  assert.equal(can('project.unshare', base('owner', { viaMcp: true, readOnly: true })), false)
+})
+
 test('a feedback page is set up by whoever runs the project, on a paid plan, by a person', () => {
   assert.equal(can('feedback.manage', base('owner', { plan: 'team' })), true)
   assert.equal(can('feedback.manage', base('member', { plan: 'team', rights: ['manage'], inProject: true })), true)
@@ -912,4 +949,26 @@ test('whoever wrote a document chooses who edits it; the owner and its managers 
   // A person who wrote one is its author whatever it is.
   assert.equal(can('content.edit.own', base('member', { isAuthor: true, forAgents: true, editors: 'author' })), true)
   assert.equal(can('content.edit.own', base('member', { isAuthor: true, forAgents: true, editors: 'author', viaMcp: true })), true)
+})
+
+test('a calendar link is a person’s own, in person', () => {
+  for (const role of ['owner', 'member'] as const) {
+    assert.equal(can('calendar.feed', base(role)), true, role)
+    /* On the free plan too: it is not an agent's feature. */
+    assert.equal(can('calendar.feed', base(role, { plan: 'solo' })), true, `${role} on solo`)
+    for (const [why, over] of [
+      ['a token', { viaMcp: true, plan: 'team' }],
+      ['an agent', { agent: true, viaMcp: true, plan: 'team' }],
+      ['a tool acting as somebody', { viaTool: true }],
+      ['a token kept to some projects', { tokenLimited: true }],
+      ['a connection that only reads', { readOnly: true }],
+      ['a trial run', { trialRun: true }],
+      ['an unproved address', { unproved: true }],
+      ['a session on a workspace’s own domain', { onAHost: true }],
+      ['a board’s link', { board: true }],
+      ['a feedback page', { feedbackPage: true, onItsPage: true }],
+    ] as const) {
+      assert.equal(can('calendar.feed', base(role, over as Partial<PermissionInput>)), false, `${role}: ${why}`)
+    }
+  }
 })

@@ -98,4 +98,11 @@ export const TASKS: Words<typeof en.TASKS> = {
   listStopped: (made: number, n: number) => `Остановлено после ${count(made)} из ${count(n)}. Остальные не созданы.`,
   pasteAsOne: 'Вставить одной задачей',
   cancel: 'Отмена',
+  sortVotes: 'голоса',
+  votesWord: 'Голоса',
+  voteFor: (title: string) => `Проголосовать: ${title}`,
+  unvoteFor: (title: string) => `Отозвать голос: ${title}`,
+  nVotes: (n: number) => `${count(n)} ${plural(n, { one: 'голос', few: 'голоса', many: 'голосов', other: 'голоса' })}`,
+  noVotes: 'Нет голосов',
+  voted: (you: boolean, many: boolean) => (you || many ? ' проголосовали' : ' проголосовал(а)'),
 }

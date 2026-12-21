@@ -16,7 +16,15 @@ export const SENT_ZH_TW: Sent = {
     whoMail:
       '已登入你 Tuff 帳號的人要求變更這部伺服器寄送電子郵件的方式。如果不是你本人，請不要透露驗證碼，並在「帳號」中登出你的其他裝置。',
     whoLeave: '已登入你 Tuff 帳號的人要求刪除這個帳號或移交一個工作區。如果不是你本人，請不要透露驗證碼，並在「帳號」中登出你的其他裝置。',
+    whoExport: '已登入你 Tuff 帳號的人要求匯出你擁有的整個工作區。如果不是你本人，請不要透露驗證碼，並在「帳號」中登出你的其他裝置。',
     open: '開啟 Tuff',
+  },
+  /* A whole workspace's archive is ready — `workspaceExport.ts`. */
+  exportReady: {
+    subject: (name: string) => `${name} 的匯出已就緒`,
+    ready: (mb: number) => `整個工作區已打包成一個 ${mb} 百萬位元組 的檔案。你可以在 7 天內從「設定」下載。`,
+    who: '如果不是你匯出的，請更改密碼，並在「帳號」中登出你的其他裝置。',
+    open: '開啟設定',
   },
   factorOn: {
     subject: '你的 Tuff 帳號已開啟雙重驗證',
@@ -203,6 +211,8 @@ export const SENT_ZH_TW: Sent = {
     unsent: '訊息未傳送',
     deploy_failed: '部署失敗',
     signed_in: '新的登入',
+    calendar_link_made: '已建立日曆連結',
+    calendar_link_stopped: '日曆連結已關閉',
     aMessage: '一則訊息',
     something: '無標題',
   },
@@ -215,6 +225,19 @@ export const SENT_ZH_TW: Sent = {
     what: (where: string, when: string) => `你的 Tuff 帳號於 ${when} 在 ${where} 上登入。`,
     then: '如果是你本人，不需要做任何事。如果不是，請在「帳號」中登出那部裝置，並變更你的密碼。',
     review: '查看裝置',
+  },
+  calendarLink: {
+    madeLine: '已建立一個連往你的任務和活動的私人連結。不是你本人？請在「設定 › 日曆」中關閉。',
+    unreadLine: '90 天內沒有日曆讀取它，因此已關閉。請在「設定 › 日曆」中取得新連結。',
+    signedOutLine: '登出所有裝置時已將其關閉。請在「設定 › 日曆」中取得新連結。',
+    madeSubject: '已為你的 Tuff 帳號建立日曆連結',
+    madeWhat: '剛剛建立了一個連往你在 Tuff 中的任務和活動的私人日曆連結。任何擁有此連結的人都能看到它們的標題和日期。',
+    madeThen: '如果不是你本人，請在「設定 › 日曆」中關閉它，並登出你的其他裝置。',
+    stoppedSubject: '你的 Tuff 日曆連結已關閉',
+    stoppedUnread: '90 天內沒有日曆讀取你的 Tuff 日曆連結，因此已將其關閉。你的日曆應用程式 將不再透過它收到新的任務和活動。',
+    stoppedSignedOut: '登出所有裝置也關閉了你的 Tuff 日曆連結。你的日曆應用程式 將不再透過它收到新的任務和活動。',
+    stoppedThen: '若要在日曆中再次看到它們，請在「設定 › 日曆」中取得新連結並重新訂閱。',
+    open: '開啟日曆設定',
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 項內容等你查看`,

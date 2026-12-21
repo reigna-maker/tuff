@@ -646,6 +646,13 @@ function Said({
               {W.edited}
             </span>
           )}
+          {/* Copied with its task: still its author's words, said on the
+              original — named to whoever can read it. */}
+          {comment.copied && (
+            <span data-comment-copied className="truncate text-ink-3">
+              {comment.copied_from ? W.copiedFrom(comment.copied_from) : W.copied}
+            </span>
+          )}
           {/* A note: said quietly, for whoever wonders why the agent did not answer. */}
           {comment.note && (
             <span data-comment-note className="truncate text-ink-3">
@@ -679,19 +686,22 @@ function Said({
                 >
                   {(close) => (
                     <div data-menu className="py-1">
-                      <button
-                        data-row
-                        data-testid="edit-comment"
-                        onClick={() => {
-                          close()
-                          open()
-                        }}
-                        className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                        style={{ height: 'var(--row-h)' }}
-                      >
-                        <Icon name="compose" size={16} className="text-ink-2" />
-                        {ACTS.edit}
-                      </button>
+                      {/* A copied comment keeps the words said on the original, for everybody. */}
+                      {!comment.copied && (
+                        <button
+                          data-row
+                          data-testid="edit-comment"
+                          onClick={() => {
+                            close()
+                            open()
+                          }}
+                          className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                          style={{ height: 'var(--row-h)' }}
+                        >
+                          <Icon name="compose" size={16} className="text-ink-2" />
+                          {ACTS.edit}
+                        </button>
+                      )}
                       {/* Not asked about: Undo follows it, in the toast and
                         on ⌘Z. */}
                       <button

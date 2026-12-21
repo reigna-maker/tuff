@@ -11,6 +11,7 @@ import { sentIn } from '../sent/index.js'
 import { reask, spendOn } from './limits.js'
 import { origin } from './access.js'
 import { serverVersion } from '../updates.js'
+import { healthOf } from '../instanceHealth.js'
 
 /*
  * Your own server's owner screen, `/:ws/instance`.
@@ -140,6 +141,24 @@ instanceApi.delete('/instance/update', async (c) => {
   if (!r?.ok) return c.json(hidden, 404)
   const w = await whole(ctx)
   return w ? c.json(await answer(ctx, w)) : c.json(hidden, 404)
+})
+
+/*
+ * Whether the server is working. The
+ * worker's last beat, a probe of the file storage that deletes what it
+ * wrote, `APP_URL` against the origin the page sends, and whether the
+ * database is up to date with this build. The socket is the browser's to
+ * check. Thirty a quarter of an hour: the probe writes to a bucket.
+ */
+instanceApi.get('/instance/health', async (c) => {
+  const ctx = c.get('ctx')
+  if (mayNot(ctx)) return c.json(hidden, 404)
+  if (!(await spendOn(`instance-health:${ctx.actorId}`, 30, 900))) {
+    return c.json({ error: { code: 'rate_limited', message: 'Too many attempts. Try again in a few minutes.' } }, 429)
+  }
+  const opened = c.req.query('origin')?.slice(0, 2048)
+  const h = await healthOf(ctx.actorId, ctx.workspaceId, opened)
+  return h ? c.json(h) : c.json(hidden, 404)
 })
 
 /*

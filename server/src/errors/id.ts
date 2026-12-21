@@ -13,6 +13,29 @@ const number = (written: string) => written.replace(/,/g, '.')
  */
 export const ERRORS_ID: ErrorWords = {
   exact: {
+    /* A board shared to the web. */
+    'Unarchive this project before sharing its board.': 'Keluarkan proyek ini dari arsip sebelum membagikan papannya.',
+    'Turn on Tasks before sharing the board.': 'Aktifkan Tugas sebelum membagikan papan.',
+    'Use a password of 8 to 200 characters.': 'Gunakan kata sandi 8 sampai 200 karakter.',
+    'Share the board to the web first.': 'Bagikan papan ke web terlebih dahulu.',
+    'This board isn’t shared.': 'Papan ini tidak dibagikan.',
+    'Enter the password to see this board.': 'Masukkan kata sandi untuk melihat papan ini.',
+    'Too many tries. Try again later.': 'Terlalu banyak percobaan. Coba lagi nanti.',
+    'Wrong password.': 'Kata sandi salah.',
+    /* A whole workspace moved. */
+    'An export is already being made.': 'Ekspor sedang dibuat.',
+    'Choose the .zip Tuff made.': 'Pilih file .zip yang dibuat Tuff.',
+    'Couldn’t read that file. Choose the .zip Tuff made.': 'File tersebut tidak dapat dibaca. Pilih file .zip yang dibuat Tuff.',
+    'Only the owner can export the workspace.': 'Hanya pemilik yang dapat mengekspor ruang kerja.',
+    'Part of the archive is missing.': 'Sebagian arsip hilang.',
+    'That archive is too large to import here.': 'Arsip tersebut terlalu besar untuk diimpor di sini.',
+    'That isn’t a Tuff archive.': 'Itu bukan arsip Tuff.',
+    'The file is still being read. Try again in a moment.': 'File masih dibaca. Coba lagi sebentar lagi.',
+    'There’s nothing in that archive to import.': 'Tidak ada yang bisa diimpor dari arsip tersebut.',
+    'These people were already invited.': 'Orang-orang ini sudah diundang.',
+    'This archive is from a newer version of Tuff. Update this server and try again.':
+      'Arsip ini berasal dari versi Tuff yang lebih baru. Perbarui server ini, lalu coba lagi.',
+    'You can export three times a day. Try again tomorrow.': 'Anda dapat mengekspor tiga kali sehari. Coba lagi besok.',
     /* Mark all as read. */
     'One to five hundred room ids': 'Berikan 1 sampai 500 ID percakapan.',
     'A schedule’s time is set by a person, in Tuff.': 'Waktu jadwal ditetapkan oleh orang, di Tuff.',
@@ -138,6 +161,8 @@ export const ERRORS_ID: ErrorWords = {
     /* Account: the name, the password, the address, the second factor, the data. */
     'Enter your name.': 'Masukkan nama Anda.',
     'Connected tools can’t change your password.': 'Alat yang terhubung tidak dapat mengubah kata sandi Anda.',
+    'You can only manage your calendar link from Tuff itself, signed in.':
+      'Tautan kalender hanya dapat dikelola dari Tuff sendiri, dalam keadaan masuk.',
     'Fill in both passwords.': 'Isi kedua kata sandi.',
     'Use at least 12 characters.': 'Gunakan setidaknya 12 karakter.',
     'Your account doesn’t have a password yet.': 'Akun Anda belum memiliki kata sandi.',
@@ -247,6 +272,8 @@ export const ERRORS_ID: ErrorWords = {
       'Ruang kerja memiliki satu pemilik. Undang orang ini sebagai anggota, lalu serahkan ruang kerja di pengaturannya.',
     'Choose at least one project for these permissions.': 'Pilih setidaknya satu proyek untuk izin ini.',
     'You can only give these permissions on projects you manage.': 'Anda hanya dapat memberikan izin ini di proyek yang Anda kelola.',
+    'Only the owner can set what someone may do in the workspace.':
+      'Hanya pemilik yang dapat menentukan apa yang boleh dilakukan seseorang di ruang kerja.',
     'Only the owner can hand the workspace over.': 'Hanya pemilik yang dapat menyerahkan ruang kerja.',
     'Choose who to hand it to.': 'Pilih siapa yang akan menerimanya.',
     'You’re the owner already.': 'Anda sudah menjadi pemilik.',
@@ -350,6 +377,24 @@ export const ERRORS_ID: ErrorWords = {
     'Only whoever installed the app on GitHub can connect it.': 'Hanya orang yang memasang aplikasi di GitHub yang dapat menghubungkannya.',
     'That repository is linked to another project.': 'Repositori itu tertaut ke proyek lain.',
     'A sample project can’t be linked to a repository.': 'Proyek contoh tidak dapat ditautkan ke repositori.',
+    'Choose GitLab or Gitea, and give the repository’s address and an access token.':
+      'Pilih GitLab atau Gitea, lalu masukkan alamat repositori dan token akses.',
+    'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
+      'Itu bukan alamat repositori. Gunakan alamat seperti https://gitlab.com/group/project.',
+    'Tuff can’t reach addresses on a private network from here.': 'Tuff tidak dapat menjangkau alamat di jaringan pribadi dari sini.',
+    'Use an https address.': 'Gunakan alamat https.',
+    'Couldn’t reach that server. Check the address and try again.': 'Tidak dapat menjangkau server itu. Periksa alamatnya dan coba lagi.',
+    'That token wasn’t accepted.': 'Token itu tidak diterima.',
+    'Couldn’t find that repository with this token.': 'Repositori itu tidak ditemukan dengan token ini.',
+    'That server didn’t accept the request. Try again.': 'Server itu tidak menerima permintaan. Coba lagi.',
+    'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
+      'Token memerlukan peran Maintainer (hak admin di Gitea) untuk menambahkan webhook.',
+    'This project is linked to a GitHub repository. Unlink it first.':
+      'Proyek ini tertaut ke repositori GitHub. Putuskan tautannya terlebih dahulu.',
+    'This project already has a repository. Disconnect it first.':
+      'Proyek ini sudah memiliki repositori. Putuskan sambungannya terlebih dahulu.',
+    'This project is linked to a GitLab or Gitea repository. Disconnect it first.':
+      'Proyek ini tertaut ke repositori GitLab atau Gitea. Putuskan sambungannya terlebih dahulu.',
     'Somebody you chose isn’t on this project.': 'Seseorang yang Anda pilih tidak ada di proyek ini.',
     'A project needs at least one tool.': 'Proyek memerlukan setidaknya satu alat.',
     'A link starts with http:// or https://.': 'Tautan diawali dengan http:// atau https://.',
@@ -365,6 +410,9 @@ export const ERRORS_ID: ErrorWords = {
     'Not a reminder this event can have.': 'Acara ini tidak dapat memiliki pengingat itu.',
     'Not a time zone.': 'Itu bukan zona waktu.',
     'This event can’t be saved as it is.': 'Acara ini tidak dapat disimpan seperti ini.',
+    'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
+      'Acara ini berubah setelah Anda membacanya. Baca lagi dan tulis catatan atau orangnya berdasarkan isinya sekarang.',
+    'You can put up to 20 reactions on a task.': 'Anda dapat memberi hingga 20 reaksi pada satu tugas.',
     'The end is before the start.': 'Waktu selesai lebih awal dari waktu mulai.',
     'That sprint belongs to another project.': 'Sprint itu milik proyek lain.',
     'A task can’t wait on itself.': 'Tugas tidak dapat menunggu dirinya sendiri.',
@@ -376,6 +424,9 @@ export const ERRORS_ID: ErrorWords = {
     'Couldn’t move the task there. Try again.': 'Tidak dapat memindahkan tugas ke sana. Coba lagi.',
     'Couldn’t put the task there. Try again.': 'Tidak dapat menempatkan tugas di sana. Coba lagi.',
     'The end date can’t be before the start date.': 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
+    'A copied comment keeps the words it was copied with.': 'Komentar yang disalin mempertahankan kata-kata saat disalin.',
+    'A task with more than 1,000 comments can’t be copied with them.':
+      'Tugas dengan lebih dari 1.000 komentar tidak dapat disalin bersama komentarnya.',
     'Choose another list to move the tasks to.': 'Pilih daftar lain untuk tujuan pemindahan tugas.',
     'Choose where to move this list’s tasks.': 'Pilih ke mana tugas di daftar ini dipindahkan.',
     'Import isn’t available yet.': 'Impor belum tersedia.',
@@ -526,6 +577,11 @@ export const ERRORS_ID: ErrorWords = {
     'a sprint from another project': 'Sprint itu milik proyek lain.',
     'a task from another project': 'Tugas itu milik proyek lain.',
     'a folder from another project': 'Folder itu milik proyek lain.',
+    'Say on: true or false.': 'Isi on: true atau false.',
+    'Only an agent with a runner can do this.': 'Hanya agen dengan runner yang bisa melakukan ini.',
+    'Only whoever connected this agent or the owner can change this.':
+      'Hanya orang yang menghubungkan agen ini atau pemilik yang bisa mengubah ini.',
+    'a copied comment keeps the words it was copied with': 'Komentar yang disalin mempertahankan kata-kata saat disalin.',
     /* A tree that would not be one — migration 353. */
     'not a folder': 'Itu bukan folder.',
     'a deleted folder': 'Folder itu sudah dihapus.',

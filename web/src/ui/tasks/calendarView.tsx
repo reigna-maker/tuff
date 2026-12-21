@@ -1203,13 +1203,17 @@ const WeekCells = memo(function WeekCells({
 })
 
 /** Today's number on the red mark — a 24px circle, the number centred and
-    tabular. */
+    tabular. Centred by its figures, not its line: a line box keeps room
+    for descenders under the digits, which put "15" a pixel and a half
+    above the middle of the circle, and the circle read as lopsided. The
+    line is trimmed to the cap height and the baseline, and the figures are
+    then all there is to centre. */
 function TodayMark({ n }: { n: number }) {
   return (
     <span
       data-today-mark
-      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums"
-      style={{ background: 'var(--today)', color: 'var(--on-today)' }}
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-sm leading-none font-semibold tabular-nums"
+      style={{ background: 'var(--today)', color: 'var(--on-today)', textBox: 'trim-both cap alphabetic' }}
     >
       {n}
     </span>
@@ -1798,6 +1802,35 @@ function Agenda({
   const want = useRef<number | null>(today)
   const blocks = () => [...(scroller.current?.querySelectorAll<HTMLElement>('[data-cal-agenda-day]') ?? [])]
   const dayOfBlock = (el: HTMLElement) => dayOf(el.dataset.calAgendaDay!)
+  /** Room under the last day, so any day can stand at the top. */
+  const foot = useRef<HTMLDivElement | null>(null)
+  /* Just enough of it for the last day to reach the top, and none when it
+     already can: a short agenda did not scroll at all, and ‹ › had nowhere
+     to take it. Set on the element, not in state, so it costs no render. */
+  const fitFoot = () => {
+    const box = scroller.current
+    const room = foot.current
+    if (!box || !room) return
+    const last = blocks().at(-1)
+    if (!last) {
+      room.style.height = '0px'
+      return
+    }
+    /* What stands from the last day's top to the room's, the gap before
+       the room counted — not the scroll height, which is never less than
+       the box and so read a short list as already filling it. */
+    room.style.height = `${Math.max(0, box.clientHeight - (room.offsetTop - last.offsetTop))}px`
+  }
+  /** Watches the scroller and every block in it: a block's rows drawn
+      after its day was, or the window's height, move what the room needs. */
+  const sizes = useRef<ResizeObserver | null>(null)
+  /** The first day in view, read from the page — what ‹ › count from. */
+  const firstInView = () => {
+    const box = scroller.current
+    if (!box) return null
+    const el = blocks().find((b) => b.offsetTop + b.offsetHeight > box.scrollTop)
+    return el ? dayOfBlock(el) : null
+  }
   /* Before the paint: a day asked for is brought to the top — the first day
      on or after it with something on it — and otherwise the day that was on
      top stays where it stood, whatever was read in above it. */
@@ -1805,15 +1838,22 @@ function Agenda({
   useLayoutEffect(() => {
     const box = scroller.current
     if (!box) return
+    fitFoot()
+    if (sizes.current) for (const el of box.children) if (el !== foot.current) sizes.current.observe(el)
     const all = blocks()
     if (want.current !== null) {
       const target = want.current
       /* Held until a day on or after it is drawn; a hand on the scroll
-         lets it go. */
+         lets it go. Once the weeks read reach it and still nothing is on
+         or after it, there is nothing further: it stays where it is. */
       const el = all.find((b) => dayOfBlock(b) >= target)
-      if (!el) return
+      if (!el) {
+        if (target <= grid.to) want.current = null
+        return
+      }
       want.current = null
       box.scrollTop = el.offsetTop
+      top.current = { day: dayOfBlock(el), delta: 0 }
       return
     }
     const was = top.current
@@ -1821,6 +1861,20 @@ function Agenda({
     const el = all.find((b) => dayOfBlock(b) === was.day)
     if (el) box.scrollTop = el.offsetTop - was.delta
   }, [days])
+  /* The room under the last day follows the window's height and the blocks'. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the scroller's life
+  useEffect(() => {
+    const box = scroller.current
+    if (!box) return
+    const watch = new ResizeObserver(() => fitFoot())
+    watch.observe(box)
+    for (const el of box.children) if (el !== foot.current) watch.observe(el)
+    sizes.current = watch
+    return () => {
+      watch.disconnect()
+      sizes.current = null
+    }
+  }, [])
   /* Read as it scrolls, a frame at a time: the first day in view — what the
      head names and ‹ › count from — and whether an end is near. */
   const frame = useRef(0)
@@ -1851,10 +1905,25 @@ function Agenda({
       if (el && scroller.current && day >= grid.from && day <= grid.to) {
         want.current = null
         scroller.current.scrollTo({ top: el.offsetTop, behavior: 'auto' })
+        /* Known at once, not at the next scroll: a list that did not move
+           sends none, and every › counted from today again. */
+        top.current = { day: dayOfBlock(el), delta: 0 }
       }
     }
     cal.jump.current = to
-    cal.stepBy.current = (by: number) => to((top.current?.day ?? today) + 7 * by)
+    cal.stepBy.current = (by: number) => {
+      const from = firstInView() ?? top.current?.day ?? today
+      const day = from + 7 * by
+      /* Back a week with nothing in it lands on the day already on top:
+         the nearest day before it instead. */
+      if (by < 0 && !blocks().some((b) => dayOfBlock(b) >= day && dayOfBlock(b) < from)) {
+        const before = blocks()
+          .filter((b) => dayOfBlock(b) < from)
+          .at(-1)
+        if (before) return to(dayOfBlock(before))
+      }
+      to(day)
+    }
     return () => {
       cal.jump.current = null
       cal.stepBy.current = null
@@ -1970,6 +2039,7 @@ function Agenda({
             <div style={panelStyle}>{days.undated.map((t, i) => row(t, false, Number.NaN, Number.NaN, i))}</div>
           </div>
         )}
+        {days.dated.length > 0 && <div ref={foot} aria-hidden data-cal-agenda-foot className="shrink-0" style={{ height: 0 }} />}
       </div>
     </div>
   )

@@ -17,7 +17,15 @@ export const SENT_ZH_CN: Sent = {
       '已登录你的 Tuff 账号的人请求更改此服务器发送邮件的方式。如果不是你本人，请不要透露验证码，并在“账号”中让你的其他设备退出登录。',
     whoLeave:
       '已登录你的 Tuff 账号的人请求删除此账号或移交一个工作区。如果不是你本人，请不要透露验证码，并在“账号”中让你的其他设备退出登录。',
+    whoExport: '已登录你的 Tuff 账号的人请求导出你拥有的整个工作区。如果不是你本人，请不要透露验证码，并在“账号”中让你的其他设备退出登录。',
     open: '打开 Tuff',
+  },
+  /* A whole workspace's archive is ready — `workspaceExport.ts`. */
+  exportReady: {
+    subject: (name: string) => `${name} 的导出已就绪`,
+    ready: (mb: number) => `整个工作区已打包成一个 ${mb} 兆字节 的文件。你可以在 7 天内从“设置”下载。`,
+    who: '如果不是你导出的，请修改密码，并在“账号”中让你的其他设备退出登录。',
+    open: '打开设置',
   },
   factorOn: {
     subject: '你的 Tuff 账号已开启双重验证',
@@ -203,6 +211,8 @@ export const SENT_ZH_CN: Sent = {
     unsent: '消息未发送',
     deploy_failed: '部署失败',
     signed_in: '新登录',
+    calendar_link_made: '已创建日历链接',
+    calendar_link_stopped: '日历链接已关闭',
     aMessage: '一条消息',
     something: '无标题',
   },
@@ -215,6 +225,19 @@ export const SENT_ZH_CN: Sent = {
     what: (where: string, when: string) => `你的 Tuff 账号于 ${when} 在 ${where} 上登录。`,
     then: '如果是你本人，无需任何处理。如果不是，请在“账号”中让该设备退出登录，并更改你的密码。',
     review: '查看设备',
+  },
+  calendarLink: {
+    madeLine: '已创建一个指向你的任务和日程的私人链接。不是你本人？请在“设置 › 日历”中关闭。',
+    unreadLine: '90 天内没有日历读取它，因此已关闭。请在“设置 › 日历”中获取新链接。',
+    signedOutLine: '在所有设备上退出登录时已将其关闭。请在“设置 › 日历”中获取新链接。',
+    madeSubject: '已为你的 Tuff 账号创建日历链接',
+    madeWhat: '刚刚创建了一个指向你在 Tuff 中的任务和日程的私人日历链接。任何拥有此链接的人都能看到它们的标题和日期。',
+    madeThen: '如果不是你本人，请在“设置 › 日历”中关闭它，并让你的其他设备退出登录。',
+    stoppedSubject: '你的 Tuff 日历链接已关闭',
+    stoppedUnread: '90 天内没有日历读取你的 Tuff 日历链接，因此已将其关闭。你的日历应用将不再通过它收到新的任务和日程。',
+    stoppedSignedOut: '在所有设备上退出登录也关闭了你的 Tuff 日历链接。你的日历应用将不再通过它收到新的任务和日程。',
+    stoppedThen: '要在日历中再次看到它们，请在“设置 › 日历”中获取新链接并重新订阅。',
+    open: '打开日历设置',
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 条内容等你查看`,

@@ -79,6 +79,11 @@ export function sentence(e: AuditEvent): string {
       return A.logTokenIssued(who, said('name') || A.logATool)
     case 'token_revoked':
       return A.logTokenRevoked(who)
+    /* A calendar link made, replaced or turned off. */
+    case 'calendar_feed_on':
+      return W.calendarLinkOn(who)
+    case 'calendar_feed_off':
+      return W.calendarLinkOff(who)
     case 'invite_created':
       return A.logInvited(who, role)
     case 'invite_accepted':
@@ -97,8 +102,14 @@ export function sentence(e: AuditEvent): string {
       return W.removed(who, them)
     case 'people.leave':
       return W.leftWorkspace(who)
-    case 'people.rights':
+    case 'people.rights': {
+      /* A client marked or cleared alone is said as that, not as a change
+         to what somebody may do. */
+      const words = Object.keys(e.meta ?? {}).filter((k) => k !== 'actor_id')
+      if (words.length === 1 && typeof e.meta?.client === 'boolean')
+        return e.meta.client ? W.clientMarked(who, them) : W.clientCleared(who, them)
       return W.rightsChanged(who, them)
+    }
     case 'project.member.rights':
       return W.projectRights(who, them, project)
     case 'project.member.add':
@@ -111,6 +122,15 @@ export function sentence(e: AuditEvent): string {
       const s = switched(e.meta)
       return s && s !== 'many' ? W.switched(who, s.what, s.to) : W.settingsChanged(who)
     }
+    /* A project's board on the web by its link. */
+    case 'project.public.on':
+      return W.boardShared(who, project)
+    case 'project.public.off':
+      return W.boardUnshared(who, project)
+    case 'project.public.password': {
+      const to = said('password')
+      return (to === 'removed' ? W.boardPasswordRemoved : to === 'changed' ? W.boardPasswordChanged : W.boardPasswordSet)(who, project)
+    }
     case 'project.delete':
       return W.binned(who, project)
     case 'project.restore':
@@ -119,6 +139,13 @@ export function sentence(e: AuditEvent): string {
       return W.workspaceDeleted(who)
     case 'workspace.restore':
       return W.workspaceRestored
+    /* The whole workspace out, and an archive in. */
+    case 'workspace.export':
+      return W.exported(who)
+    case 'workspace.export.download':
+      return W.exportDownloaded(who)
+    case 'workspace.import':
+      return W.imported(who, said('from'))
     case 'slack.connect':
       return W.connected(who, named('Slack', said('team')))
     case 'slack.disconnect':
@@ -133,6 +160,9 @@ export function sentence(e: AuditEvent): string {
       return W.disconnected(who, W.anAgent)
     case 'agent.reach':
       return W.agentReach(who, said('name') || W.anAgent)
+    /* Its switch to push, merge and delete branches without asking, either way. */
+    case 'agent.git_without_asking':
+      return (e.meta?.on === true ? W.agentGitWithoutAskingOn : W.agentGitWithoutAskingOff)(who, said('name') || W.anAgent)
     case 'agent_linked':
       return W.linkedAs(who, said('client') || W.anAgent, e.subject_name || W.anAgent)
     case 'agent_unlinked':
@@ -295,7 +325,8 @@ export function AuditLog({
 
   return (
     <div data-audit-log>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* On the page's own ground, not a panel: its selects take the panel's grey (`theme.css`, `data-on-ground`). */}
+      <div data-on-ground className="flex flex-wrap items-center gap-2">
         <Select
           label={W.kind}
           testId="audit-type"
@@ -317,7 +348,15 @@ export function AuditLog({
               const heading = at === 0 || dayOf(rows[at - 1]!.at) !== dayOf(e.at) ? dayOf(e.at) : null
               const where = [
                 time(new Date(e.at), { hour: '2-digit', page: true }),
-                e.origin === 'mcp' ? W.viaAgent : e.origin === 'github' ? W.viaGithub : null,
+                e.origin === 'mcp'
+                  ? W.viaAgent
+                  : e.origin === 'github'
+                    ? W.viaGithub
+                    : e.origin === 'gitlab'
+                      ? W.viaGitlab
+                      : e.origin === 'gitea'
+                        ? W.viaGitea
+                        : null,
                 device(e.user_agent),
                 e.ip,
               ].filter(Boolean)

@@ -1,0 +1,31 @@
+import type * as en from '../new.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW: Words<typeof en.NEW> = {
+  projectName: 'プロジェクト名',
+  waitingForUpload: 'アップロードの完了を待っています…',
+  toCreate: '⌘↵で作成',
+  theNewTask: '新しいタスク',
+  taskTitle: 'タスクのタイトル',
+  noList: 'リストなし',
+  noOne: 'なし',
+  labels: (n: number) => `ラベル${n}個`,
+  dueOfNewTask: '新しいタスクの期日',
+  startOfNewTask: '新しいタスクの開始日',
+  postTitle: 'お知らせのタイトル',
+  writePost: 'お知らせを書く…',
+  post: '投稿',
+  saveDraft: '下書きを保存',
+  toPost: '⌘↵で投稿',
+  createMore: '続けて作成',
+  taskCreated: 'タスクを作成しました',
+  openIt: '開く',
+  startFrom: 'テンプレートから始める',
+  noTemplates: 'テンプレートはまだありません',
+  noTemplatesHint: 'タスクの⋯メニューから、テンプレートとして保存できます。',
+  templateOptions: (name: string) => `${name}のオプション`,
+  templateName: 'テンプレート名',
+  rename: '名前を変更',
+  deleteTemplate: 'テンプレートを削除',
+  addsSubtasks: (n: number) => `サブタスク${n}件を追加`,
+}

@@ -1,5 +1,6 @@
 import { useRef, useMemo, useEffect, useCallback } from 'react'
 import { api } from '../../data/api.js'
+import { isKey } from '../../data/keys.js'
 import { type Label } from '../kit.jsx'
 import { type Task } from './model.jsx'
 import { FOLDS_KEY } from './view.jsx'
@@ -44,13 +45,15 @@ export function useTaskKeys({
   setAt,
   take,
   card,
-}: Pick<TasksProps, 'projectId' | 'projectKey' | 'canWrite'> &
+  openId,
+  remove,
+}: Pick<TasksProps, 'projectId' | 'projectKey' | 'canWrite' | 'openId'> &
   Pick<
     TaskData,
     'tasks' | 'shows' | 'folds' | 'setFoldsState' | 'byKey' | 'setOpen' | 'people' | 'lists' | 'cycles' | 'patch' | 'byColumn'
   > &
   Pick<BoardMoves, 'taken' | 'setTaken'> &
-  Pick<TaskActions, 'today' | 'setOnTask'> &
+  Pick<TaskActions, 'today' | 'setOnTask' | 'remove'> &
   Pick<ListShape, 'parts' | 'allLabels' | 'setAllLabels' | 'foldKey' | 'walkable' | 'at' | 'setAt' | 'take'> &
   Pick<CardRenderer, 'card'>) {
   /*
@@ -89,7 +92,9 @@ export function useTaskKeys({
         const row = walkable[at]
         if (!row) return
         e.preventDefault()
-        take(row.id, 'one')
+        /* Shift takes the run from the last one taken to here, as Shift
+           and a press does. */
+        take(row.id, e.shiftKey ? 'range' : 'one')
       }
     }
     /* Heard first, in the capture phase. A menu shuts on Escape too, and
@@ -117,6 +122,14 @@ export function useTaskKeys({
   }, [taken.size, at, walkable, take])
 
   /*
+   * While anything is taken, the letters are the bar's — `docs/specs/many-at-once.md`,
+   * "From the keyboard". They pressed the control on the row the cursor
+   * stood on, which after `x` is the last row taken: a pick there changed
+   * that one task and left the rest of the selection as it was.
+   */
+  const takenNow = useRef(0)
+  takenNow.current = taken.size
+  /*
    * A letter opens the control that is already on the row — `docs/specs/keyboard.md`.
    *
    * It presses the thing the row draws rather than doing the work itself,
@@ -131,6 +144,9 @@ export function useTaskKeys({
       s: '[data-status]',
       p: '[data-priority]',
       a: '[data-who]',
+      /* The bar's alone: a row draws its labels and has no control for
+         them, so with nothing taken this letter finds nothing. */
+      l: '[data-labels]',
     }
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
@@ -139,14 +155,66 @@ export function useTaskKeys({
       if (e.metaKey || e.ctrlKey || e.altKey) return
       /* While a menu is open its own digits are picking; a second menu over
          the first is two questions and one answer. */
-      if (document.querySelector('[data-status-menu],[data-priority-menu],[data-who-menu]')) return
-      const want = WHICH[e.key.toLowerCase()]
-      if (!want) return
-      const row = document.querySelector('[data-task][data-lit]')
-      const control = row?.querySelector<HTMLElement>(want)
+      if (document.querySelector('[data-status-menu],[data-priority-menu],[data-who-menu],[data-label-menu],[data-cycle-menu]')) return
+      const letter = Object.keys(WHICH).find((k) => isKey(e, k))
+      if (!letter) return
+      /* What is taken, when anything is, and not the row under the cursor:
+         the cursor can stand on a row that is not in the selection, and
+         the bar is what says which tasks a pick will change. */
+      const on = takenNow.current > 0 ? document.querySelector('[data-taken-bar]') : document.querySelector('[data-task][data-lit]')
+      const control = on?.querySelector<HTMLElement>(WHICH[letter]!)
       if (!control || (control as HTMLButtonElement).disabled) return
       e.preventDefault()
       control.click()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+
+  /*
+   * ⌘⌫ deletes — Ctrl+Backspace off a Mac, and Delete as well as Backspace
+   * — `docs/specs/keyboard.md`, "Deleting". With tasks taken it presses the
+   * bar's own Delete; with none, it is the Delete of the row's own menu, on
+   * the row the cursor stands on. Soft either way, with the toast's Undo
+   * and ⌘Z, as a press of either is. A chord and never a letter: a letter
+   * opens a control and does not act on its own, and a delete is the one
+   * act a stray key must not reach.
+   *
+   * Not while a task is open: the cursor's row and the task on the screen
+   * can be two tasks, and a delete has to be of the one somebody is
+   * looking at. Not while a menu or a window is over the list, whose keys
+   * are its own; not in a field, where ⌘⌫ takes a line of words out.
+   */
+  const deleting = useRef({ canWrite, openId, tasks, remove })
+  deleting.current = { canWrite, openId, tasks, remove }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Backspace' && e.key !== 'Delete') return
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+      /* One press, one delete: a held chord went down the list at the
+         keyboard's repeat, each row sliding under the cursor in turn. */
+      if (e.repeat || e.defaultPrevented) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+      const now = deleting.current
+      if (!now.canWrite || now.openId) return
+      if (document.querySelector('[data-over],[data-scrim],[data-lightbox],[role="menu"],[role="dialog"],[data-testid="palette-input"]'))
+        return
+      if (takenNow.current > 0) {
+        const bar = document.querySelector<HTMLButtonElement>('[data-taken-bar] [data-testid="taken-delete"]')
+        if (!bar || bar.disabled) return
+        e.preventDefault()
+        bar.click()
+        return
+      }
+      /* The row lit on the screen, by its id, and not the cursor's index:
+         the index outlives the list — a board, the calendar, a task come
+         in above it — and a delete has to be of the task somebody sees. */
+      const id = document.querySelector<HTMLElement>('[data-task][data-lit]')?.dataset.taskRow
+      const row = id ? (now.tasks ?? []).find((t) => t.id === id) : undefined
+      if (!row) return
+      e.preventDefault()
+      void now.remove(row.id, row.title)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)

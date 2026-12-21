@@ -140,6 +140,39 @@ test('a path in the settings that is not there is reported missing', async () =>
   assert.deepEqual(forHello({ claude: found }), [])
 })
 
+test('a path in the settings any user could change is never started: an open folder, an open file, an open target', async () => {
+  const env = { PATH: '', HOME: tmp() }
+  /* A folder every user may write to. */
+  const openDir = tmp()
+  chmodSync(openDir, 0o777)
+  const inOpen = stub(openDir, 'claude', { version: '2.1.400' })
+  let started = 0
+  const version = async () => {
+    started++
+    return '2.1.400'
+  }
+  const a = await findCli('claude', { env, explicit: inOpen, version })
+  assert.deepEqual([a.missing, a.open, a.path], [true, true, inOpen])
+  assert.deepEqual(forHello({ claude: a }), [])
+  /* A file every user may write to, in a folder that is the person's. */
+  const openFile = stub(tmp(), 'grok', { version: '1.0.0' })
+  chmodSync(openFile, 0o777)
+  const b = await findCli('grok', { env, explicit: openFile, version })
+  assert.deepEqual([b.missing, b.open], [true, true])
+  /* A link in a safe folder to a file in an open one. */
+  const link = join(tmp(), 'claude')
+  symlinkSync(inOpen, link)
+  const c = await findCli('claude', { env, explicit: link, version })
+  assert.deepEqual([c.missing, c.open], [true, true])
+  assert.equal(started, 0, 'none of them was run, not even for --version')
+
+  /* The same file in a folder that is the person's is run. */
+  const safe = stub(tmp(), 'claude', { version: '2.1.400' })
+  const d = await findCli('claude', { env, explicit: safe, version })
+  assert.equal(d.open, undefined)
+  assert.equal(d.version, '2.1.400')
+})
+
 test('not on PATH: the login shell is asked, once, and its PATH and aliases are searched', async () => {
   const shellDir = tmp()
   const viaPath = stub(shellDir, 'claude')

@@ -16,7 +16,7 @@ import { parseCsv } from '@tracker/shared-schema'
  * said — and a table is cut to its first rows and columns, said as cut.
  */
 
-export type Viewable = 'pdf' | 'csv' | 'markdown' | 'sheet' | 'word'
+export type Viewable = 'pdf' | 'csv' | 'markdown' | 'sheet' | 'word' | 'text'
 
 const SHEET_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -35,6 +35,8 @@ export function viewable(name: string, type?: string | null): Viewable | null {
   if (t === 'text/markdown' || /\.(md|markdown)$/i.test(name)) return 'markdown'
   if (SHEET_TYPES.has(t) || /\.(xlsx|xlsm|xls|ods)$/i.test(name)) return 'sheet'
   if (t === WORD_TYPE || /\.docx$/i.test(name)) return 'word'
+  /* Plain words — a pasted log, a config — as written, in monospace: */
+  if (t === 'text/plain' || t === 'application/json' || /\.(txt|log|json)$/i.test(name)) return 'text'
   return null
 }
 
@@ -47,6 +49,7 @@ export const VIEW_BYTES: Record<Viewable, number> = {
   markdown: 1 * MB,
   sheet: 5 * MB,
   word: 5 * MB,
+  text: 1 * MB,
 }
 /** A table's first rows and columns; the rest is said, not drawn. */
 export const VIEW_ROWS = 500
@@ -66,6 +69,7 @@ export type Seen =
   | { kind: 'table'; sheets: Table[]; letters: boolean }
   | { kind: 'markdown'; doc: unknown }
   | { kind: 'word'; nodes: WordNode[]; leftOut: number }
+  | { kind: 'text'; text: string }
   | { kind: 'empty' }
   | { kind: 'tooBig' }
   | { kind: 'failed' }
@@ -125,6 +129,12 @@ export async function readView(kind: Viewable, url: string, name: string): Promi
     if (kind === 'markdown') {
       const { fromMarkdown } = await import('@tracker/shared-schema/markdown')
       return { kind: 'markdown', doc: fromMarkdown(new TextDecoder().decode(bytes)) }
+    }
+    if (kind === 'text') {
+      /* Words or nothing: bytes that are not UTF-8 are not a text file,
+         whatever it is called, and are saved instead. */
+      if (bytes.includes(0)) return { kind: 'failed' }
+      return { kind: 'text', text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
     }
     if (kind === 'sheet') {
       const { readSheets } = await import('./sheet.js')

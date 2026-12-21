@@ -282,3 +282,53 @@ export function SeveralSwitch({
     </section>
   )
 }
+
+/**
+ * The project's home, on or off. Under the
+ * tools, where the question of how the project opens belongs: one row in
+ * the Tools section, changed by whoever may change the tools.
+ */
+export function HomeSwitch({
+  projectId,
+  on: was,
+  may,
+  onChanged,
+}: {
+  projectId: string
+  on: boolean
+  may: boolean
+  onChanged: () => Promise<void> | void
+}) {
+  const [on, setOn] = useState(was)
+  const [busy, setBusy] = useState(false)
+  /* The project's answer wins whenever no press of ours is on its way. */
+  useEffect(() => {
+    if (!busy) setOn(was)
+  }, [was, busy])
+  return (
+    <Panel>
+      <div className="flex min-h-[56px] items-center gap-4 px-4 py-3">
+        <span className="flex min-w-px flex-1 flex-col gap-1">
+          <span className="text-base text-ink">{W.homeOn}</span>
+          <span className="text-sm text-ink-3">{W.homeHint}</span>
+        </span>
+        <OnOff
+          testId="project-home-switch"
+          said={W.homeOn}
+          on={on}
+          disabled={!may || busy}
+          onChange={async (next) => {
+            setOn(next)
+            setBusy(true)
+            try {
+              await api(`/projects/${projectId}`, { method: 'PATCH', body: JSON.stringify({ home: next }) }).catch(() => setOn(!next))
+              await onChanged()
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      </div>
+    </Panel>
+  )
+}

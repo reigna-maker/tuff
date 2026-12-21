@@ -28,9 +28,13 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   noProjects: 'Նախագծեր դեռ չկան։',
   permissions: 'Իրավունքներ',
   permissionsHint: 'Առաջադրանքներ և ալիքներ ստեղծելուց ավելի իրավունքներ կարող է տալ միայն այս նախագծերը կառավարողը։',
+  inTheWorkspace: 'Աշխատանքային տարածքում',
   copy: 'Պատճենել',
   byHandTitle: 'Այս սերվերը չի կարող նամակներ ուղարկել',
   byHandHint:
     'Պատճենեք յուրաքանչյուր հղում և ինքներդ ուղարկեք այդ մարդուն։ Հղումն աշխատում է միայն մեկ անգամ, միայն այդ էլ. հասցեով, և դրա ժամկետը 7 օր է։',
   copyLinkFor: (email: string) => `Պատճենել հղումը՝ ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Ձեր հրավիրածները կերևան այստեղ։',
+  stageMany: (n: number) => `${n} մարդ`,
 }

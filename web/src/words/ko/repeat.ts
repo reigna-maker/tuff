@@ -18,6 +18,8 @@ export const REPEAT: Words<typeof en.REPEAT> = {
   lastDay: '마지막 날',
   onDate: (date: string) => date,
   fromDone: '완료한 날부터 계산',
+  onItsDate: '날짜가 되면 생성',
+  onItsDateSaid: '이 작업을 완료하지 않아도 다음 작업이 해당 날짜에 생성됩니다',
   /* As Google Calendar says it in Korean: *매주 금요일*, *2주마다 월요일*, *매월 15일*, *매년 3월 14일*. */
   said: (rule: Repeat, on: RuleWords): string => {
     const n = rule.interval ?? 1

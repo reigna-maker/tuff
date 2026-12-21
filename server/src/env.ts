@@ -300,6 +300,17 @@ export const env = {
   get smtpAllowPrivate(): boolean {
     return ['1', 'true', 'yes', 'on'].includes((process.env.SMTP_ALLOW_PRIVATE ?? '').trim().toLowerCase())
   },
+  /**
+   * Whether a GitLab or Gitea a project links may be at a private address
+   * — one on the server's own network — and then over plain http. Off
+   * unless `CODE_HOSTS_ALLOW_PRIVATE=1`, and only on your own server: the
+   * address is typed by any project's admin, so the machine's owner says
+   * whether the network it runs on is reachable. Never link-local or a
+   * cloud's metadata address. Read at each ask.
+   */
+  get codeHostsAllowPrivate(): boolean {
+    return ['1', 'true', 'yes', 'on'].includes((process.env.CODE_HOSTS_ALLOW_PRIVATE ?? '').trim().toLowerCase())
+  },
   /** The setup link's token — `readSetupToken`. Read at each ask, so a
       test can set it. */
   get setupToken(): string {

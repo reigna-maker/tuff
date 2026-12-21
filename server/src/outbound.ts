@@ -1,5 +1,6 @@
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns'
 import { lookup } from 'node:dns/promises'
+import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { isIP } from 'node:net'
 
@@ -125,7 +126,7 @@ const system: Resolve = (host, done) => dnsLookup(host, { all: true }, (err, fou
  * network. Link previews have connected this way since they were made;
  * webhooks do now too.
  */
-export function guardedLookup(resolve: Resolve = system) {
+export function guardedLookup(resolve: Resolve = system, refused: (ip: string) => boolean = privateAddress) {
   return (
     host: string,
     options: { all?: boolean } | number | undefined,
@@ -133,7 +134,7 @@ export function guardedLookup(resolve: Resolve = system) {
   ): void => {
     resolve(host, (err, list) => {
       if (err) return done(err, '')
-      if (list.length === 0 || list.some((a) => privateAddress(a.address))) {
+      if (list.length === 0 || list.some((a) => refused(a.address))) {
         return done(Object.assign(new Error('refused: a private address'), { code: 'EPRIVATE' }), '')
       }
       if (typeof options === 'object' && options?.all) return done(null, list)
@@ -214,9 +215,20 @@ export function neverAsked(ip: string): boolean {
   if (isIP(ip) === 6) {
     const w = words(ip)
     if (!w) return true
+    /* `::1` is loopback, IPv6's `127.0.0.1` — not the compatible form of
+       `0.0.0.1` it is written like. `localhost` resolves to it first. */
+    if (w.slice(0, 7).every((x) => x === 0) && w[7] === 1) return false
     if (w.slice(0, 5).every((x) => x === 0) && (w[5] === 0xffff || w[5] === 0) && (w[6] || w[7])) {
       return neverAsked(`${w[6]! >> 8}.${w[6]! & 255}.${w[7]! >> 8}.${w[7]! & 255}`)
     }
+    /* NAT64's well-known prefix, 64:ff9b::/96, carries an IPv4 address in
+       its last two words, and 6to4, 2002::/16, in its second and third: a
+       gateway that translates either reaches the address carried, so it is
+       judged as that address is. */
+    if (w[0] === 0x64 && w[1] === 0xff9b && w.slice(2, 6).every((x) => x === 0)) {
+      return neverAsked(`${w[6]! >> 8}.${w[6]! & 255}.${w[7]! >> 8}.${w[7]! & 255}`)
+    }
+    if (w[0] === 0x2002) return neverAsked(`${w[1]! >> 8}.${w[1]! & 255}.${w[2]! >> 8}.${w[2]! & 255}`)
     if (w.every((x) => x === 0)) return true
     if ((w[0]! & 0xffc0) === 0xfe80) return true
     if ((w[0]! & 0xff00) === 0xff00) return true
@@ -255,5 +267,84 @@ export function mailServerAddress(host: string, allowPrivate: boolean): Promise<
       if (list.some((a) => !mailAddressAllowed(a.address, allowPrivate))) return done('private')
       done(list[0]!)
     })
+  })
+}
+
+/*
+ * A code host somebody typed into a project's settings.
+ *
+ * The token goes with the request, and the answer is read (a repository's
+ * name, a webhook's id), so this is `outward` with a body back: the same
+ * check at the socket, no redirect followed, a deadline, and at most a
+ * megabyte read. A GitLab on the server's own network is allowed only
+ * where the machine says so (`allowPrivate`), and then plain http only to
+ * such an address: a token is not sent across the internet in the clear.
+ * Link-local and the clouds' metadata addresses never are.
+ */
+
+/** The answer a code host gave: its status and its body, cut at the limit. */
+export type HostAnswer = { status: number; body: string }
+
+/** Why a code host was not asked, or did not answer: said to the person in words of the caller's. */
+export class HostUnreachable extends Error {
+  constructor(readonly why: 'refused' | 'private' | 'unreachable' | 'too_large') {
+    super(`code host: ${why}`)
+  }
+}
+
+/** Whether an address may be asked as a code host, by the policy and the scheme. */
+export function hostAddressAllowed(ip: string, allowPrivate: boolean, http: boolean): boolean {
+  if (neverAsked(ip)) return false
+  if (!privateAddress(ip)) return !http
+  return allowPrivate
+}
+
+export function askHost(
+  raw: string,
+  init: { method?: string; headers?: Record<string, string>; body?: string },
+  opts: { allowPrivate: boolean; resolve?: Resolve | undefined; timeoutMs?: number; maxBytes?: number },
+): Promise<HostAnswer> {
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return Promise.reject(new HostUnreachable('refused'))
+  }
+  const http = url.protocol === 'http:'
+  if ((!http && url.protocol !== 'https:') || url.username || url.password) return Promise.reject(new HostUnreachable('refused'))
+  if (http && !opts.allowPrivate) return Promise.reject(new HostUnreachable('refused'))
+  const host = url.hostname.replace(/^\[|\]$/g, '')
+  const local = host === 'localhost' || /\.(internal|local|localhost)$/i.test(host)
+  if (local && !opts.allowPrivate) return Promise.reject(new HostUnreachable('private'))
+  if (isIP(host) && !hostAddressAllowed(host, opts.allowPrivate, http)) return Promise.reject(new HostUnreachable('private'))
+  const max = opts.maxBytes ?? 1024 * 1024
+  return new Promise((done, fail) => {
+    const req = (http ? httpRequest : httpsRequest)(
+      url,
+      {
+        method: init.method ?? 'GET',
+        headers: init.headers ?? {},
+        lookup: guardedLookup(opts.resolve, (ip) => !hostAddressAllowed(ip, opts.allowPrivate, http)) as never,
+        agent: false,
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000),
+      },
+      (res) => {
+        const parts: Buffer[] = []
+        let size = 0
+        res.on('data', (chunk: Buffer) => {
+          size += chunk.length
+          if (size > max) {
+            res.destroy()
+            fail(new HostUnreachable('too_large'))
+            return
+          }
+          parts.push(chunk)
+        })
+        res.on('end', () => done({ status: res.statusCode ?? 0, body: Buffer.concat(parts).toString('utf8') }))
+        res.on('error', () => fail(new HostUnreachable('unreachable')))
+      },
+    )
+    req.on('error', (e: NodeJS.ErrnoException) => fail(new HostUnreachable(e.code === 'EPRIVATE' ? 'private' : 'unreachable')))
+    req.end(init.body ?? '')
   })
 }

@@ -7,6 +7,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: 'Yanıt yazın…',
   edited: 'düzenlendi',
   note: 'Not · ajanları uyandırmaz',
+  copied: 'Kopyalandı',
+  copiedFrom: (handle: string) => `${handle} görevinden kopyalandı`,
   more: 'Diğer',
   remove: 'Kaldır',
   deleted: 'Yorum silindi',

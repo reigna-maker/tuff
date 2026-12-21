@@ -921,7 +921,11 @@ function Replies({ m, onThread, roomId }: { m: Message; onThread: () => void; ro
       {faces.length > 0 && (
         <span data-replier-faces className="flex items-center -space-x-1">
           {faces.map((p) => (
-            <span key={p.id} className="flex size-5 shrink-0" style={{ boxShadow: '0 0 0 2px var(--panel)', borderRadius: 9999 }}>
+            <span
+              key={p.id}
+              className="af-stack flex size-5 shrink-0"
+              style={{ boxShadow: '0 0 0 2px var(--panel)', borderRadius: 9999, ['--af-ground' as string]: 'var(--panel)' }}
+            >
               <Avatar id={p.id} name={p.name} url={p.avatar_url ?? null} size={20} />
             </span>
           ))}

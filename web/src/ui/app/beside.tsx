@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { besideOf } from '../../data/route.js'
-import { recall } from '../../data/memory.js'
-import { warmRoom } from '../../data/warm.js'
+import { roomInHand } from '../../data/warm.js'
 import { CHAT as W } from '../../words/chat.js'
 import { Chat } from '../Chat.jsx'
 import { Round } from '../chat/roomPeople.jsx'
@@ -89,10 +88,7 @@ export function Beside({
       setShutting(false)
       setShown(id)
     }
-    if (recall(`room-messages:${id}`) !== null) show()
-    else {
-      void Promise.race([warmRoom(id).catch(() => {}), new Promise((done) => setTimeout(done, 400))]).then(show)
-    }
+    void roomInHand(id).then(show)
     return () => {
       alive = false
     }

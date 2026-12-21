@@ -16,6 +16,29 @@ const number = (written: string) => {
  */
 export const ERRORS_HY: ErrorWords = {
   exact: {
+    /* A board shared to the web. */
+    'Unarchive this project before sharing its board.': 'Տախտակով կիսվելուց առաջ նախագիծը հանեք արխիվից։',
+    'Turn on Tasks before sharing the board.': 'Տախտակով կիսվելուց առաջ միացրեք Առաջադրանքները։',
+    'Use a password of 8 to 200 characters.': 'Օգտագործեք 8-ից 200 նիշից բաղկացած գաղտնաբառ։',
+    'Share the board to the web first.': 'Նախ կիսվեք տախտակով համացանցում։',
+    'This board isn’t shared.': 'Այս տախտակը կիսված չէ։',
+    'Enter the password to see this board.': 'Մուտքագրեք գաղտնաբառը՝ այս տախտակը տեսնելու համար։',
+    'Too many tries. Try again later.': 'Չափազանց շատ փորձեր։ Փորձեք ավելի ուշ։',
+    'Wrong password.': 'Սխալ գաղտնաբառ։',
+    /* A whole workspace moved. */
+    'An export is already being made.': 'Արտահանումն արդեն ընթացքում է։',
+    'Choose the .zip Tuff made.': 'Ընտրեք Tuff-ի ստեղծած .zip ֆայլը։',
+    'Couldn’t read that file. Choose the .zip Tuff made.': 'Չհաջողվեց կարդալ ֆայլը։ Ընտրեք Tuff-ի ստեղծած .zip ֆայլը։',
+    'Only the owner can export the workspace.': 'Աշխատանքային տարածքը կարող է արտահանել միայն սեփականատերը։',
+    'Part of the archive is missing.': 'Արխիվի մի մասը բացակայում է։',
+    'That archive is too large to import here.': 'Այս արխիվը չափազանց մեծ է այստեղ ներմուծելու համար։',
+    'That isn’t a Tuff archive.': 'Սա Tuff-ի արխիվ չէ։',
+    'The file is still being read. Try again in a moment.': 'Ֆայլը դեռ կարդացվում է։ Փորձեք մի փոքր ուշ։',
+    'There’s nothing in that archive to import.': 'Այս արխիվում ներմուծելու բան չկա։',
+    'These people were already invited.': 'Այս մարդիկ արդեն հրավիրված են։',
+    'This archive is from a newer version of Tuff. Update this server and try again.':
+      'Այս արխիվը Tuff-ի ավելի նոր տարբերակից է։ Թարմացրեք այս սերվերը և նորից փորձեք։',
+    'You can export three times a day. Try again tomorrow.': 'Կարող եք արտահանել օրական երեք անգամ։ Փորձեք վաղը։',
     /* Mark all as read. */
     'One to five hundred room ids': 'Նշեք 1-ից 500 չատի ID։',
     'A schedule’s time is set by a person, in Tuff.': 'Ժամանակացույցի ժամը սահմանում է մարդը՝ Tuff-ում։',
@@ -144,6 +167,8 @@ export const ERRORS_HY: ErrorWords = {
     /* Account: the name, the password, the address, the second factor, the data. */
     'Enter your name.': 'Մուտքագրեք Ձեր անունը։',
     'Connected tools can’t change your password.': 'Միացված գործիքները չեն կարող փոխել Ձեր գաղտնաբառը։',
+    'You can only manage your calendar link from Tuff itself, signed in.':
+      'Օրացույցի հղումը կարող եք կառավարել միայն Tuff-ից՝ մուտք գործած։',
     'Fill in both passwords.': 'Լրացրեք երկու գաղտնաբառերը։',
     'Use at least 12 characters.': 'Օգտագործեք առնվազն 12 նիշ։',
     'Your account doesn’t have a password yet.': 'Ձեր հաշիվը դեռ գաղտնաբառ չունի։',
@@ -252,6 +277,8 @@ export const ERRORS_HY: ErrorWords = {
       'Աշխատանքային տարածքն ունի մեկ սեփականատեր։ Հրավիրեք նրան որպես անդամ, ապա փոխանցեք աշխատանքային տարածքը դրա կարգավորումներում։',
     'Choose at least one project for these permissions.': 'Ընտրեք առնվազն մեկ նախագիծ այս իրավունքների համար։',
     'You can only give these permissions on projects you manage.': 'Այս իրավունքները կարող եք տալ միայն Ձեր կառավարած նախագծերում։',
+    'Only the owner can set what someone may do in the workspace.':
+      'Միայն սեփականատերը կարող է որոշել, թե ինչ կարող է անել մարդն աշխատանքային տարածքում։',
     'Only the owner can hand the workspace over.': 'Միայն սեփականատերը կարող է փոխանցել աշխատանքային տարածքը։',
     'Choose who to hand it to.': 'Ընտրեք, թե ում փոխանցել։',
     'You’re the owner already.': 'Դուք արդեն սեփականատերն եք։',
@@ -352,6 +379,22 @@ export const ERRORS_HY: ErrorWords = {
     'Only whoever installed the app on GitHub can connect it.': 'Միայն նա, ով տեղադրել է հավելվածը GitHub-ում, կարող է միացնել այն։',
     'That repository is linked to another project.': 'Այդ պահոցը կապված է այլ նախագծի։',
     'A sample project can’t be linked to a repository.': 'Օրինակ նախագիծը հնարավոր չէ կապել պահոցի։',
+    'Choose GitLab or Gitea, and give the repository’s address and an access token.':
+      'Ընտրեք GitLab կամ Gitea և նշեք պահոցի հասցեն ու մուտքի թոքենը։',
+    'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
+      'Սա պահոցի հասցե չէ։ Օգտագործեք այսպիսի հասցե՝ https://gitlab.com/group/project',
+    'Tuff can’t reach addresses on a private network from here.': 'Tuff-ն այստեղից չի կարող հասնել մասնավոր ցանցի հասցեներին։',
+    'Use an https address.': 'Օգտագործեք https հասցե։',
+    'Couldn’t reach that server. Check the address and try again.': 'Չհաջողվեց կապվել այդ սերվերի հետ։ Ստուգեք հասցեն և նորից փորձեք։',
+    'That token wasn’t accepted.': 'Այդ թոքենը չընդունվեց։',
+    'Couldn’t find that repository with this token.': 'Այս թոքենով այդ պահոցը չգտնվեց։',
+    'That server didn’t accept the request. Try again.': 'Սերվերը չընդունեց հարցումը։ Նորից փորձեք։',
+    'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
+      'Webhook ավելացնելու համար թոքենին անհրաժեշտ է Maintainer դերը (Gitea-ում՝ ադմինիստրատորի իրավունքներ)։',
+    'This project is linked to a GitHub repository. Unlink it first.': 'Այս նախագիծը կապված է GitHub-ի պահոցի։ Նախ անջատեք այն։',
+    'This project already has a repository. Disconnect it first.': 'Այս նախագիծն արդեն ունի պահոց։ Նախ անջատեք այն։',
+    'This project is linked to a GitLab or Gitea repository. Disconnect it first.':
+      'Այս նախագիծը կապված է GitLab-ի կամ Gitea-ի պահոցի։ Նախ անջատեք այն։',
     'Somebody you chose isn’t on this project.': 'Ձեր ընտրած մարդկանցից մեկն այս նախագծում չէ։',
     'A project needs at least one tool.': 'Նախագծին անհրաժեշտ է առնվազն մեկ գործիք։',
     'A link starts with http:// or https://.': 'Հղումը սկսվում է http://-ով կամ https://-ով։',
@@ -367,6 +410,9 @@ export const ERRORS_HY: ErrorWords = {
     'Not a reminder this event can have.': 'Այս միջոցառումը չի կարող ունենալ այդպիսի հիշեցում։',
     'Not a time zone.': 'Սա ժամային գոտի չէ։',
     'This event can’t be saved as it is.': 'Այս միջոցառումը հնարավոր չէ պահել այնպես, ինչպես կա։',
+    'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
+      'Այս միջոցառումը փոխվել է այն կարդալուց հետո։ Կարդացեք նորից և գրեք նշումները կամ մասնակիցներին ըստ այն բանի, ինչ կա հիմա։',
+    'You can put up to 20 reactions on a task.': 'Առաջադրանքին կարող եք դնել մինչև 20 արձագանք։',
     'The end is before the start.': 'Ավարտը սկզբից առաջ է։',
     'That sprint belongs to another project.': 'Այդ սպրինտը պատկանում է այլ նախագծի։',
     'A task can’t wait on itself.': 'Առաջադրանքը չի կարող սպասել ինքն իրեն։',
@@ -378,6 +424,9 @@ export const ERRORS_HY: ErrorWords = {
     'Couldn’t move the task there. Try again.': 'Չհաջողվեց տեղափոխել առաջադրանքն այնտեղ։ Նորից փորձեք։',
     'Couldn’t put the task there. Try again.': 'Չհաջողվեց տեղադրել առաջադրանքն այնտեղ։ Նորից փորձեք։',
     'The end date can’t be before the start date.': 'Ավարտի ամսաթիվը չի կարող լինել սկզբի ամսաթվից առաջ։',
+    'A copied comment keeps the words it was copied with.': 'Պատճենված մեկնաբանությունը պահպանում է այն բառերը, որոնցով պատճենվել է։',
+    'A task with more than 1,000 comments can’t be copied with them.':
+      '1000-ից ավելի մեկնաբանություն ունեցող առաջադրանքը չի կարող պատճենվել դրանց հետ։',
     'Choose another list to move the tasks to.': 'Ընտրեք այլ ցուցակ՝ առաջադրանքներն այնտեղ տեղափոխելու համար։',
     'Choose where to move this list’s tasks.': 'Ընտրեք, թե ուր տեղափոխել այս ցուցակի առաջադրանքները։',
     'Import isn’t available yet.': 'Ներմուծումը դեռ հասանելի չէ։',
@@ -526,6 +575,10 @@ export const ERRORS_HY: ErrorWords = {
     'a sprint from another project': 'այլ նախագծի սպրինտ',
     'a task from another project': 'այլ նախագծի առաջադրանք',
     'a folder from another project': 'այլ նախագծի թղթապանակ',
+    'Say on: true or false.': 'Նշեք on՝ true կամ false։',
+    'Only an agent with a runner can do this.': 'Դա կարող է անել միայն runner ունեցող գործակալը։',
+    'Only whoever connected this agent or the owner can change this.': 'Սա կարող է փոխել միայն այս գործակալին միացնողը կամ սեփականատերը։',
+    'a copied comment keeps the words it was copied with': 'Պատճենված մեկնաբանությունը պահպանում է այն բառերը, որոնցով պատճենվել է։',
     /* A tree that would not be one — migration 353. */
     'not a folder': 'թղթապանակ չէ',
     'a deleted folder': 'ջնջված թղթապանակ',

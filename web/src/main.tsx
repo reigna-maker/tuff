@@ -62,6 +62,9 @@ if (macDoor) history.replaceState(null, '', '/signin')
 /* A document shared to the web. */
 const PublicDoc = lazy(() => import('./ui/PublicDoc.jsx').then((m) => ({ default: m.PublicDoc })))
 const shared = /^\/d\/([A-Za-z0-9_-]+)\/?$/.exec(location.pathname)?.[1]
+/* A project's board shared to the web. */
+const PublicBoard = lazy(() => import('./ui/PublicBoard.jsx').then((m) => ({ default: m.PublicBoard })))
+const sharedBoard = /^\/s\/([A-Za-z0-9_-]{24})\/?$/.exec(location.pathname)?.[1]
 /* A project's feedback page, and the page its mailed link opens.
    Read by anybody, never counted. */
 const FeedbackPage = lazy(() => import('./ui/FeedbackPage.jsx').then((m) => ({ default: m.FeedbackPage })))
@@ -103,6 +106,7 @@ const app =
   !settingUp &&
   !['/signup', '/forgot', '/oauth/authorize'].includes(path) &&
   !shared &&
+  !sharedBoard &&
   !feedbackAt &&
   !resetting &&
   !confirming
@@ -128,6 +132,8 @@ const page = invited ? (
     <Connect />
   ) : shared ? (
     <PublicDoc token={shared} />
+  ) : sharedBoard ? (
+    <PublicBoard token={sharedBoard} />
   ) : feedbackAt ? (
     feedbackAt[2] ? (
       <FeedbackConfirm slug={feedbackAt[1]!} token={feedbackAt[2]} />

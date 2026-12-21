@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: 'カレンダー',
+  status: 'ステータス',
+  month: '月',
+  week: '週',
+  agenda: '予定リスト',
+  tomorrow: '明日',
+  show: '表示',
+  showTasks: 'タスク',
+  showEvents: '予定',
+  people: 'メンバー',
+  showOnTask: '各タスクに表示',
+  repeats: '繰り返し',
+  previousMonth: '前の月',
+  nextMonth: '次の月',
+  previousWeek: '前の週',
+  nextWeek: '次の週',
+  noDate: '日付なし',
+  noneWithoutDate: 'すべてのタスクに日付があります',
+  more: (n: number) => `ほか${n}件`,
+  addOn: (day: string) => `${day}にタスクを追加`,
+  addEventOn: (day: string) => `${day}に予定を追加`,
+  nothingThisMonth: '今月は何もありません',
+  nothingThisMonthBody: '日付のあるタスクがここに表示されます。',
+  agendaEmpty: 'カレンダーは空です',
+  agendaEmptyEvents: '追加した予定が日付順にここに表示されます。',
+  agendaEmptyBoth: '予定と日付のあるタスクが日付順にここに表示されます。',
+  agendaEmptyTasks: '日付のあるタスクが日付順にここに表示されます。',
+}

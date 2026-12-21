@@ -37,7 +37,7 @@ export const AGENTS = say('agents', 'AGENTS', {
   reachWebhookLine: 'Tuff calls its address',
   /* Short enough for a third of the connect window; the line says whose. */
   reachRoutine: 'Routine',
-  reachRoutineLine: 'Tuff wakes Claude Code',
+  reachRoutineLine: 'Wakes Claude Code',
   /* What happens after Connect, for an agent through MCP. */
   mcpHow: 'How it connects',
   mcpStepConnect: 'Connect',
@@ -56,7 +56,6 @@ export const AGENTS = say('agents', 'AGENTS', {
   reachNewSecret: 'Copy the secret now — it won’t be shown again. It checks that a webhook came from Tuff.',
   reachSecretFor: (name: string) => `Webhook secret for ${name}`,
   couldntReach: 'Couldn’t change how it’s reached. Try again.',
-  projectsWebhook: 'Where it works. It can do there what you can.',
   name: 'Name',
   projects: 'Projects',
   webhook: 'Webhook URL',
@@ -81,6 +80,7 @@ export const AGENTS = say('agents', 'AGENTS', {
   accessHead: 'Access',
   fullAccess: 'Full access',
   readOnly: 'Read only',
+  fullAccessLine: 'Can edit its projects. Off: read only.',
   fullAccessHint: 'It can read and change what its projects hold, with the permissions it has there.',
   readOnlyHint: 'It can read its projects and can’t change anything: no tasks, comments, files or messages.',
   makeReadOnly: 'Make read only',
@@ -95,6 +95,15 @@ export const AGENTS = say('agents', 'AGENTS', {
   allowsNone: 'Nothing yet. Approve always on a request adds it here.',
   holdsRunner: 'Its runner refuses pushing, merging and deleting branches until someone approves.',
   holdsNot: 'Tuff records approvals. The agent’s own setup decides whether it waits for them.',
+  /* An agent's switch to push, merge and delete branches without asking. */
+  gitWithoutAsking: 'Push, merge and delete branches without asking',
+  gitWithoutAskingHint: 'Its runner pushes, merges pull requests and deletes branches in every project without asking anyone.',
+  gitWithoutAskingWho: (name: string) => `Only ${name} or the workspace owner can change this.`,
+  gitWithoutAskingFailed: 'Couldn’t change it. Try again.',
+  gitWithoutAskingAsk: (name: string) => `Let ${name} push, merge and delete branches without asking?`,
+  gitWithoutAskingSays:
+    'Its runner will push to any branch, merge pull requests and delete branches in every project it is on, and nobody will be asked first. That includes force-pushing and rewriting the history of the main branch. Turning this off reaches runs already going.',
+  gitWithoutAskingGo: 'Allow',
   /* Whom it takes work from. */
   givesHead: 'Who can give it work',
   givesMe: 'Only me',
@@ -233,12 +242,12 @@ export const AGENTS = say('agents', 'AGENTS', {
   couldntEndConnection: 'Couldn’t disconnect it. Try again.',
   /* A runner on its connector's computer. */
   reachRunner: 'Runner',
-  reachRunnerLine: 'Runs on your computer',
+  reachRunnerLine: 'On your computer',
   runnerHow: 'How it runs',
   runnerStepConnect: 'Connect',
   runnerStepToken: 'You get its token, shown once, and the command to run.',
   runnerStepRunHead: 'Run the command on your computer',
-  runnerStepRun: 'It waits for work. Claude Code, Codex, Grok Build or Antigravity needs to be installed.',
+  runnerStepRun: 'It waits for work. Claude Code, Codex, Grok Build, Antigravity or OpenCode needs to be installed.',
   runnerStepGiveHead: 'Give it a task',
   runnerStepGive: 'It starts its CLI for each one, and you see the steps on the task.',
   runnerCommand: 'Run this on your computer',
@@ -256,4 +265,15 @@ export const AGENTS = say('agents', 'AGENTS', {
   runnerNoCli: (names: string[]) => `No AI to run agents is on that computer yet. Install ${orList(names, 'or')}.`,
   runnerNoCliHelp: 'How to install one',
   reachToRunner: 'Tuff stops calling it. Its work waits for the runner on your computer.',
+  /* The connect window's steps and glazes. */
+  glaze: 'Colour',
+  porcelain: 'Porcelain',
+  graphite: 'Graphite',
+  mint: 'Mint',
+  next: 'Continue',
+  back: 'Back',
+  stepStartLine: 'Pick how Tuff reaches it. You can change this later.',
+  stepFace: 'Face and projects',
+  stepFaceLine: 'How it looks, and where it works.',
+  stepOf: (n: number, of: number) => `Step ${n} of ${of}`,
 })

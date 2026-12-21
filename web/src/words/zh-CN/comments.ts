@@ -7,6 +7,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: '写下回复…',
   edited: '已编辑',
   note: '备注 · 不会唤醒智能体',
+  copied: '已复制',
+  copiedFrom: (handle: string) => `复制自 ${handle}`,
   more: '更多',
   remove: '移除',
   deleted: '评论已删除',

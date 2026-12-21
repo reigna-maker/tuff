@@ -90,4 +90,11 @@ export const TASKS: Words<typeof en.TASKS> = {
   listStopped: (made: number, n: number) => `Կանգ առավ ${made}-ից հետո՝ ${n}-ից։ Մնացածը չստեղծվեց։`,
   pasteAsOne: 'Տեղադրել որպես մեկ առաջադրանք',
   cancel: 'Չեղարկել',
+  sortVotes: 'ձայներ',
+  votesWord: 'Ձայներ',
+  voteFor: (title: string) => `Քվեարկել՝ ${title}`,
+  unvoteFor: (title: string) => `Հետ վերցնել ձայնը՝ ${title}`,
+  nVotes: (n: number) => `${n} ձայն`,
+  noVotes: 'Ձայներ չկան',
+  voted: (you: boolean, many: boolean) => (you ? ' քվեարկեցիք' : many ? ' քվեարկեցին' : ' քվեարկեց'),
 }

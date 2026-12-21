@@ -22,6 +22,15 @@ export const PROJECT_SAID = say('project', 'PROJECT_SAID', {
   /* Whose, when it narrows a kind to nothing. */
   noneMine: 'Nothing you added here yet.',
   noneShared: 'Nothing from others here yet.',
+  /* A project's home. */
+  viewActivity: 'View activity',
+  activeLately: 'Active in the last 30 days',
+  homeNoTasks: 'No tasks yet.',
+  homeNoMessages: 'No messages yet.',
+  homeNoEvents: 'Nothing coming up.',
+  homeNoFiles: 'No files yet.',
+  homeNoPosts: 'No announcements yet.',
+  homeAttachment: 'Attachment',
   /* Leaving a project. */
   leaveProject: 'Leave project',
   /* The project's column folded into the sidebar and back.

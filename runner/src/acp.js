@@ -2,9 +2,9 @@
  * The Agent Client Protocol (https://agentclientprotocol.com): JSON-RPC
  * 2.0 over the program's standard input and output, one message a line —
  * the way Zed and JetBrains drive an agent. Grok Build (`grok agent
- * stdio`), Cursor (`agent acp`) and Antigravity (`agy acp`) speak it, so
- * one module drives all three. Claude Code and Codex keep the direct
- * launch they have (`run.js`).
+ * stdio`), Cursor (`agent acp`), OpenCode (`opencode acp`) and Antigravity
+ * (`agy acp`) speak it, so one module drives all four. Claude Code and
+ * Codex keep the direct launch they have (`run.js`).
  *
  * A run is `initialize`, then `session/new` with the working folder and
  * the agent's Tuff as its one MCP server — `tuff_agent`, over HTTP, its
@@ -48,22 +48,32 @@
  * `tuff_agent` without asking, while one of those exists — or on a server
  * in no config, like Grok Build's own `cursor` — has its run cancelled.
  * Only Grok Build was seen asking before every MCP tool (1.0.92, tried
- * live): Cursor and Antigravity were not, so neither starts while such a
- * server is in its config. A server of the person's whose name starts
+ * live): Cursor, OpenCode and Antigravity were not, so none starts while
+ * such a server is in its config.
+ *
+ * OpenCode allows every tool without asking unless its config says
+ * otherwise, so it is started with the runner's own config in its
+ * environment, which makes it ask about every one (`opencodeConfig`), and
+ * a careful run does not start while a config of the person's that
+ * outranks it would let a tool through (`opencodePreflight`). Its calls
+ * are judged by its own name for the tool (`opencodeTool`): it names an
+ * MCP tool `<server>_<tool>`, and a shell's title is its command. A server of the person's whose name starts
  * `tuff_agent` stops every run before it starts, as it could stand in for
  * the agent's own.
  *
  * Nothing in this file writes a file.
  */
 import { readdirSync, readFileSync, realpathSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { createRequire } from 'node:module'
+import { randomBytes } from 'node:crypto'
+import { homedir, userInfo } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import { flat, MCP_NAME, mcpUrl, modelId, sessionId, thinking } from './fields.js'
+import { cliSession, flat, fullPath, MCP_NAME, mcpUrl, modelId, thinking } from './fields.js'
 import { agyServers, claudeServers, jsonc, parseCodexToml, pointsAt, tomlEntries, tomlStringsOf } from './mcp.js'
 import { cut, SEARCHED } from './stream.js'
 
 /** The CLIs driven over ACP. Antigravity only when the settings file says `"experimental_agy": "acp"`. */
-export const ACP_CLIS = ['grok', 'cursor', 'agy']
+export const ACP_CLIS = ['grok', 'cursor', 'opencode', 'agy']
 export const isAcp = (cli, settings = {}) => ACP_CLIS.includes(cli) && (cli !== 'agy' || settings.experimental_agy === 'acp')
 
 /**
@@ -108,6 +118,7 @@ export const PROTECTED_DIRS = [
   '.grok',
   '.claude',
   '.cursor',
+  '.opencode',
   '.codex',
   '.gemini',
   '.agents',
@@ -121,6 +132,8 @@ export const PROTECTED_DIRS = [
 ]
 export const PROTECTED_FILES = [
   '.mcp.json',
+  'opencode.json',
+  'opencode.jsonc',
   '.envrc',
   '.pre-commit-config.yaml',
   'lefthook.yml',
@@ -159,7 +172,21 @@ const realOr = (d) => {
  * Antigravity take the model and the effort over the protocol
  * (`session/set_config_option`), not as flags.
  */
-export function acpArgv(cli, { model, effort, dirs = [], preset = 'careful' } = {}) {
+/**
+ * `opencode acp`. OpenCode 1 serves its HTTP API beside it, where its
+ * global config's `server` block says — any address, mDNS, more CORS —
+ * and its own flags win over that block: it is held to loopback, a port of
+ * its own and no mDNS (and to a password, `acpEnv`). OpenCode 2's `acp`
+ * starts its server on loopback itself and takes none of those flags, so
+ * it gets none; a version not told is taken for 1, as a flag 2 refuses
+ * fails the start where a server open to the network would not.
+ */
+export function opencodeArgv(version) {
+  const major = majorOf(version)
+  return major !== null && major >= 2 ? ['acp'] : ['acp', '--hostname=127.0.0.1', '--port=0', '--no-mdns']
+}
+
+export function acpArgv(cli, { model, effort, dirs = [], preset = 'careful', version = null } = {}) {
   const m = modelId(model)
   if (cli === 'grok') {
     const e = ACP_EFFORT.grok[thinking(effort)] ?? null
@@ -174,22 +201,52 @@ export function acpArgv(cli, { model, effort, dirs = [], preset = 'careful' } = 
     ]
   }
   if (cli === 'cursor') return ['acp']
+  /* OpenCode takes the model and the effort over the protocol too; its rules for the run are in its environment (`acpEnv`). */
+  if (cli === 'opencode') return opencodeArgv(version)
   if (cli === 'agy') {
-    const more = dirs.filter((d) => typeof d === 'string' && d.startsWith('/') && !/[\0\n\r]/.test(d)).map((d) => `--add-dir=${d}`)
+    const more = dirs.filter((d) => fullPath(d)).map((d) => `--add-dir=${d}`)
     return ['acp', ...more]
   }
   throw new Error(`unknown ACP CLI ${cli}`)
 }
 
-/* What each program keeps of its own variables: what signing in needs, nothing that sets its rules. */
-const KEEP = { grok: ['GROK_AUTH_PATH', 'GROK_HOME'], cursor: ['CURSOR_API_KEY'], agy: [] }
+/* What each program keeps of its own variables: what signing in needs, nothing that sets its rules. OpenCode's sign-in is in its data folder, and Windows's Git Bash is where it finds a shell. */
+const KEEP = { grok: ['GROK_AUTH_PATH', 'GROK_HOME'], cursor: ['CURSOR_API_KEY'], opencode: ['OPENCODE_GIT_BASH_PATH'], agy: [] }
+
+/**
+ * OpenCode's config for one run, in its environment
+ * (`OPENCODE_CONFIG_CONTENT`), which outranks every config file of the
+ * person's but the managed ones, in OpenCode 1 and 2.
+ * Every tool asks, in its built-in agent `build` too; the
+ * built-in agent runs, not one a config names; nothing is shared to
+ * opencode.ai; it does not update itself. OpenCode 2's Code Mode is
+ * denied (`execute`): its program calls MCP tools under its own name, so
+ * the agent's Tuff could not be told from another server's; denied, its
+ * tools are offered one by one. Written in OpenCode 1's shape, which 2
+ * reads — `"*": "ask"` is 2's `{ action: "*", resource: "*", effect:
+ * "ask" }` — the deny after it, as the last rule that matches wins.
+ * Nothing of the claim's, no path and no token.
+ */
+const OPENCODE_RULES = { '*': 'ask', execute: 'deny' }
+export const OPENCODE_CONFIG = {
+  permission: OPENCODE_RULES,
+  agent: { build: { permission: OPENCODE_RULES } },
+  default_agent: 'build',
+  share: 'disabled',
+  autoupdate: false,
+}
 
 /**
  * The environment, less what `childEnv` took and every inherited
- * `GROK_*` and `CURSOR_*` variable — they can set either program's mode,
- * sandbox, config overlay and MCP servers — but what signing in needs:
- * Grok Build's `GROK_AUTH_PATH` and `GROK_HOME` (where its sign-in and
- * config live, which the runner reads too), Cursor's `CURSOR_API_KEY`.
+ * `GROK_*`, `CURSOR_*` and `OPENCODE_*` variable — they can set each
+ * program's mode, sandbox, config file, config overlay, permissions and
+ * MCP servers — but what signing in needs: Grok Build's `GROK_AUTH_PATH`
+ * and `GROK_HOME` (where its sign-in and config live, which the runner
+ * reads too), Cursor's `CURSOR_API_KEY`; and OpenCode's
+ * `OPENCODE_GIT_BASH_PATH`, the shell it finds on Windows.
+ *
+ * OpenCode is then given the runner's config for the run
+ * (`OPENCODE_CONFIG`) and `OPENCODE_DISABLE_AUTOUPDATE`.
  *
  * Grok Build is then given its own switches, each a name its guide gives
  * (`~/.grok/docs/user-guide`, 1.0.92), which outrank every config file but
@@ -211,7 +268,7 @@ export function acpEnv(cli, env, { preset = 'careful', more = [] } = {}) {
   const keep = KEEP[cli] ?? []
   const out = {}
   for (const [k, v] of Object.entries(env)) {
-    if (/^(GROK|CURSOR)_/i.test(k) && !keep.includes(k)) continue
+    if (/^(GROK|CURSOR|OPENCODE)_/i.test(k) && !keep.includes(k)) continue
     out[k] = v
   }
   if (cli === 'grok') {
@@ -238,6 +295,12 @@ export function acpEnv(cli, env, { preset = 'careful', more = [] } = {}) {
       Object.assign(out, { GROK_SUBAGENTS: '0', GROK_WORKFLOWS: '0', GROK_WEB_FETCH: '0' })
       if (!more.length) out.GROK_SANDBOX = 'workspace'
     }
+  }
+  if (cli === 'opencode') {
+    out.OPENCODE_CONFIG_CONTENT = JSON.stringify(OPENCODE_CONFIG)
+    out.OPENCODE_DISABLE_AUTOUPDATE = '1'
+    /* OpenCode 1's HTTP server asks for this, new for each run, of whatever calls it. */
+    out.OPENCODE_SERVER_PASSWORD = randomBytes(24).toString('base64url')
   }
   return out
 }
@@ -319,6 +382,132 @@ export function grokServers({ dirs, home, env = {}, system = '/etc/grok' }) {
   return { servers, unreadable }
 }
 
+/* OpenCode's managed settings: macOS's, then Linux's — read on either, as a file that is not there is nothing. */
+export const OPENCODE_MANAGED = ['/Library/Application Support/opencode', '/etc/opencode']
+const OPENCODE_NAMES = ['opencode.json', 'opencode.jsonc']
+
+/*
+ * An XDG folder as OpenCode takes it: the variable as written, a relative
+ * one from the folder OpenCode starts in (the working folder), or the
+ * default under home.
+ */
+const xdg = (env, key, cwd, fallback) => (env[key] ? resolve(cwd ?? process.cwd(), env[key]) : fallback)
+
+/** OpenCode's own folder of config: `$XDG_CONFIG_HOME/opencode`, or `~/.config/opencode`. */
+export const opencodeHome = (home, env = {}, cwd) => join(xdg(env, 'XDG_CONFIG_HOME', cwd, join(home, '.config')), 'opencode')
+
+/** Where OpenCode keeps its data — its database among it: `$XDG_DATA_HOME/opencode`, or `~/.local/share/opencode`. */
+export const opencodeData = (home, env = {}, cwd) => join(xdg(env, 'XDG_DATA_HOME', cwd, join(home, '.local', 'share')), 'opencode')
+
+/* macOS's managed preferences for OpenCode (an MDM profile), the person's own first. */
+export const opencodePlists = (user) => [
+  ...(user && !user.includes('/') && user !== '.' && user !== '..'
+    ? [join('/Library/Managed Preferences', user, 'ai.opencode.managed.plist')]
+    : []),
+  '/Library/Managed Preferences/ai.opencode.managed.plist',
+]
+const userName = () => {
+  try {
+    return userInfo().username
+  } catch {
+    return null
+  }
+}
+
+/* As many of OpenCode 2's per-project folders (`project/<id>`) as are read. */
+const OVERLAYS_MOST = 200
+
+/**
+ * The folders OpenCode reads as its own, each holding `opencode.json(c)`
+ * and its agents, modes, commands, skills and plugins: its global folder,
+ * `~/.opencode` (OpenCode 1), each `.opencode` from each working folder up
+ * to the root, and OpenCode 2's per-project folders under the global one
+ * (`project/<id>`) — every one, as which id is this folder's is not told.
+ */
+export function opencodeFolders({ dirs, home, env = {} }) {
+  const g = opencodeHome(home, env, dirs[0])
+  const out = [g, join(home, '.opencode')]
+  for (const d of dirs) for (const up of upwards(d)) out.push(join(up, '.opencode'))
+  try {
+    for (const e of readdirSync(join(g, 'project'), { withFileTypes: true }).slice(0, OVERLAYS_MOST))
+      if (e.isDirectory() || e.isSymbolicLink()) out.push(join(g, 'project', e.name))
+  } catch {}
+  return [...new Set(out)]
+}
+
+/**
+ * Every OpenCode config file a run may load, each with where it is from:
+ * the global ones (`config.json`, `opencode.json`, `opencode.jsonc`),
+ * `opencode.json(c)` in each of its folders (`opencodeFolders`) and in each
+ * folder from the working folder up to the root, home included (OpenCode
+ * 2), and the managed ones.
+ */
+export function opencodeFiles({ dirs, home, env = {}, managed = OPENCODE_MANAGED }) {
+  const g = opencodeHome(home, env, dirs[0])
+  const out = [{ file: join(g, 'config.json'), source: 'user' }]
+  for (const f of opencodeFolders({ dirs, home, env }))
+    for (const n of OPENCODE_NAMES)
+      out.push({ file: join(f, n), source: f === g || !f.endsWith('.opencode') || f === join(home, '.opencode') ? 'user' : 'project' })
+  for (const d of dirs)
+    for (const up of upwards(d)) for (const n of OPENCODE_NAMES) out.push({ file: join(up, n), source: up === home ? 'user' : 'project' })
+  for (const m of managed) for (const n of OPENCODE_NAMES) out.push({ file: join(m, n), source: 'managed' })
+  const seen = new Set()
+  return out.filter(({ file }) => (seen.has(file) ? false : seen.add(file)))
+}
+
+/* A value OpenCode fills in from elsewhere when it loads a config: `{env:NAME}` or `{file:path}`. */
+const SUBSTITUTED = /\{(env|file):/
+const substituted = (v) => {
+  try {
+    return SUBSTITUTED.test(JSON.stringify(v) ?? '')
+  } catch {
+    return true
+  }
+}
+
+/* A server's config as OpenCode keeps it: an object, with a command, an address or a type. */
+const looksServer = (v) => Boolean(objectOf(v) && (v.type !== undefined || v.url !== undefined || v.command !== undefined))
+
+/**
+ * OpenCode's servers: `mcp` in each config (OpenCode 1: a server by name)
+ * and `mcp.servers` (OpenCode 2), JSON with comments. A key under `mcp`
+ * that holds no server (2's `timeout`) is not one. A server whose address,
+ * command or environment OpenCode fills in from elsewhere (`{env:…}`,
+ * `{file:…}`) is also `unsure`: where it reaches cannot be told. A managed
+ * preferences file of macOS is read as text, as one that cannot be parsed.
+ */
+export function opencodeServers({ dirs, home, env = {}, managed = OPENCODE_MANAGED, plists = opencodePlists(userName()) }) {
+  const servers = []
+  const unreadable = []
+  const unsure = []
+  const add = (name, config, source, file) => {
+    servers.push({ name, config, source })
+    const { headers: _, ...where } = config
+    if (substituted(where)) unsure.push({ name, file })
+  }
+  for (const file of plists) {
+    let t = null
+    try {
+      t = readFileSync(file, 'latin1')
+    } catch {}
+    if (t !== null) unreadable.push({ file, text: t })
+  }
+  for (const { file, source } of opencodeFiles({ dirs, home, env, managed })) {
+    const t = read(file)
+    if (t === null) continue
+    const v = jsonc(t)
+    if (v === undefined) {
+      unreadable.push({ file, text: t })
+      continue
+    }
+    const mcp = objectOf(objectOf(v)?.mcp) ?? {}
+    const native = objectOf(mcp.servers)
+    for (const [name, config] of Object.entries(native ?? {})) if (looksServer(config)) add(name, config, source, file)
+    for (const [name, config] of Object.entries(mcp)) if (looksServer(config)) add(name, config, source, file)
+  }
+  return { servers, unreadable, unsure }
+}
+
 /**
  * Claude Code's plugins' servers, which Grok Build loads whatever
  * `GROK_CLAUDE_MCPS_ENABLED` says (seen in `grok inspect`, 1.0.92: a
@@ -365,14 +554,25 @@ export function claudePluginServers({ home, env = {} }) {
  * reads Claude Code's and Cursor's), and a server counted that the
  * program does not load costs nothing but care.
  */
-export function acpServers({ cli, dir, more = [], home = homedir(), env = {} }) {
+export function acpServers({ cli, dir, more = [], home = homedir(), env = {}, plists }) {
   const dirs = [dir, ...more]
   const out = []
   const unreadable = []
+  const unsure = []
+  /* OpenCode loads its own config's servers and the ones handed to it over ACP, and no other
+     program's: neither Claude Code's, its plugins', Cursor's nor Grok Build's (the 1.19 and 2.5
+     sources). Counted for it, Tuff's own Claude Code plugin, named `tuff`, refused every OpenCode
+     run on a machine that has it — found in the first live run. */
+  if (cli === 'opencode') {
+    const got = opencodeServers({ dirs, home, env, ...(plists ? { plists } : {}) })
+    return { servers: got.servers, unreadable: got.unreadable, unsure: got.unsure ?? [] }
+  }
   for (const d of dirs) for (const [name, config] of claudeServers({ dir: d, home, env })) out.push({ name, config })
+  /* OpenCode's are not read for the others: none of them loads them. */
   for (const got of [cursorServers({ dirs, home }), grokServers({ dirs, home, env }), claudePluginServers({ home, env })]) {
     out.push(...got.servers)
     unreadable.push(...got.unreadable)
+    unsure.push(...(got.unsure ?? []))
   }
   if (cli === 'agy') {
     const got = agyServers({ dir, more, home })
@@ -380,7 +580,7 @@ export function acpServers({ cli, dir, more = [], home = homedir(), env = {} }) 
     /* A subagent's definition is text, not JSON: read as text like a file that cannot be parsed. */
     for (const f of got.files) if (f.value === undefined) unreadable.push({ file: f.file, text: f.text })
   }
-  return { servers: out, unreadable }
+  return { servers: out, unreadable, unsure }
 }
 
 /**
@@ -397,20 +597,48 @@ export const clashes = (name) =>
     .replace(/^_+/, '')
     .startsWith(MCP_NAME)
 
+/* A server's name as OpenCode makes it the head of a tool's name: every character but letters, digits, `_` and `-` as `_`. */
+export const opencodeName = (name) => (typeof name === 'string' ? name.replace(/[^A-Za-z0-9_-]/g, '_') : '')
+
+/* OpenCode's own tools whose names hold a `_`: a server named as their head would make a tool named as one of them. */
+const OPENCODE_JOINED = ['apply_patch', 'plan_enter', 'plan_exit', 'external_directory', 'doom_loop']
+
+/**
+ * OpenCode names a tool `<server>_<tool>`, so a server of the person's
+ * named `tuff`, any case, with a tool `agent_x` would read as the agent's
+ * own `tuff_agent_x`, and one named `apply` with a tool `patch` as its
+ * own `apply_patch`: for OpenCode those names are held as a clash too.
+ */
+export const opencodeClashes = (name) => {
+  if (typeof name !== 'string') return false
+  const n = opencodeName(name).toLowerCase()
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') === 'tuff' || OPENCODE_JOINED.some((j) => j.startsWith(`${n}_`))
+  )
+}
+
 /**
  * What a run must know before it starts: `ours`, the names of the
  * person's servers that reach this Tuff (with `unknown` when a config
  * that cannot be read names it); `theirs`, the names of the others, found
  * in a config; and `refuse`, why it may not start.
  */
-export function acpIsolation({ cli, dir, more = [], server, home = homedir(), env = {} }) {
-  const { servers, unreadable } = acpServers({ cli, dir, more, home, env })
+export function acpIsolation({ cli, dir, more = [], server, home = homedir(), env = {}, plists }) {
+  const { servers, unreadable, unsure } = acpServers({ cli, dir, more, home, env, plists })
   const ours = []
   const theirs = []
   let clash = false
+  let prefix = null
   for (const { name, config } of servers) {
     if (clashes(name)) {
       clash = true
+      continue
+    }
+    if (cli === 'opencode' && opencodeClashes(name)) {
+      prefix = name
       continue
     }
     let reaches = false
@@ -420,15 +648,20 @@ export function acpIsolation({ cli, dir, more = [], server, home = homedir(), en
     if (reaches && !ours.includes(name)) ours.push(name)
     else if (!reaches && !theirs.includes(name)) theirs.push(name)
   }
-  const unknown = unreadable.some(({ text }) => {
-    try {
-      return pointsAt(text, server)
-    } catch {
-      return false
-    }
-  })
+  const unknown =
+    unsure.length > 0 ||
+    unreadable.some(({ text }) => {
+      try {
+        return pointsAt(text, server)
+      } catch {
+        return false
+      }
+    })
   const refuse = []
   if (clash) refuse.push({ why: 'clash' })
+  if (prefix !== null) refuse.push({ why: 'prefix', names: [prefix] })
+  /* A server whose address OpenCode fills in from elsewhere may reach this Tuff: it is counted as one that does. */
+  if (unsure.length && !ASKS_BEFORE_MCP.has(cli)) refuse.push({ why: 'unsure', names: [...new Set(unsure.map((u) => u.name))] })
   if (!ASKS_BEFORE_MCP.has(cli) && (ours.length || unknown)) refuse.push({ why: 'unasked', names: ours })
   return { ours, theirs: theirs.filter((n) => !ours.includes(n)), unknown, refuse }
 }
@@ -592,6 +825,204 @@ export function grokPreflight({ dir, home = homedir(), env = {}, system = '/etc/
       if (t !== null && t.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#')))
         say(join(folder, n), 'saved "Always allow" answers')
     }
+  }
+  return found
+}
+
+/* OpenCode's tools that change nothing and reach nothing a careful run does not already allow: an allow rule for one of them opens nothing. */
+const OPENCODE_LOOKS = new Set(['read', 'glob', 'grep', 'list', 'todowrite', 'todoread', 'question'])
+/* As many agent files as are read in one folder. */
+const AGENT_FILES_MOST = 200
+
+/* The `.md` files under a folder, `depth` levels down at most. */
+function markdownUnder(dir, depth = 3, out = []) {
+  let entries = []
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return out
+  }
+  for (const e of entries.slice(0, AGENT_FILES_MOST)) {
+    if (out.length >= AGENT_FILES_MOST) break
+    const p = join(dir, e.name)
+    if (e.isDirectory() && depth > 0) markdownUnder(p, depth - 1, out)
+    else if (e.name.endsWith('.md')) out.push(p)
+  }
+  return out
+}
+
+/* The major version a `--version` said, or null when it said none. */
+export const majorOf = (version) => {
+  const m = typeof version === 'string' ? version.match(/(\d+)\.\d+/) : null
+  return m ? Number(m[1]) : null
+}
+
+/* Node's own SQLite (`node:sqlite`, Node 22.5 and later), or null: built in, not a dependency. Its experimental warning is kept off the runner's terminal. */
+const require = createRequire(import.meta.url)
+function nodeSqlite() {
+  const emit = process.emitWarning
+  process.emitWarning = (w, ...rest) => (/sqlite/i.test(String(w?.message ?? w)) ? undefined : emit.call(process, w, ...rest))
+  try {
+    return require('node:sqlite')
+  } catch {
+    return null
+  } finally {
+    process.emitWarning = emit
+  }
+}
+
+/* OpenCode 2's databases in its data folder: `opencode.db`, or `opencode-<channel>.db`. */
+function opencodeDatabases(data) {
+  try {
+    return readdirSync(data)
+      .filter((n) => /^opencode(-[A-Za-z0-9._-]+)?\.db$/.test(n))
+      .slice(0, 20)
+      .map((n) => join(data, n))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * The *Always allow* answers OpenCode 2 saved, from its database: every
+ * saved rule (`permission`: project, action, resource) whose action is
+ * not one that only looks, of any project — which id OpenCode gives this
+ * folder is not told, so every project's counts. `{ allows, unread }`:
+ * `unread` names the database when it is there and cannot be read
+ * (`node:sqlite` missing, the file locked or not of this shape).
+ */
+export function opencodeSaved({ data, sqlite = nodeSqlite } = {}) {
+  const allows = []
+  for (const file of opencodeDatabases(data)) {
+    const lib = sqlite()
+    if (!lib?.DatabaseSync) return { allows, unread: file }
+    let db = null
+    try {
+      db = new lib.DatabaseSync(file, { readOnly: true })
+      const table = db.prepare("select name from sqlite_master where type = 'table' and name = 'permission'").get()
+      if (!table) continue
+      for (const r of db.prepare('select project_id, action, resource from permission limit 1000').all())
+        if (!OPENCODE_LOOKS.has(String(r.action))) allows.push({ file, action: String(r.action), resource: String(r.resource) })
+    } catch {
+      return { allows, unread: file }
+    } finally {
+      try {
+        db?.close()
+      } catch {}
+    }
+  }
+  return { allows, unread: null }
+}
+
+/**
+ * Before a careful OpenCode run: every rule of the person's that would let
+ * OpenCode run a tool without asking past the runner's own config — each
+ * as `{ file, rule }`, none when it may start. The managed settings
+ * outrank the runner's config, and in OpenCode 1 an agent's own
+ * permission outranks the global one and a key written after `*` wins
+ * over it, so any allow counts, wherever it is:
+ *
+ * - OpenCode 1's `permission` (a word, or an object of words and of
+ *   patterns), OpenCode 2's `permissions` list, the old `tools` switches
+ *   (`"bash": true`), the same in each agent and mode (`agent`, `mode`,
+ *   `agents`) — and any of them OpenCode fills in from elsewhere
+ *   (`{env:…}`, `{file:…}`), which cannot be told;
+ * - an agent's or a mode's own file (`agent/`, `agents/`, `mode/`,
+ *   `modes/` in each of OpenCode's folders) whose front matter allows
+ *   anything or turns a tool on;
+ * - macOS's managed preferences for OpenCode, which are not read;
+ * - from OpenCode 2 (or a version not told), the *Always allow* answers
+ *   saved in its database (`opencodeSaved`), and the database itself when
+ *   it is there and cannot be read.
+ *
+ * An allow for a tool that only looks (`OPENCODE_LOOKS`) is not counted.
+ */
+export function opencodePreflight({
+  dir,
+  home = homedir(),
+  env = {},
+  managed = OPENCODE_MANAGED,
+  plists = opencodePlists(userName()),
+  version = null,
+  sqlite,
+} = {}) {
+  const found = []
+  const say = (file, rule) => {
+    if (found.length < 50) found.push({ file, rule })
+  }
+  const elsewhere = (file, where, v) => {
+    if (!substituted(v)) return false
+    say(file, `${where} filled in from elsewhere`)
+    return true
+  }
+  const permission = (file, where, p) => {
+    if (elsewhere(file, where, p)) return
+    if (typeof p === 'string') {
+      if (p === 'allow') say(file, `${where} "allow"`)
+      return
+    }
+    for (const [action, raw] of Object.entries(objectOf(p) ?? {}).slice(0, 1000)) {
+      if (OPENCODE_LOOKS.has(action)) continue
+      if (raw === 'allow') say(file, `${where} ${flat(action, 40)}: "allow"`)
+      else
+        for (const [pattern, effect] of Object.entries(objectOf(raw) ?? {}).slice(0, 1000))
+          if (effect === 'allow') say(file, `${where} ${flat(action, 40)} "${flat(pattern, 60)}": "allow"`)
+    }
+  }
+  const permissions = (file, where, list) => {
+    if (elsewhere(file, where, list)) return
+    for (const r of Array.isArray(list) ? list.slice(0, 1000) : [])
+      if (objectOf(r) && r.effect === 'allow' && !OPENCODE_LOOKS.has(String(r.action)))
+        say(file, `${where} ${flat(String(r.action), 40)} "${flat(String(r.resource ?? '*'), 60)}": "allow"`)
+  }
+  /* OpenCode 1's old switches: a tool turned on runs as the permission it has, which an old config meant as allowed. */
+  const tools = (file, where, t) => {
+    if (elsewhere(file, where, t)) return
+    for (const [name, on] of Object.entries(objectOf(t) ?? {}).slice(0, 1000))
+      if (on === true && !OPENCODE_LOOKS.has(name)) say(file, `${where} ${flat(name, 40)}: true`)
+  }
+  for (const { file } of opencodeFiles({ dirs: [dir], home, env, managed })) {
+    const t = read(file)
+    if (t === null) continue
+    const v = objectOf(jsonc(t))
+    if (!v) {
+      say(file, 'a file that cannot be read')
+      continue
+    }
+    permission(file, 'permission', v.permission)
+    permissions(file, 'permissions', v.permissions)
+    tools(file, 'tools', v.tools)
+    for (const key of ['agent', 'mode', 'agents']) {
+      if (elsewhere(file, key, v[key])) continue
+      for (const [name, a] of Object.entries(objectOf(v[key]) ?? {}).slice(0, 200)) {
+        permission(file, `${key} ${flat(name, 40)} permission`, objectOf(a)?.permission)
+        permissions(file, `${key} ${flat(name, 40)} permissions`, objectOf(a)?.permissions)
+        tools(file, `${key} ${flat(name, 40)} tools`, objectOf(a)?.tools)
+      }
+    }
+  }
+  /* The agents' and modes' own files: front matter that allows anything or turns a tool on, read as text. */
+  for (const f of opencodeFolders({ dirs: [dir], home, env }))
+    for (const sub of ['agent', 'agents', 'mode', 'modes'])
+      for (const file of markdownUnder(join(f, sub))) {
+        const t = read(file)
+        const front = t?.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/)?.[1]
+        if (!front) continue
+        if (/\bpermissions?\s*:/.test(front) && /\ballow\b/.test(front)) say(file, 'an agent that allows a tool without asking')
+        else if (/\btools\s*:/.test(front) && /:\s*true\b/.test(front)) say(file, 'an agent that turns a tool on')
+        else if (SUBSTITUTED.test(front)) say(file, 'an agent filled in from elsewhere')
+      }
+  for (const file of plists) {
+    try {
+      readFileSync(file)
+      say(file, 'managed preferences the runner does not read')
+    } catch {}
+  }
+  const major = majorOf(version)
+  if (major === null || major >= 2) {
+    const saved = opencodeSaved({ data: opencodeData(home, env, dir), ...(sqlite ? { sqlite } : {}) })
+    if (saved.unread) say(saved.unread, '"Always allow" answers that cannot be read')
+    for (const a of saved.allows) say(a.file, `a saved "Always allow" for ${flat(a.action, 40)} "${flat(a.resource, 60)}"`)
   }
   return found
 }
@@ -864,6 +1295,10 @@ const NOT_PATH = new Set([
   'content',
   'old_string',
   'new_string',
+  /* OpenCode's edit and patch: text, not places (a patch's files are its `locations`). */
+  'oldString',
+  'newString',
+  'patchText',
   'text',
   'pattern',
   'glob',
@@ -985,7 +1420,9 @@ const LOOKS = new Set(['read', 'search'])
  * handed. What makes a call the agent's Tuff is `mcpTarget`'s: never what
  * the model wrote alone.
  */
-export function decide(tc, { preset = 'careful', roots = [], base, ours = [], theirs = [], isolate = true, unknown = false } = {}) {
+export function decide(tc, policy = {}) {
+  if (policy.cli === 'opencode') return decideOpencode(tc, policy)
+  const { preset = 'careful', roots = [], base, ours = [], theirs = [], isolate = true, unknown = false } = policy
   const careful = preset !== 'trusted'
   const esc = escapeOf(tc)
   if (esc === 'both' || (esc && careful)) return { allow: false, why: 'escape', escape: true }
@@ -1001,19 +1438,29 @@ export function decide(tc, { preset = 'careful', roots = [], base, ours = [], th
   const name = grokName(tc)
   if (!careful) return { allow: true, why: 'trusted' }
   if (name && !knownGrok(name)) return { allow: false, why: 'unknown_tool' }
+  const kind = (name && GROK_KIND[name]) ?? (typeof tc?.kind === 'string' ? tc.kind.toLowerCase() : 'other')
+  /* Grok Build's grep searches the working folder when it is given none. */
+  return carefully(tc, kind, { roots, at: base ?? roots[0], harmless: Boolean(name && GROK_HARMLESS.has(name)), here: name === 'grep' })
+}
+
+/**
+ * Careful's answer to a call that is no MCP tool, by what it does
+ * (`kind`): a look or an edit by the paths it names, inside the working
+ * folders and never one careful protects; a thought when it carries no
+ * path and nothing that acts; a harmless tool when its paths are inside;
+ * anything else refused. `here` is a search that, given no path, searches
+ * the working folder.
+ */
+function carefully(tc, kind, { roots, at, harmless = false, here = false }) {
   let paths = pathsOf(tc)
   if (paths.length > PATHS_MAX) return { allow: false, why: 'too_many' }
-  const at = base ?? roots[0]
-  if (name && GROK_HARMLESS.has(name))
-    return paths.every((p) => placed(p, roots, at)) ? { allow: true, why: 'harmless' } : { allow: false, why: 'outside' }
-  const kind = (name && GROK_KIND[name]) ?? (typeof tc?.kind === 'string' ? tc.kind.toLowerCase() : 'other')
+  if (harmless) return paths.every((p) => placed(p, roots, at)) ? { allow: true, why: 'harmless' } : { allow: false, why: 'outside' }
   if (kind === 'think') {
     const raw = objectOf(tc?.rawInput) ?? {}
     return paths.length || ACTS.some((k) => raw[k] !== undefined) ? { allow: false, why: 'think' } : { allow: true, why: 'think' }
   }
   if (LOOKS.has(kind)) {
-    /* Grok Build's grep searches the working folder when it is given none. */
-    if (!paths.length && name === 'grep' && at) paths = [at]
+    if (!paths.length && here && at) paths = [at]
     if (!paths.length) return { allow: false, why: 'no_path' }
     return paths.every((p) => placed(p, roots, at)) ? { allow: true, why: 'look' } : { allow: false, why: 'outside' }
   }
@@ -1027,6 +1474,156 @@ export function decide(tc, { preset = 'careful', roots = [], base, ours = [], th
     return { allow: true, why: 'edit' }
   }
   return { allow: false, why: kind === 'execute' ? 'command' : kind }
+}
+
+/* ------------------------------------------------------------- OpenCode */
+
+/**
+ * OpenCode's name for a call, as the runner keeps it on the call: a
+ * symbol, so nothing the program sends can set it (`stampOpencode`). An
+ * empty string is a call whose name could not be told.
+ */
+export const OPENCODE_NAME = Symbol('opencode tool')
+
+/* A tool's name as OpenCode makes one: letters, digits, `_` and `-`. */
+const OPENCODE_TOOL = /^[A-Za-z0-9_-]{1,128}$/
+
+/* What each of OpenCode's own tools does, by its name (OpenCode 1.19 and 2.5). */
+const OPENCODE_KIND = {
+  read: 'read',
+  glob: 'search',
+  grep: 'search',
+  list: 'search',
+  context: 'search',
+  edit: 'edit',
+  write: 'edit',
+  patch: 'edit',
+  apply_patch: 'edit',
+  multiedit: 'edit',
+  bash: 'execute',
+  shell: 'execute',
+  /* A language server runs the project's own code. */
+  lsp: 'execute',
+  webfetch: 'fetch',
+  websearch: 'fetch',
+  codesearch: 'fetch',
+}
+/* Its tools that change nothing and reach nothing: its to-do list, a question (which nobody here answers), a call it could not read. */
+const OPENCODE_HARMLESS = new Set(['todowrite', 'todoread', 'question', 'invalid'])
+/* Its subagent: refused under careful. */
+const OPENCODE_SUBAGENT = new Set(['task', 'subagent'])
+/* Its own others, refused under careful: a skill's files, a folder outside, a call repeated, several calls at once, a change of agent, and Code Mode's `execute`. */
+const OPENCODE_OWN = new Set(['skill', 'external_directory', 'doom_loop', 'batch', 'plan_enter', 'plan_exit', 'execute'])
+/* OpenCode 2's Code Mode: a program that calls any MCP tool it was given, each asked about under this name — refused while the isolation is on, as Grok Build's `Execute` is. */
+const OPENCODE_CODE = 'execute'
+
+/* The kind OpenCode itself gives a tool of this name (its `toToolKind`): what a title must agree with to be taken for the name. */
+function opencodeKindOf(name) {
+  const n = name.toLowerCase()
+  if (n === 'bash' || n === 'shell') return 'execute'
+  if (n === 'webfetch') return 'fetch'
+  if (['edit', 'apply_patch', 'patch', 'write'].includes(n)) return 'edit'
+  if (['grep', 'glob', 'context'].includes(n) || n.startsWith('context7_')) return 'search'
+  if (n === 'read') return 'read'
+  if (OPENCODE_SUBAGENT.has(n)) return 'think'
+  return 'other'
+}
+
+/**
+ * Keeps OpenCode's name on a call (`OPENCODE_NAME`) as a report of it
+ * comes: its `name` whenever one says it (OpenCode 2 writes it from its
+ * own list of tools); otherwise the title of the call's `tool_call`
+ * report — the tool's name there — when no name was kept yet, it is a
+ * name, and it agrees with the kind OpenCode gave the call. Never a later
+ * title, the tool's own words, nor a permission request's, which OpenCode
+ * 1 writes from what the model asked for (a search's query, a fetch's
+ * address): a call asked about before it was reported has no name, and is
+ * judged by its kind alone.
+ */
+export function stampOpencode(tc, u) {
+  if (typeof u?.name === 'string' && OPENCODE_TOOL.test(u.name)) {
+    tc[OPENCODE_NAME] = u.name
+    return tc
+  }
+  if (typeof tc[OPENCODE_NAME] === 'string' || u?.sessionUpdate !== 'tool_call') return tc
+  const title = typeof u?.title === 'string' ? u.title.trim() : ''
+  const kind = typeof u?.kind === 'string' ? u.kind.toLowerCase() : null
+  tc[OPENCODE_NAME] = OPENCODE_TOOL.test(title) && (kind === null || opencodeKindOf(title) === kind) ? title : ''
+  return tc
+}
+
+/**
+ * What an OpenCode call is: `{ name, kind }`, where `kind` is one of its
+ * tools' (`read`, `search`, `edit`, `execute`, `fetch`), `harmless`,
+ * `subagent`, `own`, or `mcp` with the server and tool — `tuff_agent` only
+ * for a name `tuff_agent_<tool>`, null for any other tool, a plugin's
+ * included. A call whose name could not be told is what its kind says
+ * when that is one OpenCode gives its own tools, and refused otherwise.
+ */
+export function opencodeTool(tc) {
+  const name = typeof tc?.[OPENCODE_NAME] === 'string' && tc[OPENCODE_NAME] ? tc[OPENCODE_NAME] : null
+  if (name) {
+    const n = name.toLowerCase()
+    if (Object.hasOwn(OPENCODE_KIND, n)) return { name, kind: OPENCODE_KIND[n] }
+    if (OPENCODE_HARMLESS.has(n)) return { name, kind: 'harmless' }
+    if (OPENCODE_SUBAGENT.has(n)) return { name, kind: 'subagent' }
+    if (OPENCODE_OWN.has(n)) return { name, kind: 'own' }
+    if (name.startsWith(`${MCP_NAME}_`)) {
+      const tool = name.slice(MCP_NAME.length + 1)
+      return { name, kind: 'mcp', server: /^[A-Za-z0-9-][A-Za-z0-9_-]*$/.test(tool) ? MCP_NAME : null, tool }
+    }
+    return { name, kind: 'mcp', server: null, tool: null }
+  }
+  const reported = typeof tc?.kind === 'string' ? tc.kind.toLowerCase() : 'other'
+  if (['read', 'search', 'edit', 'execute', 'fetch'].includes(reported)) return { name: null, kind: reported }
+  if (reported === 'think') return { name: null, kind: 'subagent' }
+  return { name: null, kind: 'mcp', server: null, tool: null }
+}
+
+/**
+ * The answer to an OpenCode call (`decide`'s, for OpenCode). The agent's
+ * Tuff under both presets; any other MCP or plugin tool refused under
+ * both — but, under trusted with the isolation off, one whose name starts
+ * with the name of a server of the person's that does not reach this
+ * Tuff. Under trusted everything else; under careful its tools by what
+ * they do (`carefully`), its search given no path searching the working
+ * folder, its harmless ones, and nothing else.
+ */
+/**
+ * Whether a tool's name is of a server of the person's that does not
+ * reach this Tuff: the longest server name, of all found, whose head it
+ * is (`<server>_`) is one of `theirs`, and none of `ours` is a head of it
+ * at all — `my` and `my_tuff` both head `my_tuff_create_task`.
+ */
+export function theirsOwn(name, ours, theirs) {
+  const heads = (n) => name.startsWith(`${opencodeName(n)}_`)
+  if (ours.some(heads)) return false
+  const longest = [...ours, ...theirs].filter(heads).sort((a, b) => opencodeName(b).length - opencodeName(a).length)[0]
+  return longest !== undefined && theirs.includes(longest) && !ours.includes(longest)
+}
+
+function decideOpencode(tc, { preset = 'careful', roots = [], base, ours = [], theirs = [], isolate = true, unknown = false }) {
+  const careful = preset !== 'trusted'
+  const t = opencodeTool(tc)
+  if (t.kind === 'mcp') {
+    if (t.server === MCP_NAME && t.tool) return { allow: true, why: 'tuff' }
+    if (!careful && !isolate && !unknown && t.name && theirsOwn(t.name, ours, theirs)) return { allow: true, why: 'theirs' }
+    return { allow: false, why: 'mcp' }
+  }
+  if (t.name === OPENCODE_CODE && (careful || isolate)) return { allow: false, why: 'code_mode' }
+  if (!careful) return { allow: true, why: 'trusted' }
+  if (t.kind === 'subagent') return { allow: false, why: 'subagent' }
+  if (t.kind === 'own') return { allow: false, why: t.name }
+  return carefully(tc, t.kind, { roots, at: base ?? roots[0], harmless: t.kind === 'harmless', here: t.kind === 'search' })
+}
+
+/** An OpenCode call's step title: the agent's Tuff as `mcp__tuff_agent__<tool>`, another tool as `mcp__<its name>`, its own by what they do. */
+export function opencodeTitle(tc) {
+  const t = opencodeTool(tc)
+  if (t.kind === 'mcp')
+    return t.server === MCP_NAME ? `mcp__${MCP_NAME}__${flat(t.tool, 60) ?? 'tool'}` : `mcp__${flat(t.name, 80) ?? 'tool'}`
+  if (t.kind === 'subagent') return 'Subagent'
+  return KIND_WORD[t.kind] ?? flat(t.name, 60) ?? 'Tool'
 }
 
 /** The option that says so, once: `allow_once` or `reject_once`, never one that is saved. */
@@ -1286,10 +1883,12 @@ const dollars = (v) => (num(v) === undefined || v >= 1e8 ? undefined : v)
  * Tokens from what the program reports: ACP's `usage` on the prompt's
  * answer, or Grok Build's in its `_meta`. Input is said without what was
  * read from the cache, as Claude Code says it — Grok counts the cached
- * part in its input. Grok's cost is in ticks of 1e-10 dollars (xAI's
- * `cost_in_usd_ticks`). Counts are whole and within what the server keeps.
+ * part in its input; OpenCode does not (its `totalTokens` adds the cache
+ * on top), so for it `cacheInInput` is false and nothing is taken off.
+ * Grok's cost is in ticks of 1e-10 dollars (xAI's `cost_in_usd_ticks`).
+ * Counts are whole and within what the server keeps.
  */
-export function spendOf(result) {
+export function spendOf(result, { cacheInInput = true } = {}) {
   const u = objectOf(result?.usage) ?? objectOf(objectOf(result?._meta)?.usage)
   if (!u) return null
   const input = count(u.inputTokens) ?? count(u.input_tokens)
@@ -1298,7 +1897,7 @@ export function spendOf(result) {
   const cacheRead = count(u.cachedReadTokens) ?? count(u.cacheReadTokens) ?? count(u.cache_read_input_tokens)
   const cacheWrite = count(u.cachedWriteTokens) ?? count(u.cacheCreationTokens) ?? count(u.cache_creation_input_tokens)
   const tokens = {
-    input: Math.max(0, (input ?? 0) - (cacheRead ?? 0)),
+    input: cacheInInput ? Math.max(0, (input ?? 0) - (cacheRead ?? 0)) : (input ?? 0),
     output: output ?? 0,
     ...(cacheRead !== undefined ? { cache_read: cacheRead } : {}),
     ...(cacheWrite ? { cache_write: cacheWrite } : {}),
@@ -1374,7 +1973,10 @@ const connected = (status) =>
  * included — and again whenever what it would do changes. One the rules
  * refuse ends the run and the process at once when it shows it ran: it is
  * `in_progress` or `completed`, or `failed` without the program saying it
- * was not run (`_meta.toolNotRun`), or it carries an output. One refused
+ * was not run (`_meta.toolNotRun`), or it carries an output — for
+ * OpenCode, which says `in_progress` before it asks, when it is
+ * `completed`, `in_progress` with output, or `failed` without the runner
+ * having refused it when asked. One refused
  * that has not run waits to be asked about, and is refused then; one never
  * asked about nor finished by the end of the turn fails the run too. A
  * cancel leaves the watch on: a tool that runs after it ends the process.
@@ -1426,13 +2028,21 @@ export function driveAcp({
   /* The terminal hears what a step would say, masked as a step is. */
   const log = (s) => rawLog(say.mask ? say.mask(s) : s)
   const roots = [cwd, ...more].map(realOr)
-  const policy = { preset, roots, base: roots[0], ours, theirs, isolate, unknown }
+  const policy = { cli, preset, roots, base: roots[0], ours, theirs, isolate, unknown }
+  /* OpenCode's calls are told by its own name for them (`opencodeTool`), everyone else's by `mcpTarget`. */
+  const opencode = cli === 'opencode'
+  const titleOf = (tc) => (opencode ? opencodeTitle(tc) : toolTitle(tc))
+  const isMcp = (tc) => (opencode ? opencodeTool(tc).kind === 'mcp' : Boolean(mcpTarget(tc)))
+  /* Whether the session was one continued: OpenCode's cost is the session's whole, so it is not taken for one. */
+  let continued = false
   /* Tool calls by session and id: a subagent's or another session's are judged too. */
   const calls = new Map()
   /* Calls the runner allowed when asked, by what they were allowed as; those it was asked about; those refused that have not run. */
   const allowed = new Map()
   const asked = new Map()
   const doomed = new Map()
+  /* OpenCode's calls already reported in progress once. */
+  const progressed = new Set()
   const key = (s, id) => `${s ?? ''}\u0000${id}`
   let sid = null
   let replaying = false
@@ -1497,7 +2107,7 @@ export function driveAcp({
         l: tc.locations ?? null,
         k: tc.kind ?? null,
         t: tc.title ?? null,
-        n: grokName(tc),
+        n: grokName(tc) ?? tc[OPENCODE_NAME] ?? null,
         o: o?.type === 'MCP' ? [o.server_name ?? null, o.tool_name ?? null] : null,
       },
       { max: 1 << 16 },
@@ -1512,10 +2122,11 @@ export function driveAcp({
 
   function refusedRan(tc, d) {
     if (d.escape)
-      return stopNow(ESCAPE, `${product} started ${toolTitle(tc)} without asking, which this run does not allow, so the run was stopped.`)
-    if (mcpTarget(tc))
+      return stopNow(ESCAPE, `${product} started ${titleOf(tc)} without asking, which this run does not allow, so the run was stopped.`)
+    /* An OpenCode tool that is not one of its own may be a plugin's or Code Mode's: it is said by its name, not as an MCP tool. */
+    if (!opencode && isMcp(tc))
       return stopNow(UNASKED_MCP, `${product} ran an MCP tool without asking, and it could reach this Tuff as you, so the run was stopped.`)
-    stopNow(UNASKED, `${product} ran ${toolTitle(tc)} without asking, which ${preset} does not allow, so the run was stopped.`)
+    stopNow(UNASKED, `${product} ran ${titleOf(tc)} without asking, which ${preset} does not allow, so the run was stopped.`)
   }
 
   /*
@@ -1525,12 +2136,23 @@ export function driveAcp({
   function watch(k, u, tc) {
     const status = typeof u.status === 'string' ? u.status : null
     const notRun = objectOf(u._meta)?.toolNotRun !== undefined
-    const ran =
-      status === 'in_progress' ||
-      status === 'completed' ||
-      (status === 'failed' && !notRun) ||
-      (u.rawOutput !== undefined && !notRun) ||
-      objectOf(tc.rawOutput)?.type === 'MCP'
+    /* OpenCode says a call is in progress once its input is whole, before
+       it asks: only output while it runs, a finish, or a failure the runner
+       did not cause by refusing it shows it ran. */
+    /* A second `in_progress` is progress — OpenCode 2 says it as a tool goes, with no output in it. */
+    const again = opencode && status === 'in_progress' && progressed.has(k)
+    if (opencode && status === 'in_progress') progressed.add(k)
+    const ran = opencode
+      ? status === 'completed' ||
+        again ||
+        (status === 'in_progress' && u.content !== undefined) ||
+        (status === 'failed' && asked.get(k) !== 'refused') ||
+        (u.rawOutput !== undefined && status !== 'failed')
+      : status === 'in_progress' ||
+        status === 'completed' ||
+        (status === 'failed' && !notRun) ||
+        (u.rawOutput !== undefined && !notRun) ||
+        objectOf(tc.rawOutput)?.type === 'MCP'
     const carries = u.content !== undefined || u.rawOutput !== undefined || u.locations !== undefined
     if (status === 'pending' && !carries) return
     const was = allowed.get(k)
@@ -1553,6 +2175,7 @@ export function driveAcp({
     allowed.delete(k)
     asked.delete(k)
     doomed.delete(k)
+    progressed.delete(k)
   }
 
   function track(from, u, show) {
@@ -1562,6 +2185,7 @@ export function driveAcp({
     const k = key(from, id)
     const before = calls.get(k)
     const tc = merge(before, u)
+    if (opencode) stampOpencode(tc, u)
     if (calls.size > 4096 && !before) {
       const old = calls.keys().next().value
       forget(old)
@@ -1569,8 +2193,9 @@ export function driveAcp({
     calls.set(k, tc)
     if (show && !before) {
       say.settle(false)
-      const act = mcpTarget(tc) ? undefined : ACT_OF_KIND[typeof tc.kind === 'string' ? tc.kind.toLowerCase() : '']
-      steps.add('tool', toolTitle(tc), undefined, say.toolId(id), { tool: toolTitle(tc), act, path: act ? pathsOf(tc)[0] : undefined })
+      const kind = opencode ? opencodeTool(tc).kind : typeof tc.kind === 'string' ? tc.kind.toLowerCase() : ''
+      const act = isMcp(tc) ? undefined : ACT_OF_KIND[kind]
+      steps.add('tool', titleOf(tc), undefined, say.toolId(id), { tool: titleOf(tc), act, path: act ? pathsOf(tc)[0] : undefined })
     }
     /* A secrets file named in its input sends no detail. */
     if (show) say.secretFor?.(id, ...pathsOf(tc))
@@ -1630,7 +2255,10 @@ export function driveAcp({
       case 'usage_update': {
         /* The session's cost so far; the prompt's own answer, when it says one, replaces it rather than adding to it. */
         const c = objectOf(u.cost)
-        if (c && c.currency === 'USD' && dollars(c.amount) !== undefined) seen.cost = usageCost = c.amount
+        if (c && c.currency === 'USD' && dollars(c.amount) !== undefined) {
+          usageCost = c.amount
+          if (!(opencode && continued)) seen.cost = usageCost
+        }
         return
       }
       default:
@@ -1726,7 +2354,9 @@ export function driveAcp({
       const id = typeof tc.toolCallId === 'string' ? tc.toolCallId : null
       const from = typeof params?.sessionId === 'string' ? params.sessionId : sid
       const k = id ? key(from, id) : null
-      const merged = k ? merge(calls.get(k), tc) : tc
+      const merged = k ? merge(calls.get(k), tc) : { ...tc }
+      /* Its `name` alone: a request's title is never taken for one (`stampOpencode`). */
+      if (opencode) stampOpencode(merged, { name: tc.name })
       if (cancelled) {
         if (k) asked.set(k, 'refused')
         return { outcome: { outcome: 'cancelled' } }
@@ -1741,11 +2371,11 @@ export function driveAcp({
         if (yes) allowed.set(k, shape(merged))
         else allowed.delete(k)
       }
-      if (!d.allow) log(`  Refused ${toolTitle(merged)} (${d.why})`)
+      if (!d.allow) log(`  Refused ${titleOf(merged)} (${d.why})`)
       if (d.escape) {
         /* Answered first, so the program hears no; then the process is ended, not left a moment to start it anyway. */
         setImmediate(() =>
-          stopNow(ESCAPE, `${product} asked to start ${toolTitle(merged)}, which this run does not allow, so the run was stopped.`),
+          stopNow(ESCAPE, `${product} asked to start ${titleOf(merged)}, which this run does not allow, so the run was stopped.`),
         )
       }
       return a
@@ -1807,18 +2437,20 @@ export function driveAcp({
     /* Grok Build: asking stays on for the session, whatever its config's default, and its own built-in agent runs, not one a config names. */
     const meta = cli === 'grok' ? { _meta: { yoloMode: false, autoMode: false, agentProfile: GROK_AGENT } } : {}
     const extra = more.length ? { additionalDirectories: more } : {}
-    const resumeId = sessionId(session)
+    const resumeId = cliSession(cli, session)
     const canResume = Boolean(objectOf(objectOf(caps.sessionCapabilities)?.resume))
     const canLoad = caps.loadSession === true
 
     async function open() {
       if (resumeId && canResume) {
-        await rpcClient.request('session/resume', { sessionId: resumeId, cwd, mcpServers: servers, ...extra, ...meta }, t)
-        return { sessionId: resumeId }
+        const r = await rpcClient.request('session/resume', { sessionId: resumeId, cwd, mcpServers: servers, ...extra, ...meta }, t)
+        continued = true
+        return { ...objectOf(r), sessionId: resumeId }
       }
       if (resumeId && canLoad) {
         /* Its replay of the old conversation is not shown again. */
         replaying = true
+        continued = true
         try {
           const r = await rpcClient.request('session/load', { sessionId: resumeId, cwd, mcpServers: servers, ...extra, ...meta }, t)
           return { ...objectOf(r), sessionId: resumeId }
@@ -1857,11 +2489,11 @@ export function driveAcp({
       failWith(`${product} answered without a session`)
       return finish({})
     }
-    seen.session = sessionId(sid) ?? seen.session
+    seen.session = cliSession(cli, sid) ?? seen.session
     const models = objectOf(opened?.models)
     if (typeof models?.currentModelId === 'string') seen.model = models.currentModelId
 
-    /* Cursor and Antigravity: the model and the effort over the protocol, each only when the session offers it. */
+    /* Cursor, OpenCode and Antigravity: the model and the effort over the protocol, each only when the session offers it. */
     if (cli !== 'grok') await tune(opened, models)
 
     if (cancelled) return
@@ -1881,19 +2513,19 @@ export function driveAcp({
     if (left) {
       stopNow(
         UNASKED,
-        `${product} reported ${toolTitle(left)} without asking or saying it did not run, which ${preset} does not allow, so the run was stopped.`,
+        `${product} reported ${titleOf(left)} without asking or saying it did not run, which ${preset} does not allow, so the run was stopped.`,
       )
       return
     }
     flushAll()
     const stop = typeof result?.stopReason === 'string' ? result.stopReason : null
-    const spend = spendOf(result)
+    const spend = spendOf(result, { cacheInInput: !opencode })
     if (spend) {
       seen.tokens = spend.tokens
       /* Counted once: the answer's own cost for the turn, else the session's from its last usage update. */
       if (spend.cost !== undefined) seen.cost = spend.cost
     }
-    if (seen.cost === undefined && usageCost !== undefined) seen.cost = usageCost
+    if (seen.cost === undefined && usageCost !== undefined && !(opencode && continued)) seen.cost = usageCost
     const m = objectOf(result?._meta)?.modelId
     if (typeof m === 'string') seen.model = m
     seen.result = true

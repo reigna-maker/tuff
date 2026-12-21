@@ -8,7 +8,7 @@ export type SettingsGroup = 'account' | 'workspace'
 
 /** Which group a section is in. */
 export const groupOf = (s: SettingsSection): SettingsGroup =>
-  s === 'profile' || s === 'preferences' || s === 'notifications' || s === 'security' || s === 'tokens' || s === 'leave'
+  s === 'profile' || s === 'preferences' || s === 'notifications' || s === 'calendar' || s === 'security' || s === 'tokens' || s === 'leave'
     ? 'account'
     : 'workspace'
 
@@ -20,8 +20,9 @@ export const groupOf = (s: SettingsSection): SettingsGroup =>
  */
 export function sectionHere(s: SettingsSection): boolean {
   if (s === 'plan') return edition.Plan !== null
-  /* Push and the tokens are the account's, changed at usetuff.com. */
-  if (s === 'notifications' || s === 'tokens') return !onHost()
+  /* Push and the tokens are the account's, changed at usetuff.com; and a
+     calendar link, which outlives a session made on a host as a token does. */
+  if (s === 'notifications' || s === 'tokens' || s === 'calendar') return !onHost()
   return true
 }
 
@@ -29,7 +30,8 @@ export function sectionHere(s: SettingsSection): boolean {
  * Whether this person may open it, from `/api/me`'s answers and nothing
  * else. Everybody has their own; the workspace's are the owner's — the
  * plan and the switches are `workspace.billing`, the machinery (GitHub,
- * Slack, webhooks, importing, the audit log) is `audit.read`. The server
+ * Slack, webhooks, importing, the audit log) is `audit.read`, and the
+ * export of the whole workspace is `workspace.export`, its owner's. The server
  * still decides every change.
  */
 export function sectionOpen(s: SettingsSection, can: readonly string[]): boolean {
@@ -43,6 +45,12 @@ export function sectionOpen(s: SettingsSection, can: readonly string[]): boolean
     case 'import':
     case 'audit':
       return can.includes('audit.read')
+    /* The whole workspace leaving: its owner's alone. */
+    case 'export':
+      return can.includes('workspace.export')
+    /* Yours, in person. */
+    case 'calendar':
+      return can.includes('calendar.feed')
     default:
       return true
   }

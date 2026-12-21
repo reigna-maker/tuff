@@ -18,6 +18,7 @@ export const INSTALL: Record<string, string> = {
   grok: 'curl -fsSL https://x.ai/cli/install.sh | bash',
   agy: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
   cursor: 'curl https://cursor.com/install -fsS | bash',
+  opencode: 'npm install -g opencode-ai',
 }
 
 /* Where each installer puts it, for a fix said without the path (to whoever does not manage the agent). */

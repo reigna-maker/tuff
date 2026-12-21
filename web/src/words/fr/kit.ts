@@ -1,5 +1,6 @@
 import type * as en from '../kit.js'
 import type { Words } from '../../data/words.js'
+import { count, one } from './grammar.js'
 
 export const KIT: Words<typeof en.KIT> = {
   backlog: 'Backlog',
@@ -48,6 +49,8 @@ export const KIT: Words<typeof en.KIT> = {
   minutes: (n: number) => `${n} min`,
   hours: (h: number, m: number) => (m ? `${h} h ${m} min` : `${h} h`),
   noOne: 'Personne',
+  loadOf: (open: number, late: number) =>
+    `${one(open) ? '1 ouverte' : `${count(open)} ouvertes`}${late ? ` · ${count(late)} en retard` : ''}`,
   agent: 'Agent',
   agentAwaySince: (when: string) => `Agent · absent depuis ${when}`,
   agentNotYet: 'Agent · pas encore connecté',
@@ -77,6 +80,9 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${from.slice(8)}.${from.slice(5, 7)}–${to.slice(8)}.${to.slice(5, 7)}`,
   uploading: (name: string) => `Importation de ${name}`,
   removeNamed: (name: string) => `Retirer ${name}`,
+  nLines: (n: number) => `${count(n)} ${one(n) ? 'ligne' : 'lignes'}`,
+  pasteAsText: 'Coller en tant que texte',
+  pastedText: 'Texte collé',
   couldNotSendCode: 'Impossible d’envoyer le code. Réessayez.',
   sixDigitCode: 'Code à 6 chiffres',
   sendAgain: 'Renvoyer',

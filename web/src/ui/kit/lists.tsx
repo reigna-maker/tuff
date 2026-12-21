@@ -167,6 +167,7 @@ export function Segments<T extends string>({
   className = '',
   /** Drop the words below 640 and keep the open one. */
   glyphsWhenNarrow = false,
+  iconSize = 16,
 }: {
   items: {
     key: T
@@ -188,6 +189,8 @@ export function Segments<T extends string>({
   className?: string
   /** Or below 1280, `xl`: a bar with four drawings and a title beside them. */
   glyphsWhenNarrow?: boolean | 'xl'
+  /** How big the glyphs before the words are drawn. */
+  iconSize?: number
 }) {
   const even = fill && !items.some((it) => it.apart)
   const chosen = items.findIndex((it) => it.key === value)
@@ -275,7 +278,7 @@ export function Segments<T extends string>({
                 color: on ? 'var(--ink)' : 'var(--ink-2)',
               }}
             >
-              {it.icon && <Icon name={it.icon} size={16} />}
+              {it.icon && <Icon name={it.icon} size={iconSize} />}
               {/*
                * The word, unless the caller says there is no room for it.
                *

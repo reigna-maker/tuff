@@ -336,9 +336,15 @@ test('a person says what they read, and only they can', async () => {
   assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: null } })).status, 200)
   assert.equal(await languageIn(me.access_token), null)
 
-  // Any of the thirteen, Chinese by its script — docs/specs/languages.md; nothing else.
+  // Any of the sixteen, Chinese by its script — docs/specs/languages.md; nothing else.
   assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'hy' } })).status, 200)
   assert.equal(await languageIn(me.access_token), 'hy')
+  assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'pl' } })).status, 200)
+  assert.equal(await languageIn(me.access_token), 'pl')
+  assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'hi' } })).status, 200)
+  assert.equal(await languageIn(me.access_token), 'hi')
+  assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'ja' } })).status, 200)
+  assert.equal(await languageIn(me.access_token), 'ja')
   assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'zh-TW' } })).status, 200)
   assert.equal(await languageIn(me.access_token), 'zh-TW')
   const wrong = await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'de' } })
@@ -402,7 +408,7 @@ test('a mail is in the language of the account it goes to, and else the screen�
   assert.equal(last(en.email)!.subject, 'Set a new password for Tuff')
   assert.doesNotMatch(last(en.email)!.html, /lang=/)
 
-  // Said any other of the thirteen: that one — docs/specs/languages.md, "Mail and pushes".
+  // Said any other of the sixteen: that one — docs/specs/languages.md, "Mail and pushes".
   const es = await someone('reset-es')
   await request('/api/me', { method: 'PATCH', token: es.access_token, body: { language: 'es' } })
   await request('/auth/password/forgot', { method: 'POST', body: { email: es.email }, tongue: 'fr' })

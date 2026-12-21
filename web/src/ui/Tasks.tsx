@@ -15,7 +15,7 @@ import { CALENDAR } from '../words/calendar.js'
 import { useWeek } from '../data/week.js'
 import { underWay, workingAgent } from '../data/agentWorking.js'
 import { WhoPick, usePhone, useWide, whoOf } from './kit.jsx'
-import { given, viewOf, drawnSort } from './tasks/model.jsx'
+import { given, viewOf, drawnSort, holdVotes, letVotesGo, votesOf } from './tasks/model.jsx'
 import { NewButton, NewDialog, type What } from './New.jsx'
 import { PageTitle, Segments, Toolbar } from './kit.jsx'
 import { TaskDetail } from './TaskDetail.jsx'
@@ -65,6 +65,8 @@ export type TasksProps = {
   canDelete: boolean
   /** `task.remind` — a reminder for yourself on a task. */
   canRemind?: boolean
+  /** `task.vote` — a 👍 on a task. */
+  canVote?: boolean
   /** Whether a task's own history is drawn. */
   canReadActivity: boolean
   /** Changes when a task was added here from somewhere else, such as the palette. */
@@ -128,6 +130,7 @@ export function Tasks({
   canMake,
   canDelete,
   canRemind = false,
+  canVote = false,
   canReadActivity,
   revision,
   openId,
@@ -185,6 +188,7 @@ export function Tasks({
     taskWhat,
     move,
     setPriority,
+    vote,
     fitsWho,
     fitsLabels,
     byColumn,
@@ -304,9 +308,20 @@ export function Tasks({
     patch,
     move,
     setPriority,
+    vote,
+    meId,
+    canVote,
+    sort,
     today,
     parts,
   })
+  /* The list's column of votes: once any task here has one, or the list is
+     ordered by them. */
+  const votesShown = sort === 'votes' || (tasks ?? []).some((t) => votesOf(t) > 0)
+  /* A held order is let go when the order or the project changes, or the
+     screen goes — a touch's hold included. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the order and the project are the triggers
+  useEffect(() => () => letVotesGo(), [sort, projectId])
   const { row } = rowRenderer({
     projectId,
     projectKey,
@@ -320,6 +335,10 @@ export function Tasks({
     patch,
     move,
     setPriority,
+    vote,
+    meId,
+    canVote,
+    votesShown,
     taken,
     setTaken,
     today,
@@ -372,6 +391,8 @@ export function Tasks({
     setAt,
     take,
     card,
+    openId,
+    remove,
   })
   /* Each assignee's open work as a column, from the board's own columns —
      only while the people view is on the screen. */
@@ -588,6 +609,7 @@ export function Tasks({
         canDelete={canDelete}
         canMake={canMake}
         canRemind={canRemind}
+        canVote={canVote}
         canReadActivity={canReadActivity}
         onAllActivity={() => onNavigate({ tool: 'activity', objectId: null })}
         meId={meId}
@@ -800,7 +822,22 @@ export function Tasks({
         A list file dropped anywhere on the work, list or board, becomes
         tasks — once the window it opens is answered.
       */}
-      <div data-list-drop className="relative flex min-h-0 flex-1 flex-col" {...listDrop.handlers}>
+      <div
+        data-list-drop
+        className="relative flex min-h-0 flex-1 flex-col"
+        {...listDrop.handlers}
+        /* Ordered by votes, the order holds while the pointer is on the
+           work and settles when it leaves.
+           A finger is never "on" the
+           list between presses, so a touch's hold lasts until the list is
+           opened again. */
+        onPointerEnter={(e) => {
+          if (sort === 'votes' && e.pointerType !== 'touch') holdVotes(tasks ?? [])
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== 'touch') letVotesGo()
+        }}
+      >
         {listDrop.held && <DropHere solid said={W.dropAList} />}
         {dropped && (
           <FromList

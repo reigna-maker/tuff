@@ -19,7 +19,8 @@ import {
   reminderOk,
   type EventTimes,
 } from '@tracker/shared-schema'
-import { RichBody } from './body.js'
+import { BODY_MOST, RichBody, staleBody } from './body.js'
+import { applyEdits, EDITS_MOST, EditRefused, WORDS_MOST } from '../mcp/edits.js'
 import { withActor, type Tx } from '../db.js'
 import { allowIn, type AuthContext } from '../auth/context.js'
 import { record } from './activity.js'
@@ -62,7 +63,26 @@ const Fields = z.object({
   body: RichBody.nullish(),
 })
 const Make = Fields.partial({ all_day: true }).strict()
-const Change = Fields.partial().strict()
+/*
+ * A change also says what it was written on, for whoever writes its notes
+ * or its people whole on what they read: `base_updated_at`, the clock that
+ * read gave, and a change on an older one is refused as stale rather than
+ * written over a person's change since. Its people can be added and taken
+ * off on whoever is on it at the write, and its notes changed in place —
+ * as a task's.
+ */
+const Change = Fields.partial()
+  .extend({
+    participant_ids_add: z.array(z.uuid()).max(100).optional(),
+    participant_ids_remove: z.array(z.uuid()).max(100).optional(),
+    edits: z
+      .array(z.object({ old: z.string().min(1).max(WORDS_MOST), new: z.string().max(WORDS_MOST), all: z.boolean().optional() }).strict())
+      .min(1)
+      .max(EDITS_MOST)
+      .optional(),
+    base_updated_at: z.iso.datetime({ offset: true }).optional(),
+  })
+  .strict()
 
 type Row = {
   id: string
@@ -399,6 +419,39 @@ async function byDays(c: Context<{ Variables: Vars }>, which: { projectId: strin
 /** The most times of events one read answers with, across its rows. */
 export const OCCURRENCES_PAGE_MOST = 2000
 
+/**
+ * A project's events on these days, the first `most` by the day each
+ * begins, each with its times among them — the read `byDays` makes, in a
+ * transaction the caller already holds, for a project's home.
+ * The same conditions, so the home shows
+ * no event the Calendar would not.
+ */
+export async function eventsOnDays(
+  tx: Tx,
+  ctx: AuthContext,
+  projectId: string,
+  days: { from: string; to: string },
+  most: number,
+): Promise<ReturnType<typeof listed>[]> {
+  const span = eventDays(days)
+  if (!span) return []
+  const lo = addDays(span.from, -1)
+  const hi = addDays(span.to, 1)
+  const earliest = addDays(lo, -EVENT_DAYS_MOST)
+  const select = (repeating: boolean) => tx`
+    (select ${COLUMNS(tx)} from event e
+     where e.workspace_id = ${ctx.workspaceId} and e.deleted_at is null and e.project_id = ${projectId}
+       and e.first_day <= ${hi}::date
+       ${repeating ? tx`and e.repeat is not null` : tx`and e.repeat is null and e.first_day >= ${earliest}::date and e.last_day >= ${lo}::date`}
+     order by e.first_day, e.id
+     limit ${most})`
+  const rows = await tx<Row[]>`
+    select * from (${select(false)} union all ${select(true)}) x
+    order by first_day, id
+    limit ${most}`
+  return rows.map((r) => listed(ctx, r, span.from, span.to)).filter((e) => e.occurrences.length > 0)
+}
+
 events.get('/projects/:projectId/events', async (c) => {
   if (c.req.query('from') === undefined && c.req.query('to') === undefined) return c.json({ error: { code: 'invalid' } }, 400)
   return byDays(c, { projectId: c.req.param('projectId') })
@@ -481,14 +534,40 @@ events.patch('/events/:id', async (c) => {
   if (!z.uuid().safeParse(id).success) return c.json(missing, 404)
   const sent = Change.safeParse(await c.req.json().catch(() => ({})))
   if (!sent.success) return c.json({ error: { code: 'invalid' } }, 400)
+  if (sent.data.edits && sent.data.body !== undefined) return invalid(c, 'Send a body or edits, not both.')
+  if (sent.data.participant_ids !== undefined && (sent.data.participant_ids_add || sent.data.participant_ids_remove))
+    return invalid(c, 'Send the whole set or what to add and take off, not both.')
   const link = sent.data.link === undefined ? undefined : linkFrom(sent.data.link)
   if (isRefusal(link)) return invalid(c, link.refused)
   try {
     const result = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-      const [was] = await tx<(Row & { starts_at: Date | null; ends_at: Date | null })[]>`
+      const [was] = await tx<(Row & { starts_at: Date | null; ends_at: Date | null; body: unknown; updated_at: Date })[]>`
         select ${COLUMNS(tx)}, e.body from event e where e.id = ${id} and e.deleted_at is null for update`
       if (!was) return 'missing' as const
       if (!mayEdit(ctx, was.author_id, was.project_id)) return 'forbidden' as const
+      /* Notes or people written whole on a read the event has moved past.
+         Any clock but the one read: a write that waited on this lock is
+         stamped with its transaction's start, which can be older. */
+      if (
+        (sent.data.body !== undefined || sent.data.participant_ids !== undefined) &&
+        sent.data.base_updated_at !== undefined &&
+        new Date(was.updated_at).getTime() !== Date.parse(sent.data.base_updated_at)
+      )
+        return 'stale' as const
+      /* Its people changed on who is on it now, under this row's lock. */
+      if (sent.data.participant_ids_add || sent.data.participant_ids_remove) {
+        const off = new Set(sent.data.participant_ids_remove ?? [])
+        sent.data.participant_ids = [...was.participant_ids.filter((p) => !off.has(p)), ...(sent.data.participant_ids_add ?? [])]
+      }
+      /* Its notes' words changed in place, on what this row holds now. */
+      if (sent.data.edits) {
+        try {
+          sent.data.body = applyEdits(was.body, sent.data.edits, BODY_MOST.page).body as never
+        } catch (e) {
+          if (e instanceof EditRefused) return { not_edited: e.message }
+          throw e
+        }
+      }
       const before: Times = {
         all_day: was.all_day,
         starts_at: iso(was.starts_at),
@@ -565,6 +644,8 @@ events.patch('/events/:id', async (c) => {
     })
     if (result === 'missing') return c.json(missing, 404)
     if (result === 'forbidden') return c.json(forbidden, 403)
+    if (result === 'stale') return c.json(staleBody('event'), 409)
+    if ('not_edited' in result) return c.json({ error: { code: 'not_edited', message: result.not_edited } }, 400)
     if (isRefusal(result)) return invalid(c, result.refused)
     return c.json(result)
   } catch (e) {

@@ -32,6 +32,9 @@ export function projectHead({
      will not hold it, so its height is the room's to say; the tab menu
      stays level with the first. `docs/specs/room-people.md`. */
   const across = objectHead || roomBar
+  /* The project's home first when it is on — it has no number key of
+     its own in the menu. */
+  const menu = [...(project.home === true ? ['home'] : []), ...tabs(toolsOf(project), canReadActivity, canSettings)]
   return (
     <div
       data-project-head
@@ -79,7 +82,7 @@ export function projectHead({
                       a mouse's row. */}
               {phone ? (
                 <div className="grid grid-cols-2 gap-2 px-3 pt-1 pb-3">
-                  {tabs(toolsOf(project), canReadActivity, canSettings).map((t) => (
+                  {menu.map((t) => (
                     <button
                       key={t}
                       data-tool={t}
@@ -105,7 +108,7 @@ export function projectHead({
                   ))}
                 </div>
               ) : (
-                tabs(toolsOf(project), canReadActivity, canSettings).map((t) => (
+                menu.map((t) => (
                   <button
                     key={t}
                     data-row

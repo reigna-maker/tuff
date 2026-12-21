@@ -7,6 +7,12 @@ import { Icon } from '../glyphs.jsx'
 import { api } from '../../data/api.js'
 import { type Attached, kindOf, upload, measure, UploadInto } from '../../data/upload.js'
 import { held as heldLocally } from '../../data/sending.js'
+import { isLong, linesIn, pastedName } from '../../data/pasted.js'
+
+/** What a paste held as a file was, for putting it back as words. */
+export type Pasted = { text: string; html?: string }
+/** How a line puts words back where a paste would have put them. */
+export type PutBack = (p: Pasted) => void
 
 /* --------------------------------------------------------------- attaching */
 
@@ -56,24 +62,34 @@ export function useAttach(projectId: string | null) {
   const inflight = useRef(new Set<Promise<unknown>>())
   const heldNow = useRef(held)
   heldNow.current = held
+  /*
+   * Long pastes held as files, not sent yet.
+   *
+   * Held here and not uploaded: a paste is somebody putting words in a
+   * draft, not choosing to share a file, so nothing leaves the browser
+   * until the line is sent. Paste as text and ✕ leave nothing behind.
+   */
+  const [drafts, setDrafts] = useState<Draft[]>([])
+  const draftsNow = useRef(drafts)
+  draftsNow.current = drafts
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: run reads the project through projectId, which is listed, and refs
   const add = useCallback(
-    (files: readonly File[]) => {
+    (files: readonly File[], keys?: readonly string[]) => {
       if (!projectId || files.length === 0) return Promise.resolve()
-      const going = run(files)
+      const going = run(files, keys)
       inflight.current.add(going)
       void going.finally(() => inflight.current.delete(going))
       return going
     },
     [projectId],
   )
-  async function run(files: readonly File[]) {
+  async function run(files: readonly File[], keys?: readonly string[]) {
     if (!projectId) return
     setBusy(true)
     try {
       const going: { f: File; key: string; preview?: string }[] = []
-      for (const f of files) {
+      for (const [i, f] of files.entries()) {
         /*
          * Too big is said here, before the bytes leave.
          *
@@ -98,7 +114,7 @@ export function useAttach(projectId: string | null) {
          */
         const kind = kindOf(f.type)
         const preview = kind === 'file' ? undefined : URL.createObjectURL(f)
-        const key = `${Date.now()}:${Math.random()}`
+        const key = keys?.[i] ?? `${Date.now()}:${Math.random()}`
         going.push({ f, key, ...(preview ? { preview } : {}) })
         setPending((was) => [...was, { key, name: f.name, kind, size: f.size, done: 0, ...(preview ? { preview } : {}) }])
       }
@@ -136,31 +152,75 @@ export function useAttach(projectId: string | null) {
     }
   }
 
-  /** Pasted and dropped files go the same way as picked ones. */
+  /**
+   * Pasted and dropped files go the same way as picked ones.
+   *
+   * And a long paste of words, when the line can put it back, is held as a
+   * text file. `back` is how: without one
+   * there would be no Paste as text, so the words are pasted as words.
+   */
   const take = useCallback(
-    (data: DataTransfer | null): boolean => {
+    (data: DataTransfer | null, back?: PutBack): boolean => {
       const files = Array.from(data?.files ?? [])
-      if (!projectId || files.length === 0) return false
-      void add(files)
+      if (!projectId) return false
+      if (files.length > 0) {
+        void add(files)
+        return true
+      }
+      const text = data?.getData('text/plain') ?? ''
+      if (!back || !isLong(text)) return false
+      const html = data?.getData('text/html') ?? ''
+      const one: Draft = {
+        key: `${Date.now()}:${Math.random()}`,
+        name: pastedName(text),
+        text,
+        ...(html ? { html } : {}),
+        size: new Blob([text]).size,
+        lines: linesIn(text),
+        back,
+      }
+      draftsNow.current = [...draftsNow.current, one]
+      setDrafts(draftsNow.current)
       return true
     },
     [add, projectId],
   )
 
+  /*
+   * The held pastes, sent up now — as the line is sent, or waited for.
+   * Under the keys their tiles had, so a tile stays the element it was
+   * while it goes up.
+   */
+  const launch = useCallback(() => {
+    const these = draftsNow.current
+    if (these.length === 0) return
+    draftsNow.current = []
+    setDrafts([])
+    void add(
+      these.map((d) => new File([d.text], d.name, { type: 'text/plain' })),
+      these.map((d) => d.key),
+    )
+  }, [add])
+
   /** What was gathered, and the strip goes empty — called as it is sent.
-      Read from the ref, so a spend straight after an upload lands sees it. */
+      Read from the ref, so a spend straight after an upload lands sees it.
+      Held pastes go up now and are handed over by `ready` and the spend
+      after it, as a file still going up is. */
   const spend = useCallback(() => {
+    launch()
     const was = heldNow.current
     heldNow.current = []
     setHeld([])
     setRefused([])
     return was
-  }, [])
+  }, [launch])
 
-  /** Every file still going up, up — or failed and dropped. */
+  /** Every file still going up, up — or failed and dropped. Held pastes
+      first go. */
   const ready = useCallback(async () => {
+    launch()
     while (inflight.current.size > 0) await Promise.allSettled([...inflight.current])
-  }, [])
+  }, [launch])
 
   /*
    * And the previews are let go of when the page is.
@@ -286,6 +346,11 @@ export function useAttach(projectId: string | null) {
    * nothing moves when an upload finishes.
    */
   const remove = (key: string, a?: Attached) => {
+    if (draftsNow.current.some((d) => d.key === key)) {
+      draftsNow.current = draftsNow.current.filter((d) => d.key !== key)
+      setDrafts(draftsNow.current)
+      return
+    }
     if (!a) {
       dropped.current.add(key)
       setPending((was) => was.filter((p) => p.key !== key))
@@ -301,17 +366,24 @@ export function useAttach(projectId: string | null) {
       setHeld((was) => was.filter((x) => x.id !== a.id))
     }
   }
+  /* Paste as text: the tile goes, and the words go where the paste would
+     have put them. */
+  const unpaste = (d: Draft) => {
+    remove(d.key)
+    d.back({ text: d.text, ...(d.html ? { html: d.html } : {}) })
+  }
   const tile = (
     key: string,
     one: { name: string; kind: Attached['kind']; preview?: string | undefined; size?: number | undefined },
     done: number | null,
     a?: Attached,
+    pasted?: Draft,
   ) => {
     const picture = Boolean(one.preview) && one.kind !== 'file'
     return (
       <span
         key={key}
-        {...(a ? { 'data-holding': a.id } : { 'data-uploading': '' })}
+        {...(pasted ? { 'data-pasted': '' } : a ? { 'data-holding': a.id } : { 'data-uploading': '' })}
         data-kind={one.kind}
         data-tile
         className="relative flex shrink-0"
@@ -343,8 +415,27 @@ export function useAttach(projectId: string | null) {
                 <Icon name="doc" size={18} />
               </span>
               <span className="flex min-w-px flex-col pr-2 text-sm">
-                <span className="truncate text-ink">{one.name}</span>
-                <span className="text-xs tabular-nums text-ink-3">{fileLine(one.name, one.size)}</span>
+                {/* A pasted text says so: its file name, `pasted-…-1432.log`,
+                    is cut before the part that tells it apart, so it is the
+                    tile's tooltip and the sent card's name. */}
+                <span className="truncate text-ink">{pasted ? W.pastedText : one.name}</span>
+                <span className="truncate text-xs tabular-nums text-ink-3">
+                  {pasted ? `${W.nLines(pasted.lines)} · ${fileLine(one.name, one.size)}` : fileLine(one.name, one.size)}
+                </span>
+                {/* The way back, on the tile itself: one press, and the
+                    caret stays where it was. */}
+                {pasted && (
+                  <button
+                    type="button"
+                    data-control
+                    data-paste-as-text
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => unpaste(pasted)}
+                    className="flex h-4 items-center self-start truncate text-xs font-medium text-accent mouse:hover:underline"
+                  >
+                    {W.pasteAsText}
+                  </button>
+                )}
               </span>
             </>
           )}
@@ -396,10 +487,11 @@ export function useAttach(projectId: string | null) {
     )
   }
   const strip =
-    held.length > 0 || refused.length > 0 || pending.length > 0 ? (
+    held.length > 0 || refused.length > 0 || pending.length > 0 || drafts.length > 0 ? (
       <div className="flex flex-wrap items-start gap-2" data-attached>
         {held.map((a) => tile(a.key ?? a.id, a, null, a))}
         {pending.map((p) => tile(p.key, p, p.done))}
+        {drafts.map((d) => tile(d.key, { name: d.name, kind: 'file', size: d.size }, null, undefined, d))}
         {/* And what was refused, said where it was picked rather than a
             minute later by the server. */}
         {refused.map((name) => (
@@ -416,8 +508,13 @@ export function useAttach(projectId: string | null) {
       </div>
     ) : null
 
-  return { held, busy, uploading: pending.length > 0 || busy, clip, strip, take, spend, restore, ready, over, drop }
+  /* Held pastes count as going up: a line holding one has something to
+     send, and its send waits for it (`ready`). */
+  return { held, busy, uploading: pending.length > 0 || busy || drafts.length > 0, clip, strip, take, spend, restore, ready, over, drop }
 }
+
+/** A long paste held in the line as a file, not sent yet. */
+type Draft = { key: string; name: string; text: string; html?: string; size: number; lines: number; back: PutBack }
 
 /**
  * Six digits from the inbox, for an account with nothing else to type —
@@ -438,8 +535,8 @@ export function InboxCode({
   onChange: (code: string) => void
   testId: string
   look: { className: string; style: React.CSSProperties }
-  /** What the mail says it is for: `ways` is a way to sign in, `twofa` turning on two-factor authentication, `mail` changing how the server sends email. */
-  purpose?: 'ways' | 'twofa' | 'mail'
+  /** What the mail says it is for: `ways` is a way to sign in, `twofa` turning on two-factor authentication, `mail` changing how the server sends email, `export` the whole workspace leaving. */
+  purpose?: 'ways' | 'twofa' | 'mail' | 'export'
 }) {
   const [sent, setSent] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

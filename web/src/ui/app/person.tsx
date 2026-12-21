@@ -10,6 +10,7 @@ import { Avatar, writtenDay, Popover, Dialog, Button, GroupLabel, Panel, Hairlin
 import { recall } from '../../data/memory.js'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { Icon } from '../glyphs.jsx'
+import { Allowed } from '../Allowed.jsx'
 import { type Project } from './model.js'
 
 /* From the contract, not written again here — `shared-schema/src/responses.ts`.
@@ -470,12 +471,22 @@ const SAID = {
   may_create_projects: 'projects',
   may_create_channels: 'channels',
   may_see_members: 'members',
+  may_see_reports: 'reports',
   may_invite_people: 'invites',
   may_connect_agents: 'agents',
+  client: 'client',
 } as const
 
 function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<void> }) {
-  const [said, setSaid] = useState<{ projects?: boolean; channels?: boolean; members?: boolean; invites?: boolean; agents?: boolean }>({})
+  const [said, setSaid] = useState<{
+    projects?: boolean
+    channels?: boolean
+    members?: boolean
+    reports?: boolean
+    invites?: boolean
+    agents?: boolean
+    client?: boolean
+  }>({})
   // biome-ignore lint/correctness/useExhaustiveDependencies: what was said is about one person, and goes with them
   useEffect(() => setSaid({}), [who.actor_id])
   const projects = said.projects ?? who.creates_projects ?? false
@@ -483,8 +494,10 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
   /* The answer, as Projects shows it: lit where the switch lets them before
      the owner has said anything about this person. */
   const members = said.members ?? who.sees_members ?? true
+  const reports = said.reports ?? who.sees_reports ?? true
   const invites = said.invites ?? who.invites_people ?? false
   const agents = said.agents ?? who.connects_agents ?? false
+  const client = said.client ?? who.client ?? false
   const set = (field: keyof typeof SAID, on: boolean) => {
     setSaid((s) => ({ ...s, [SAID[field]]: on }))
     void api(`/people/${who.actor_id}`, { method: 'PATCH', body: JSON.stringify({ [field]: on }) })
@@ -529,6 +542,17 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
               onChange={(on) => set('may_see_members', on)}
             />
             <Hairline inset={16} />
+            {/* Reports, everybody's open and late work across the projects
+                they are on — its own word since 14 December 2026, with
+                the Members screen's switch as its default. */}
+            <Allowed
+              testId="may-see-reports"
+              label={W.reportsPage}
+              hint={reports ? W.canReports : W.cantReports}
+              on={reports}
+              onChange={(on) => set('may_see_reports', on)}
+            />
+            <Hairline inset={16} />
             <Allowed
               testId="may-invite-people"
               label={W.invitePeople}
@@ -546,57 +570,20 @@ function MayStart({ who, onChanged }: { who: Person; onChanged: () => Promise<vo
               on={agents}
               onChange={(on) => set('may_connect_agents', on)}
             />
+            <Hairline inset={16} />
+            {/* Somebody the team works for: left out of Reports, and a
+                member in every other way. */}
+            <Allowed
+              testId="person-client"
+              label={W.client}
+              hint={client ? W.isClient : W.notClient}
+              on={client}
+              onChange={(on) => set('client', on)}
+            />
           </Panel>
         </div>
       </div>
     </div>
-  )
-}
-
-/** One yes-or-no about a person: what it is, what it means now, and the switch. */
-function Allowed({
-  testId,
-  label,
-  hint,
-  on,
-  onChange,
-}: {
-  testId: string
-  label: string
-  hint: string
-  on: boolean
-  onChange: (on: boolean) => void
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-4 px-4 py-3">
-      <span className="flex min-w-px flex-1 flex-col gap-1">
-        <span className="text-base font-medium text-ink">{label}</span>
-        <span className="text-sm text-ink-3">{hint}</span>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-pressed={on}
-        aria-label={label}
-        data-testid={testId}
-        onClick={() => onChange(!on)}
-        className="relative h-6 w-10 shrink-0 rounded-full transition-colors"
-        /* Off is a track you can see and a white knob, as the account's
-           switches are: the surface's own grey for both read as switched
-           off and greyed out at once, which is "not allowed to touch". */
-        style={{ background: on ? 'var(--accent)' : 'color-mix(in oklch, var(--ink) 18%, transparent)' }}
-      >
-        <span
-          className="absolute top-1 left-1 size-4 rounded-full transition-transform"
-          style={{
-            background: '#fff',
-            boxShadow: '0 1px 2px rgb(0 0 0 / 0.2)',
-            transform: on ? 'translateX(16px)' : 'none',
-          }}
-        />
-      </button>
-    </label>
   )
 }
 

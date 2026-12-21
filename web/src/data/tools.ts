@@ -148,6 +148,8 @@ export function tabs(tools: string[], canReadActivity: boolean, canSettings = tr
 
 /** A tool's glyph, so the tabs say what they are before they are read. */
 export const TOOL_ICON: Record<string, IconName> = {
+  /* A project's home. */
+  home: 'home',
   tasks: 'tasks',
   calendar: 'calendar',
   posts: 'megaphone',

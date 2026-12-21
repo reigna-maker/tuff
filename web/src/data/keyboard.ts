@@ -54,6 +54,13 @@ export function watchKeyboard(): void {
     if (root.style.getPropertyValue('--keys') !== k) root.style.setProperty('--keys', k)
     const h = `${Math.round(under ? window.innerHeight : vv.height)}px`
     if (root.style.getPropertyValue('--app-h') !== h) root.style.setProperty('--app-h', h)
+    /* Where what can be seen starts: Safari pans the visual viewport down
+       to a field the keys would cover, and a window fixed to the top of
+       the layout then starts above the screen and ends below the keys —
+       the add window's foot was cut in half. A window that is
+       sized to `--app-h` stands from here. */
+    const top = `${Math.max(0, Math.round(vv.offsetTop))}px`
+    if (root.style.getPropertyValue('--vv-top') !== top) root.style.setProperty('--vv-top', top)
     hold()
   }
   /*
@@ -124,14 +131,52 @@ export function watchKeyboard(): void {
     reveal()
   })
   vv?.addEventListener('scroll', hold)
+
+  /*
+   * A press that moves the caret is read once it is let go, not as it goes
+   * down. Leaving a field takes the keyboard's state with it, and the
+   * window under the press changes shape — a stage comes back, the room
+   * kept for the keys goes — so the press let go somewhere else, and a tap
+   * on Continue with the name being typed did nothing. With real
+   * keys the state stays until the visual viewport has grown back anyway.
+   */
+  let pressed = false
+  let owed = false
+  const settle = (after: number) => {
+    if (pressed) owed = true
+    else if (after) setTimeout(read, after)
+    else read()
+  }
+  let letGo = 0
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      clearTimeout(letGo)
+      pressed = true
+    },
+    true,
+  )
+  /* A finger's mouse events, and the focus they move, come after it has
+     lifted, so the press lasts a moment past it. */
+  const released = () => {
+    clearTimeout(letGo)
+    letGo = window.setTimeout(() => {
+      pressed = false
+      if (!owed) return
+      owed = false
+      read()
+    }, 80)
+  }
+  document.addEventListener('pointerup', released, true)
+  document.addEventListener('pointercancel', released, true)
   /* After the focus has landed, not as it leaves one field for the next. */
   document.addEventListener('focusin', () => {
     landing = performance.now()
-    read()
+    settle(0)
     reveal()
     /* The dock comes up a frame after the caret. */
-    requestAnimationFrame(read)
+    requestAnimationFrame(() => settle(0))
   })
-  document.addEventListener('focusout', () => setTimeout(read, 50))
+  document.addEventListener('focusout', () => settle(50))
   read()
 }

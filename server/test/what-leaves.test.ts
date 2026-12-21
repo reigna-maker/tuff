@@ -49,6 +49,8 @@ const NAMED: Record<string, string> = {
   'www.rfc-editor.org': 'a link to the standard a discovery document follows',
   'www.w3.org': "SVG's namespace",
   'tuff.example.com': 'an example address in a message',
+  'gitlab.com': "an example repository address in GitLab's connect form and its refusal; requests go only to the host a person connects",
+  'gitea.example.com': "an example repository address in Gitea's connect form",
   'app.clickup.com':
     'a link to a task in ClickUp, in the first line of a task brought from it; and to where its token is made, beside the import',
   'linear.app': "a link to where Linear's key is made, beside the import's field",

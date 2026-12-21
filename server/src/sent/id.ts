@@ -20,7 +20,17 @@ export const SENT_ID: Sent = {
       'Seseorang yang masuk ke akun Tuff Anda meminta untuk mengubah cara server ini mengirim email. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
     whoLeave:
       'Seseorang yang masuk ke akun Tuff Anda meminta untuk menghapus akun ini atau menyerahkan ruang kerja. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
+    whoExport:
+      'Seseorang yang masuk ke akun Tuff Anda meminta untuk mengekspor seluruh ruang kerja milik Anda. Jika ini bukan Anda, jangan bagikan kode ini, dan keluar dari perangkat lain melalui akun Anda.',
     open: 'Buka Tuff',
+  },
+  /* A whole workspace's archive is ready — `workspaceExport.ts`. */
+  exportReady: {
+    subject: (name: string) => `Ekspor ${name} Anda sudah siap`,
+    ready: (mb: number) =>
+      `Seluruh ruang kerja ada dalam satu file berukuran ${mb} MB. Anda dapat mengunduhnya dari Pengaturan selama 7 hari.`,
+    who: 'Jika bukan Anda yang mengekspornya, ubah kata sandi Anda dan keluar dari perangkat lain melalui akun Anda.',
+    open: 'Buka Pengaturan',
   },
   factorOn: {
     subject: 'Autentikasi dua faktor aktif di akun Tuff Anda',
@@ -211,6 +221,8 @@ export const SENT_ID: Sent = {
     unsent: 'Pesan tidak terkirim',
     deploy_failed: 'Deploy gagal',
     signed_in: 'Masuk baru',
+    calendar_link_made: 'Tautan kalender dibuat',
+    calendar_link_stopped: 'Tautan kalender dinonaktifkan',
     aMessage: 'Sebuah pesan',
     something: 'Tanpa judul',
   },
@@ -223,6 +235,23 @@ export const SENT_ID: Sent = {
     what: (where: string, when: string) => `Ada yang masuk ke akun Tuff Anda di ${where}, ${when}.`,
     then: 'Jika itu Anda, tidak ada yang perlu dilakukan. Jika bukan, keluar dari perangkat itu di Akun dan ubah kata sandi Anda.',
     review: 'Tinjau perangkat',
+  },
+  calendarLink: {
+    madeLine: 'Tautan pribadi ke tugas dan acara Anda telah dibuat. Bukan Anda? Nonaktifkan di Pengaturan › Kalender.',
+    unreadLine:
+      'Tidak ada kalender yang membacanya selama 90 hari, jadi tautan dinonaktifkan. Dapatkan tautan baru di Pengaturan › Kalender.',
+    signedOutLine: 'Keluar dari semua perangkat menonaktifkannya. Dapatkan tautan baru di Pengaturan › Kalender.',
+    madeSubject: 'Tautan kalender dibuat untuk akun Tuff Anda',
+    madeWhat:
+      'Tautan kalender pribadi ke tugas dan acara Tuff Anda baru saja dibuat. Siapa pun yang memiliki tautan ini dapat melihat judul dan tanggalnya.',
+    madeThen: 'Jika ini bukan Anda, nonaktifkan di Pengaturan › Kalender dan keluar dari perangkat Anda yang lain.',
+    stoppedSubject: 'Tautan kalender Tuff Anda dinonaktifkan',
+    stoppedUnread:
+      'Tidak ada kalender yang membaca tautan kalender Tuff Anda selama 90 hari, jadi tautan dinonaktifkan. Aplikasi kalender Anda tidak akan menerima tugas dan acara baru darinya.',
+    stoppedSignedOut:
+      'Keluar dari semua perangkat juga menonaktifkan tautan kalender Tuff Anda. Aplikasi kalender Anda tidak akan menerima tugas dan acara baru darinya.',
+    stoppedThen: 'Untuk melihatnya lagi di kalender Anda, dapatkan tautan baru di Pengaturan › Kalender, lalu berlangganan.',
+    open: 'Buka pengaturan kalender',
   },
   digest: {
     subject: (n: number) => `${n} hal menunggu Anda di Tuff`,

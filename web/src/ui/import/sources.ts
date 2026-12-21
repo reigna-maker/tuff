@@ -8,6 +8,8 @@ import { ClickUp } from './ClickUp.jsx'
 import { IMPORT_CLICKUP } from '../../words/importClickUp.js'
 import { Trello } from './Trello.jsx'
 import { IMPORT_TRELLO as T } from '../../words/importTrello.js'
+import { Tuff } from './Tuff.jsx'
+import { IMPORT_TUFF } from '../../words/workspaceMove.js'
 
 /**
  * Where an import can come from, in the order the pill shows them, each
@@ -25,4 +27,6 @@ export const SOURCES: readonly { key: Source; label: string; panel: ComponentTyp
   { key: 'plane', label: 'Plane', panel: Plane, hint: IMPORT_PLANE.hint },
   { key: 'clickup', label: 'ClickUp', panel: ClickUp, hint: IMPORT_CLICKUP.hint },
   { key: 'trello', label: 'Trello', panel: Trello, hint: T.hint },
+  /* Another Tuff's export, whole. */
+  { key: 'tuff', label: 'Tuff', panel: Tuff, hint: IMPORT_TUFF.hint },
 ]

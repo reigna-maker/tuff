@@ -101,18 +101,30 @@ export async function warmRoom(roomId: string): Promise<void> {
      the people not, the room opened on its words and its head grew a row
      of faces a round trip later. Once a room — they change rarely, and
      the room reads them again when it opens. */
-  if (recall(`room-members:${roomId}`) === null) {
-    void api<{ members: unknown[]; chosen: boolean }>(`/conversations/${roomId}/members`)
-      .then((m) => remember(`room-members:${roomId}`, { members: m.members ?? [], chosen: m.chosen }))
-      .catch(() => {})
-  }
-  const r = await api<{ messages: { body: unknown; promoted_task_id?: string | null }[] }>(`/conversations/${roomId}/messages`)
+  /* Awaited with the page, not sent beside it and left: a room opened
+     waits for what this warms (up to 400 ms, `app/beside.tsx`), and with
+     the faces outside that wait the head of a room not opened before
+     still grew its row of people after the words were drawn. */
+  const people = recall(`room-members:${roomId}`) === null ? warmPeople(roomId) : Promise.resolve()
+  const [r] = await Promise.all([
+    api<{ messages: { body: unknown; promoted_task_id?: string | null }[] }>(`/conversations/${roomId}/messages`),
+    people,
+  ])
   remember(`room-messages:${roomId}`, r.messages)
   const recent = r.messages.slice(-8).flatMap((m) => picturesOf(m.body))
   /* And the cards of the tasks its messages name: a room opened on what is
      kept here draws its cards with it, and waits up to 400 ms for any it
      has not read. */
   await Promise.all([warmPictures(recent), cardsWithin(tasksOnPage(r.messages), 1500)])
+}
+
+/** Who is in a room, remembered where the room reads it first. */
+export function warmPeople(roomId: string): Promise<void> {
+  return api<{ members: unknown[]; chosen: boolean }>(`/conversations/${roomId}/members`)
+    .then((m) => {
+      remember(`room-members:${roomId}`, { members: m.members ?? [], chosen: m.chosen })
+    })
+    .catch(() => {})
 }
 
 /* A room's warming under way, joined by whoever asks for it meanwhile. */
@@ -136,7 +148,12 @@ export function warmRoomOnce(roomId: string): Promise<void> {
  * joins it.
  */
 export function roomInHand(roomId: string, ms = 400): Promise<void> {
-  if (recall(`room-messages:${roomId}`) !== null) return Promise.resolve()
+  if (recall(`room-messages:${roomId}`) !== null) {
+    /* Its words known and its people not — a room whose page came some
+       other way: the head waits for its faces the same 400 ms. */
+    if (recall(`room-members:${roomId}`) !== null) return Promise.resolve()
+    return Promise.race([warmPeople(roomId), new Promise<void>((done) => setTimeout(done, ms))])
+  }
   return Promise.race([
     recallKept(`room-messages:${roomId}`)
       .then((kept) => (kept === null ? warmRoomOnce(roomId) : undefined))

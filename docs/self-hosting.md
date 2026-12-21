@@ -84,9 +84,9 @@ container.
 
 Files people attach go to the `uploads` volume unless you set up a bucket.
 
-### Three database roles
+### Four database roles
 
-The database has three roles, and each process uses the narrowest one:
+The database has four roles, and each process uses the narrowest one:
 
 - `tracker` owns the tables and runs the migrations. It skips row-level
   security, so it never answers a request. The app uses it to migrate and
@@ -165,6 +165,16 @@ only the first time, when the volume is empty.
 Let's Encrypt needs ports 80 and 443 on the public address. Use other ports
 only with `localhost`, or behind a proxy of your own (below).
 
+Behind Traefik instead of Caddy ([Behind Traefik](#behind-traefik)), the
+ports are Traefik's, and these four name its side:
+
+| Variable | Default | Meaning |
+| -------- | ------- | ------- |
+| `TRAEFIK_NETWORK` | `traefik` | The external Docker network Traefik is on. The app joins it. |
+| `TRAEFIK_ENTRYPOINT` | `websecure` | Traefik's HTTPS entrypoint. |
+| `TRAEFIK_CERTRESOLVER` | `letsencrypt` | The certificate resolver that gets the certificate for `DOMAIN`. |
+| `TRAEFIK_ROUTER` | `tuff` | The name of Tuff's router, middlewares and service in Traefik. Another one for a second Tuff on the same Traefik. |
+
 ### Mail
 
 Mail is set up on the setup screen or in **Server settings → Email**:
@@ -196,6 +206,7 @@ change them.
 | `MAIL_FROM` | none | Who emails are from: `tuff@example.com` or `Tuff <tuff@example.com>`. Required whenever mail is set up, with `SMTP_URL` or `RESEND_API_KEY`: without it the app and the worker refuse to start. There is no default sender. |
 | `RESEND_API_KEY` | none | Send through [Resend](https://resend.com) instead. Used only when `SMTP_URL` is not set. |
 | `SMTP_ALLOW_PRIVATE` | off | `1` lets a mail server saved in Server settings be at a private address — a relay of your own, like a `postfix` container. Never link-local or a cloud's metadata address. |
+| `CODE_HOSTS_ALLOW_PRIVATE` | off | `1` lets a project connect to a GitLab or Gitea of your own at a private address, over https or plain http. Never link-local or a cloud's metadata address, and never plain http to a public one. |
 
 A password is never sent in the clear: `smtp://` with a password must
 upgrade with STARTTLS, or the email is not sent. A relay on the same
@@ -409,6 +420,9 @@ Everything else goes out only once you set it up:
 And to addresses that people on your server give it:
 
 - links posted in chat, read for a preview, as `TuffBot/1.0 (+APP_URL)`;
+- the GitLab or Gitea a project is linked to — gitlab.com or your own —
+  with the token pasted there, to read the repository and add or remove
+  its webhook (`CODE_HOSTS_ALLOW_PRIVATE=1` lets it be on your network);
 - a project's webhooks, and a Claude Code routine's URL on
   `api.anthropic.com` when an agent is one;
 - the push service a browser names when somebody turns on notifications;
@@ -423,9 +437,69 @@ address, because people post links to them.
 `server/test/what-leaves.test.ts` keeps this list true. It fails when an
 outside address appears in the code and is not named here.
 
+## Behind Traefik
+
+If the machine already runs Traefik on ports 80 and 443 and it gets the
+certificates for your other services, Tuff can stand behind it instead of
+Caddy. Caddy stays the default; `docker-compose.traefik.yml` is added on
+top of `docker-compose.prod.yml`, leaves Caddy out, and labels the app
+for Traefik's Docker provider.
+
+When setting up:
+
+```sh
+PROXY=traefik scripts/setup.sh tuff.example.com you@example.com
+docker compose up -d
+```
+
+`setup.sh` adds the file to `COMPOSE_FILE`, writes `APP_URL` as
+`https://<domain>` and writes the four `TRAEFIK_*` names ([Ports](#ports)).
+Set them when you run it if your Traefik's differ —
+`PROXY=traefik TRAEFIK_NETWORK=proxy TRAEFIK_CERTRESOLVER=le scripts/setup.sh …` —
+or change them in `.env` later and run `docker compose up -d` again. On a
+server set up already, add `:docker-compose.traefik.yml` to `COMPOSE_FILE`
+in `.env`, put the `TRAEFIK_*` lines there, set `APP_URL` to
+`https://<domain>`, and run `docker compose up -d --remove-orphans`, which
+stops the Caddy that was running.
+
+What Traefik needs on its side:
+
+- **The Docker provider**, watching this machine's containers. With
+  `exposedByDefault=false` that is fine: the app says `traefik.enable=true`.
+- **The network.** Traefik and the app meet on an external Docker network
+  (`TRAEFIK_NETWORK`). If Traefik is not on one yet:
+
+  ```sh
+  docker network create traefik
+  ```
+
+  and attach Traefik's container to it. The database and the worker stay
+  on Tuff's own network, unreachable from Traefik.
+- **An HTTPS entrypoint** (`TRAEFIK_ENTRYPOINT`) on 443, and a redirect
+  from plain HTTP on your HTTP entrypoint, if Traefik does not already
+  redirect everything.
+- **A certificate resolver** (`TRAEFIK_CERTRESOLVER`) that can get a
+  certificate for `DOMAIN` — Let's Encrypt's HTTP or TLS challenge on the
+  same entrypoints, or DNS.
+- **Its forwarded headers left as they are**: no `forwardedHeaders.insecure`,
+  and nothing the internet can reach in `forwardedHeaders.trustedIPs`. Then
+  Traefik writes the address that connected to it as `X-Forwarded-For`,
+  and Tuff's limits count people rather than whatever a client wrote
+  (below). With Cloudflare in front of Traefik and its ranges in
+  `trustedIPs`, keep `PROXY_HOPS` at its default.
+
+The labels carry what the Caddyfile does: the router on
+``Host(`DOMAIN`)`` over TLS, websockets (Traefik passes the upgrade
+through, nothing to set), a year of HTTPS only, no framing, no sniffing,
+no `Server` header, and uploads up to 100 MB — a larger body is refused
+before it reaches the app. Referrer-Policy is left to the app, which sets
+it on every page and more strictly where an address carries a signature.
+
+`scripts/update.sh` works the same behind Traefik.
+
 ## Behind a proxy of your own
 
-If the machine already runs nginx, Traefik or another proxy, you can drop
+If the machine already runs nginx or another proxy, you can drop
 Caddy:
 
 1. Delete the `caddy` service from `docker-compose.prod.yml` (or copy the
@@ -464,7 +538,7 @@ your proxies add.
   or keep `$proxy_add_x_forwarded_for`, which appends, and set
   `PROXY_HOPS=1`.
 - **Traefik** replaces the header by default, for requests from addresses
-  it does not trust. Do not set `forwardedHeaders.insecure`, and do not put
+  it does not trust ([Behind Traefik](#behind-traefik)). Do not set `forwardedHeaders.insecure`, and do not put
   addresses the internet can reach in `forwardedHeaders.trustedIPs`.
 - **An AWS Application Load Balancer** appends by default: `PROXY_HOPS=1`
   with it alone in front.

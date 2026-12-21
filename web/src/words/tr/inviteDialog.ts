@@ -29,9 +29,13 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   noProjects: 'Henüz proje yok.',
   permissions: 'İzinler',
   permissionsHint: 'Yeni görev ve kanaldan fazlasını yalnızca bu projeleri yöneten biri verebilir.',
+  inTheWorkspace: 'Çalışma alanında',
   copy: 'Kopyala',
   byHandTitle: 'Bu sunucu e-posta gönderemiyor',
   byHandHint:
     'Her bağlantıyı kopyalayıp o kişiye kendiniz gönderin. Bir bağlantı yalnızca bir kez ve yalnızca o e-posta adresiyle çalışır; süresi 7 günde dolar.',
   copyLinkFor: (email: string) => `Bağlantıyı kopyala: ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Davet ettikleriniz burada görünür.',
+  stageMany: (n: number) => `${count(n)} kişi`,
 }

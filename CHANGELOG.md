@@ -16,6 +16,148 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-18
+
+### Added
+
+- **Share a board to the web.** A project's Settings › Share board to web
+  makes a link anyone can open without signing in. They see the board
+  as it is inside, with List, Board and Timeline and the View panel, and
+  open its tasks, and can't change anything. A password is optional.
+  Turn it off, or make a new link, to stop the old one.
+- **Project home.** A project's Settings can open it on a page with a
+  card for each tool: the next tasks, the latest messages, the month,
+  recent files and announcements. A card opens its tool. The faces at
+  the top are who was active in the last 30 days.
+- **Agents can push without asking.** An agent's page has a switch to
+  let it push, merge and delete branches without asking first. It's off
+  by default, and only whoever connected the agent or the owner can turn
+  it on. Needs runner 0.9.0.
+- **A repeating task can open on its date.** Turn on "Open on its date"
+  in a task's repeat and the next one opens when its day comes, even if
+  this one isn't done.
+- **Copy a task with its comments.** "Copy to project" carries the repeat
+  rule, and with "Copy the comments too" ticked, the comments.
+- **Clients.** The owner can mark a person as a client on their page or
+  when inviting them. A client isn't shown in Reports and can still be
+  assigned tasks.
+- **Polish, Hindi and Japanese.** Tuff is in sixteen languages.
+- **Traefik.** `PROXY=traefik` in `setup.sh` runs Tuff behind a Traefik
+  already on the machine, in place of Caddy — see
+  [Behind Traefik](docs/self-hosting.md#behind-traefik).
+- ⌘⌫ deletes the selected tasks on a list or a board, with Undo.
+- Reports' queue of unassigned tasks has a search and a project menu, and
+  shows all of them with Load more.
+
+### Changed
+
+- Reports is in three groups — Overview, Team and Progress — each one
+  folds, and the device remembers it.
+- A value you can't change — a person, a status, a priority, a label or
+  a date — no longer looks faded.
+- The assign menu is narrower, and a project's people come before its
+  agents again.
+
+### Fixed
+
+- A letter with an accent, like ş, ü or é, becomes the plain letter in a
+  project's address and key.
+- Turkish reads better, from a native speaker's corrections.
+- My Tasks doesn't write the year on a date in the coming twelve months,
+  so the date stays on one line.
+- Long labels in a task's details wrap inside their column instead of
+  running over Priority.
+- Reports' Workload scales to the busiest person.
+
+## [1.9.0] - 2026-12-15
+
+### Added
+
+- **Reports.** A screen after My Tasks with how much is open on each
+  person, what nobody has, what got finished against what came in each
+  week, each project's progress and the next two weeks. Drag a task from
+  "On nobody" onto a person to assign it, and ⌘Z takes it back, or pick
+  someone at the end of a task's row in any of its lists. The owner
+  sees it; anyone else sees it when the owner turns on "Reports page" on
+  their page, and by default whoever may see People & Agents.
+- **Your calendar by link.** Settings › Security makes a private address
+  a phone's or a computer's calendar subscribes to: the tasks given to
+  you with a date, and the events you are on. Make a new one to stop the
+  old. It stops by itself after 90 days unread and when you sign out of
+  your other devices, and you get an email when it is made or stops.
+- **Every language opens by itself.** A browser, phone or Mac set to any
+  of Tuff's thirteen languages gets Tuff in it.
+- **Invitations say what the person may.** The owner sets, when inviting,
+  what they set on a person's page: whether they may create projects and
+  channels, open People & Agents and Reports, invite people and connect
+  agents. A project's rights are switches now, with a line saying each.
+- The assign menu shows how many open and late tasks each person has.
+- Help's "Install an AI" has a section for OpenCode.
+
+### Changed
+
+- The installed web app takes the current icon.
+- A project whose address was `…/reports` moves to `…/reports-2`, since
+  Reports takes that address. Its name and everything in it stay.
+
+### Fixed
+
+- A room's people show with its messages, not a moment after.
+- The audit log's filters have a ground in the dark theme.
+- With several tasks selected, the keyboard letters change all of them.
+- Today's number sits in the middle of its red circle on the calendar.
+
+## [1.8.0] - 2026-12-14
+
+### Added
+
+- **Move a whole workspace between servers.** The owner exports it from
+  Settings › Export › Export workspace…, after proving it is them, and
+  gets one archive. On another Tuff, Settings › Import › Tuff reads the
+  archive and shows what it will add, to whom, and what stays behind,
+  before anything starts. Projects, tasks, documents, files, chat and
+  events come across with their numbers, so old addresses keep working.
+  People are invited again when you press to send the invitations.
+- **OpenCode for agents.** On an agent's page, choose OpenCode beside
+  Claude Code, Codex, Grok Build and Antigravity. It needs runner 0.8.0
+  or Tuff for the desktop 0.1.16. Under the careful preset OpenCode asks
+  the runner before every tool, works only in the agent's folders and
+  runs no shell command.
+- **GitLab and Gitea.** A project's admin connects a repository in
+  Project settings › GitLab or Gitea with an access token. Commits and
+  merge requests that name a task move it, as GitHub's do.
+- **Your server's health.** The server owner's screen shows five rows, green or
+  red: the worker, storage, websockets, the app's address and the
+  database. A red row says what to do.
+- **Reactions on tasks.** A task takes any emoji, and its 👍 is a vote.
+- **A long paste becomes a file.** Pasting more than 40 lines or 4,000
+  characters into a message or a comment attaches it as a text file.
+- Agents through MCP write an event's notes and people, read a room
+  newest first, and tell rooms with the same name apart.
+
+### Changed
+
+- Agents have new faces and colours, and the window that adds one was
+  redrawn.
+- A room's faces show people first, then agents.
+- The Agenda's ‹ › also step through a short list.
+- On your own server, a small card at the sidebar's foot asks for a star
+  on GitHub. Close it and it does not come back on that browser.
+
+### Fixed
+
+- `tuff-runner install` saves `--preset careful`, `--grok-path` and
+  `--cursor-path` (runner 0.7.3).
+- On Windows, a run under Antigravity reaches Tuff when the agent's
+  folder is on a drive letter or a share (runner 0.7.4).
+- Through MCP, `update_task` can clear a due date, and the stdio server
+  works with a trailing slash in `TUFF_URL`.
+- A link from a GitLab or Gitea change opens the repository's page, and
+  a code host on your own machine is reached at `::1` as well.
+- The project's column comes back at its own width after it is folded
+  by its edge, and a project with its tools in the sidebar no longer
+  flashes a sheet of tools while the app loads.
+
 ## [1.7.0] - 2026-12-11
 
 ### Security
@@ -613,7 +755,10 @@ The first public release of Tuff for your own server.
 - A release with a `### Security` section in this changelog is a security
   release.
 
-[Unreleased]: https://github.com/usetuff/tuff/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/usetuff/tuff/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/usetuff/tuff/compare/v1.9.0...v1.10.0
+[1.9.0]: https://github.com/usetuff/tuff/compare/v1.8.0...v1.9.0
+[1.8.0]: https://github.com/usetuff/tuff/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/usetuff/tuff/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/usetuff/tuff/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/usetuff/tuff/compare/v1.4.0...v1.5.0

@@ -1,0 +1,74 @@
+# Behind a Traefik that already runs on this machine, instead of Caddy.
+# Added on top of docker-compose.prod.yml:
+#
+#   PROXY=traefik scripts/setup.sh tuff.example.com    # writes .env with it
+#   docker compose up -d
+#
+# or by hand, in .env:
+#
+#   COMPOSE_FILE=docker-compose.prod.yml:docker-compose.traefik.yml
+#
+# Caddy stays the default; this is for a server where Traefik already holds
+# ports 80 and 443 and gets the certificates for everything on it. Traefik
+# finds the app by its labels below, on the Docker network it shares with
+# it, and gets the certificate for DOMAIN through its own certificate
+# resolver. `docs/self-hosting.md`, "Behind Traefik", says what Traefik
+# itself needs.
+#
+# Every name Traefik's side decides is a line in .env, with the defaults
+# most Traefik setups use:
+#
+#   TRAEFIK_NETWORK       the external Docker network Traefik is on (traefik)
+#   TRAEFIK_ENTRYPOINT    its HTTPS entrypoint (websecure)
+#   TRAEFIK_CERTRESOLVER  its certificate resolver (letsencrypt)
+#   TRAEFIK_ROUTER        the name of this router, middlewares and service
+#                         in Traefik — another for a second Tuff (tuff)
+
+services:
+  # Not started: Traefik is the door in. Kept defined, under a profile
+  # nobody turns on, because an overlay cannot take a service away — and
+  # `docker compose --profile caddy up` would still start it, which nobody
+  # should do with Traefik on the same ports.
+  caddy:
+    profiles: ['caddy']
+
+  app:
+    # The compose network, for the database, and Traefik's, for the way in.
+    # Nothing else is published: the app is reached through Traefik only.
+    networks: [default, traefik]
+    labels:
+      # On, whatever Traefik's `exposedByDefault` says.
+      - "traefik.enable=true"
+      # Which of the app's two networks Traefik dials it on.
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
+
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-tuff}.rule=Host(`${DOMAIN:?set DOMAIN in .env (scripts/setup.sh writes it)}`)"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-tuff}.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-tuff}.tls=true"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-tuff}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-tuff}.middlewares=${TRAEFIK_ROUTER:-tuff}-headers,${TRAEFIK_ROUTER:-tuff}-body"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-tuff}.service=${TRAEFIK_ROUTER:-tuff}"
+      # Websockets need nothing more: Traefik passes the upgrade through,
+      # and realtime is a socket per open screen.
+      - "traefik.http.services.${TRAEFIK_ROUTER:-tuff}.loadbalancer.server.port=8787"
+
+      # What the Caddyfile adds to every answer, where the app's own pages
+      # say the same: a year of HTTPS only, never framed, no sniffing, and
+      # no Server header. Not Referrer-Policy — the app sets it per page,
+      # stricter on signing in and on links that carry a signature, and a
+      # proxy's value there could only loosen it.
+      - "traefik.http.middlewares.${TRAEFIK_ROUTER:-tuff}-headers.headers.stsseconds=31536000"
+      - "traefik.http.middlewares.${TRAEFIK_ROUTER:-tuff}-headers.headers.stsincludesubdomains=true"
+      - "traefik.http.middlewares.${TRAEFIK_ROUTER:-tuff}-headers.headers.framedeny=true"
+      - "traefik.http.middlewares.${TRAEFIK_ROUTER:-tuff}-headers.headers.contenttypenosniff=true"
+      - "traefik.http.middlewares.${TRAEFIK_ROUTER:-tuff}-headers.headers.customresponseheaders.Server="
+
+      # Uploads are the one thing that goes up large, as in the Caddyfile:
+      # 100 MB, and a larger body is refused (413) before it reaches the
+      # app. Traefik has no limit of its own.
+      - "traefik.http.middlewares.${TRAEFIK_ROUTER:-tuff}-body.buffering.maxrequestbodybytes=104857600"
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik}

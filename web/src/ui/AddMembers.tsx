@@ -3,7 +3,8 @@ import { APP as W } from '../words/app.js'
 import { AGENTS } from '../words/agents.js'
 import { useConnect } from './Agents.jsx'
 import { useInvite } from './InviteDialog.jsx'
-import { Dialog, Segments } from './kit.jsx'
+import { Dialog, Segments, type Framed } from './kit.jsx'
+import { ClusterStage } from './AddStage.jsx'
 import { ACTS } from '../data/words.js'
 import { edition } from '../edition.jsx'
 
@@ -32,6 +33,7 @@ export function AddMembers({
   owner,
   mayInvite,
   mayConnect,
+  sayAbout = null,
   locked,
   start,
   onClose,
@@ -43,6 +45,9 @@ export function AddMembers({
   owner: boolean
   mayInvite: boolean
   mayConnect: boolean
+  /** The workspace's switches, for whoever may say what one person may —
+      the invitation's own words about the person (`useInvite`). */
+  sayAbout?: Record<string, unknown> | null
   /** Agents are held back here, by the edition's answer: the tab says
       what it says rather than connecting. */
   locked?: { to?: string }
@@ -55,7 +60,7 @@ export function AddMembers({
   onAgentChanged?: () => void
 }) {
   const [tab, setTab] = useState<Tab>(mayInvite && start !== 'agents' ? 'people' : 'agents')
-  const invite = useInvite({ projects, owner, onClose, onMade: onInvited, autoFocus: tab === 'people' })
+  const invite = useInvite({ projects, owner, onClose, onMade: onInvited, autoFocus: tab === 'people', sayAbout })
   const connect = useConnect({
     projects: projects.filter((p) => !p.archived_at),
     onClose,
@@ -71,14 +76,14 @@ export function AddMembers({
      is said once, and a tab beside it is a way to lose it. */
   if (!upsell && connect.made) {
     return (
-      <Dialog title={connect.title} testId={connect.testId} onClose={onClose} footer={connect.footer}>
+      <Dialog title={connect.title} testId={connect.testId} onClose={onClose} footer={connect.footer} stage={connect.stage}>
         {connect.body}
       </Dialog>
     )
   }
   if (!both) {
     return (
-      <Dialog title={on.title} testId={on.testId} onClose={onClose} footer={on.footer}>
+      <Dialog title={on.title} testId={on.testId} onClose={onClose} footer={on.footer} stage={on.stage}>
         {on.body}
       </Dialog>
     )
@@ -98,15 +103,24 @@ export function AddMembers({
       title={on.title}
       testId={on.testId}
       onClose={onClose}
+      stage={
+        <div className="grid size-full">
+          {layer('people', <div className="flex size-full items-center">{invite.stage}</div>)}
+          {layer('agents', <div className="flex size-full items-center">{agents.stage}</div>)}
+        </div>
+      }
       head={
         /* Pressed, not keyed in: the tabs move nothing but the chip. */
         <Segments
           items={[
-            { key: 'people' as const, label: W.invitePeople, testId: 'add-tab-people' },
-            { key: 'agents' as const, label: AGENTS.connect, testId: 'add-tab-agents' },
+            /* Each with its glyph before the word: the person, and the
+               spark the palette's "Connect an agent" already wears. */
+            { key: 'people' as const, label: W.invitePeople, icon: 'person', testId: 'add-tab-people' },
+            { key: 'agents' as const, label: AGENTS.connect, icon: 'spark', testId: 'add-tab-agents' },
           ]}
           value={tab}
           onPick={setTab}
+          iconSize={12}
         />
       }
       footer={
@@ -128,9 +142,10 @@ export function AddMembers({
  * The agents tab where the edition holds agents back: what it says instead
  * of the form, in the window's own frame.
  */
-function lockedFrame(locked: { to?: string }, Body: ComponentType<{ to?: string }>, onClose: () => void) {
+function lockedFrame(locked: { to?: string }, Body: ComponentType<{ to?: string }>, onClose: () => void): Framed {
   return {
     title: AGENTS.connect,
+    stage: <ClusterStage />,
     testId: 'agents-paid-only',
     footer: (
       <div className="flex flex-1 items-center justify-end gap-2">

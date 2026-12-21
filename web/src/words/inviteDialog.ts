@@ -28,10 +28,16 @@ export const INVITE_DIALOG = say('inviteDialog', 'INVITE_DIALOG', {
   noProjects: 'No projects yet.',
   permissions: 'Permissions',
   permissionsHint: 'Only someone who manages these projects can give more than new tasks and channels.',
+  /* The owner's words about the person, under "Can create" — the person's
+     page's "People" group; "People" here is who is invited. */
+  inTheWorkspace: 'In the workspace',
   copy: 'Copy',
   /* A server of one's own with no mail set up: the invitation's link is
      shown to pass on by hand. */
   byHandTitle: 'This server can’t send email',
   byHandHint: 'Copy each link and send it to that person yourself. A link works once, only with that email address, and expires in 7 days.',
   copyLinkFor: (email: string) => `Copy the link for ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Who you invite shows here.',
+  stageMany: (n: number) => `${n} people`,
 })

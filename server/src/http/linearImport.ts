@@ -173,7 +173,8 @@ linearImport.get('/import', async (c) => {
   if (ctx.viaMcp || ctx.viaGithub || ctx.viaImport) return c.json(forbidden, 403)
   const rows = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     await tx`select import_files_lapse()`
-    return tx`select * from imports_here()`
+    /* A Tuff archive's import is read at its own door, `GET /api/import/tuff`. */
+    return tx`select * from imports_here() where source <> 'tuff'`
   })
   return c.json({ imports: rows })
 })

@@ -22,6 +22,10 @@ export const REPEAT = say('repeat', 'REPEAT', {
   lastDay: 'Last day',
   onDate: (date: string) => `On ${date}`,
   fromDone: 'Count from when it’s done',
+  /* Whether the next one opens on its date, done or not — the switch,
+     and what it does, in its title. */
+  onItsDate: 'Open on its date',
+  onItsDateSaid: 'The next one opens on its date, even if this one isn’t done',
   /* The rule in words: "Every Friday", "Every month on the last day",
      "3 days after it's done". Each language builds its own sentence, from
      the weekdays and dates `repeatSaid` hands it in its locale. */

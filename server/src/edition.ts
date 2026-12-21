@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { mailOn, savedMail } from './mail.js'
 import { freshPushKey, sayAppKey } from './pushKey.js'
 import { releaseCheck } from './updates.js'
+import { workerBeat } from './instanceHealth.js'
 import { sayDatabaseRights } from './db/rights.js'
 
 /* The value of the schema's plan column that holds a workspace to nothing:
@@ -186,6 +187,7 @@ export const edition: Edition = {
   operatorRefusal: null,
   planMail: null,
   /* Whether a newer release is out, once a day, unless `UPDATE_CHECK=off`
-     — `updates.ts`. The service never asks. */
-  jobs: () => [releaseCheck],
+     — `updates.ts`. The service never asks. And the worker saying it is
+     alive, once a minute, for the owners' health row — `instanceHealth.ts`. */
+  jobs: (w) => [releaseCheck, workerBeat(w)],
 }

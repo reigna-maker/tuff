@@ -1,5 +1,6 @@
 import type * as en from '../kit.js'
 import type { Words } from '../../data/words.js'
+import { count } from './grammar.js'
 
 /* `2026-10-29` → `10/29`, month first, as Taiwan writes a short date. */
 const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`
@@ -51,6 +52,7 @@ export const KIT: Words<typeof en.KIT> = {
   minutes: (n: number) => `${n} 分鐘`,
   hours: (h: number, m: number) => (m ? `${h} 小時 ${m} 分鐘` : `${h} 小時`),
   noOne: '無人',
+  loadOf: (open: number, late: number) => `${count(open)} 未完成${late ? ` · ${count(late)} 逾期` : ''}`,
   agent: '代理程式',
   agentAwaySince: (when: string) => `代理程式 · ${when}起離線`,
   agentNotYet: '代理程式 · 尚未連結',
@@ -77,6 +79,9 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${md(from)}–${md(to)}`,
   uploading: (name: string) => `正在上傳 ${name}`,
   removeNamed: (name: string) => `移除 ${name}`,
+  nLines: (n: number) => `${count(n)} 行`,
+  pasteAsText: '以文字形式貼上',
+  pastedText: '貼上的文字',
   couldNotSendCode: '無法傳送驗證碼，請再試一次。',
   sixDigitCode: '6 位數驗證碼',
   sendAgain: '重新傳送',

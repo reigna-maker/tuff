@@ -6,6 +6,8 @@ import { isKey } from '../../data/keys.js'
 import { faviconDot } from '../../data/favicon.js'
 import { roomInHand, warmRoomOnce } from '../../data/warm.js'
 import { remember } from '../../data/memory.js'
+import { known, warm } from '../../data/ahead.js'
+import { homePath } from '../../data/home.js'
 import { badge } from '../../data/push.js'
 import { lastLook, rememberLook } from '../../data/look.js'
 import { letGo, ARRIVAL_CAP, inboxCount } from './model.js'
@@ -357,7 +359,12 @@ export function useAppPlace({
    * the screens read from.
    */
   const asked = useRef(new Set<string>())
+  const projectsNow = useRef(projects)
+  projectsNow.current = projects
   const projectNear = useCallback((id: string) => {
+    /* Its home's one read, when the row opens on it and nothing of it is
+       kept yet; once kept, the home opens on that and reads again itself. */
+    if (projectsNow.current.find((p) => p.id === id)?.home === true && known(homePath(id)) === null) warm([homePath(id)])
     if (asked.current.has(id)) return
     asked.current.add(id)
     void api<{ tasks: unknown[] }>(`/projects/${id}/tasks`)

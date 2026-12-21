@@ -89,4 +89,11 @@ export const TASKS: Words<typeof en.TASKS> = {
   listStopped: (made: number, n: number) => `Berhenti setelah ${made} dari ${n}. Sisanya tidak dibuat.`,
   pasteAsOne: 'Tempel sebagai satu tugas',
   cancel: 'Batal',
+  sortVotes: 'suara',
+  votesWord: 'Suara',
+  voteFor: (title: string) => `Beri suara untuk ${title}`,
+  unvoteFor: (title: string) => `Tarik suara Anda untuk ${title}`,
+  nVotes: (n: number) => `${n} suara`,
+  noVotes: 'Belum ada suara',
+  voted: (_you: boolean, _many: boolean) => ' memberi suara',
 }

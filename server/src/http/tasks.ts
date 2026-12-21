@@ -19,18 +19,30 @@ import { v7 as uuidv7 } from 'uuid'
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
 import { seeTemplates, withActor, type Tx } from '../db.js'
 import { facedAs, faceLink, linkFor, linkForReader } from '../storage.js'
-import { fenced, markdown, QUOTED, type Linked } from '../prompt.js'
+import { COPIED_SAID, fenced, markdown, QUOTED, type Linked } from '../prompt.js'
 import { FROM_HOOK_SAID, fromHookLine, fromHookOf } from '../hookTasks.js'
 import { oneLine } from '../text.js'
 import { origin as originOf } from './access.js'
 import { allowIn, type AuthContext } from '../auth/context.js'
+import { publishTo } from '../realtime.js'
 import { record } from './activity.js'
 import { LINES, doer, linkMentionedObjects, mentionedIds, notify, shortDay, veilDocrefs, type Kind, type Line } from '../notify.js'
-import { addComment, commentCursor, commentsIn, forbidden, isInProject, mayEdit, mayTakeBack, missing, subscribe } from './objects.js'
+import {
+  addComment,
+  commentCursor,
+  commentsIn,
+  emojiFrom,
+  forbidden,
+  isInProject,
+  mayEdit,
+  mayTakeBack,
+  missing,
+  subscribe,
+} from './objects.js'
 import { LISTS_A_PROJECT, pageSize, rangeOf } from './limits.js'
 import { roomFor, storageRefusal } from '../ceilings.js'
 import { relationsOf, tellUnblocked, waitingOnNow, type Waiting } from './blocks.js'
-import { makeNext, ruleToStore, takeNextBack, type Finished } from '../repeat.js'
+import { armOpening, makeNext, ruleToStore, takeNextBack, type Finished } from '../repeat.js'
 import { used } from './used.js'
 import { notTaking, notTakenAnswer, stoppableHere, type NotTaken } from '../intake.js'
 import { liveStatuses, stopsOn } from '../doing.js'
@@ -285,6 +297,11 @@ const Body = z.object({
   /* How it repeats, or null to stop. Stored
      whole: a part left out is read off the due date it is saved with. */
   repeat: Repeat.nullish(),
+  /* Whether the next one opens when its date comes, done or not.
+     Kept only beside a rule
+     counted from the due date with no time on it; the row turns it off
+     anywhere else (migration 502), and the answer says so. */
+  repeat_on_date: z.boolean().optional(),
   /* The time on it, which wakes the agents on it by itself, or null to take
      it off. A person's, in a session. */
   repeat_at: RepeatAtInput.nullish(),
@@ -314,6 +331,8 @@ const listColumns = (tx: Tx) => tx`
              t.priority, t.starts_at, t.ends_at, t.sort_key, t.cycle_id,
              t.completed_at, t.decided_at, t.author_id, t.parent_id, t.updated_at,
              t.created_at, t.repeat,
+             /* Whether the next one opens on its date, and the day it does. */
+             t.repeat_on_date, t.repeat_opens_on,
              /* The time on it, who set it and when it runs next. */
              t.repeat_at, t.repeat_by, t.repeat_run_at,
              /* The start of its description as plain words, kept by the
@@ -337,7 +356,70 @@ const listColumns = (tx: Tx) => tx`
                        join task b on b.id = tb.blocker_id
                        join project bp on bp.id = b.project_id
                        where tb.task_id = t.id and b.deleted_at is null and b.completed_at is null
-                         and bp.deleted_at is null), '[]') as waiting_on`
+                         and bp.deleted_at is null), '[]') as waiting_on,
+             ${voteColumns(tx)}`
+
+/*
+ * The 👍 on a task: how many, who in the order they voted, and their names
+ * beside them. Each read by the key, workspace first,
+ * so a project of ten thousand pays three probes of an index a row. No
+ * backticks in here.
+ */
+const voteColumns = (tx: Tx) => tx`
+             (select count(*)::int from task_vote v
+               where v.workspace_id = t.workspace_id and v.task_id = t.id) as votes,
+             coalesce((select json_agg(v.actor_id order by v.created_at, v.actor_id)
+                       from task_vote v
+                       where v.workspace_id = t.workspace_id and v.task_id = t.id), '[]') as voter_ids,
+             coalesce((select json_agg(a.name order by v.created_at, v.actor_id)
+                       from task_vote v join actor a on a.id = v.actor_id
+                       where v.workspace_id = t.workspace_id and v.task_id = t.id), '[]') as voter_names`
+
+/** The plain 👍, which on a task is its vote. */
+const THUMB = '\u{1F44D}'
+/** Whether an emoji is the vote: the plain 👍, with or without the
+    selector that asks for it drawn in colour. A skin tone is another emoji. */
+const isVote = (emoji: string) => emoji.replace(/\uFE0F/g, '') === THUMB
+/** A 👍 that is not the vote: one with a skin tone, and nothing else after
+    it. A thumb with anything more — a joiner, a keycap, a tag — draws as a
+    second 👍 beside the vote, for somebody who may not vote (the security
+    review of 13 December 2026). */
+const otherThumb = (emoji: string) => /^\u{1F44D}[\u{1F3FB}-\u{1F3FF}]\uFE0F?$/u.test(emoji)
+const thumbLike = (emoji: string) => emoji.startsWith(THUMB) && !isVote(emoji) && !otherThumb(emoji)
+/** How many different emoji one person may put on one task, and how many a read carries. */
+const REACTIONS_EACH = 20
+const REACTIONS_READ = 50
+
+/*
+ * Every emoji on a task once, with who put it there and their names, in the
+ * order they first arrived -- a comment's reactions, on the task:
+ * The plain thumbs-up is its vote, read from
+ * task_vote and standing in its place among the others; one kept in
+ * message_reaction would be counted twice, so none is read from there.
+ * Through both tables' policies, which ask the task's. No backticks in here.
+ */
+const reactionColumn = (tx: Tx) => tx`
+             coalesce((
+               select json_agg(json_build_object('emoji', g.emoji, 'actors', g.actors, 'names', g.names)
+                               order by g.first)
+               from (select x.emoji, array_agg(x.actor_id order by x.at, x.actor_id) as actors,
+                            array_agg(xa.name order by x.at, x.actor_id) as names,
+                            min(x.at) as first
+                     from (select ${THUMB}::text as emoji, v.actor_id, v.created_at as at
+                           from task_vote v
+                           where v.workspace_id = t.workspace_id and v.task_id = t.id
+                           union all
+                           select r.emoji, r.actor_id, r.created_at
+                           from message_reaction r
+                           where r.workspace_id = t.workspace_id and r.task_id = t.id and r.emoji <> ${THUMB}) x
+                     join actor xa on xa.id = x.actor_id
+                     group by x.emoji
+                     /* The first fifty, so a read stays a read however many are put on. */
+                     order by min(x.at) limit ${REACTIONS_READ}) g
+             ), '[]'::json) as reactions`
+
+/** How many votes a task has, for the order by them. */
+const voteCount = (tx: Tx) => tx`(select count(*)::int from task_vote v where v.workspace_id = t.workspace_id and v.task_id = t.id)`
 
 /** A file a picture names, as this reader may open it. */
 type Readable = { id: string; key: string; pixel_width: number | null; pixel_height: number | null }
@@ -588,7 +670,7 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
      which is the project's own order across every list. */
   const oneList = c.req.query('list')
   if (oneList !== undefined || c.req.query('by') === 'list') {
-    if (c.req.query('order') === 'created') return c.json({ error: { code: 'invalid' } }, 400)
+    if (c.req.query('order') === 'created' || c.req.query('order') === 'votes') return c.json({ error: { code: 'invalid' } }, 400)
     if (oneList !== undefined && !UUID_RE.test(oneList)) return c.json({ error: { code: 'invalid' } }, 400)
     return byList(c, oneList?.toLowerCase() ?? null)
   }
@@ -601,6 +683,13 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
    */
   const created = c.req.query('order') === 'created'
   const oldest = created && c.req.query('dir') === 'asc'
+  /*
+   * Most votes first, and newest first among the same count — ids are made
+   * in time order, so the order is total; `dir=asc` is the whole of it the
+   * other way round.
+   */
+  const byVotes = c.req.query('order') === 'votes'
+  const fewest = byVotes && c.req.query('dir') === 'asc'
   /* A card's picture, only when asked: a client that does not draw one
      does not pay for finding it. */
   const pictures = c.req.query('pictures') === '1'
@@ -615,7 +704,7 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
    */
   const datedAsked = c.req.query('dated')
   const dated = datedAsked === '1' ? true : datedAsked === '0' ? false : null
-  if (dated !== null && c.req.query('order') === 'created') return c.json({ error: { code: 'invalid' } }, 400)
+  if (dated !== null && (created || byVotes)) return c.json({ error: { code: 'invalid' } }, 400)
   /*
    * `key|id`, and a bare key from an older client still works.
    *
@@ -658,17 +747,27 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
   if (created && at && (!UUID_RE.test(at.id) || !MOMENT_RE.test(at.key))) {
     return c.json({ error: { code: 'invalid' } }, 400)
   }
-  type Row = { id: string; sort_key: string; created_mark?: string } & Pictured & Record<string, unknown>
+  /* By votes it is `count|id`: a count is a small whole number. */
+  if (byVotes && at && (!UUID_RE.test(at.id) || !/^\d{1,9}$/.test(at.key))) {
+    return c.json({ error: { code: 'invalid' } }, 400)
+  }
+  type Row = { id: string; sort_key: string; created_mark?: string; vote_mark?: number } & Pictured & Record<string, unknown>
   const [rows, readable, undated] = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    /* `vote_n` is the inner read's own column, and the outer's input. */
     const order = () =>
-      !created
-        ? tx`order by (t.completed_at is not null), t.sort_key, t.id`
-        : oldest
-          ? tx`order by t.created_at, t.id`
-          : tx`order by t.created_at desc, t.id desc`
+      byVotes
+        ? fewest
+          ? tx`order by vote_n, t.id`
+          : tx`order by vote_n desc, t.id desc`
+        : !created
+          ? tx`order by (t.completed_at is not null), t.sort_key, t.id`
+          : oldest
+            ? tx`order by t.created_at, t.id`
+            : tx`order by t.created_at desc, t.id desc`
     const page = await tx<Row[]>`
       select ${listColumns(tx)}
              ${created ? tx`, t.created_at::text as created_mark` : tx``}
+             ${byVotes ? tx`, t.vote_n as vote_mark` : tx``}
              ${pictures ? pictureColumns(tx) : tx``}
       /*
        * The page first, and only then what is read for each row of it.
@@ -679,7 +778,7 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
        * the limit stop early. No backticks in here.
        */
       from (
-        select t.* from task t
+        select t.* ${byVotes ? tx`, ${voteCount(tx)} as vote_n` : tx``} from task t
         where t.project_id = ${c.req.param('projectId')} and t.deleted_at is null
           ${
             dated === null
@@ -691,11 +790,15 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
           ${
             !at
               ? tx``
-              : !created
-                ? tx`and ((t.completed_at is not null), t.sort_key, t.id) > (${at.done}, ${at.key}, ${at.id}::uuid)`
-                : oldest
-                  ? tx`and (t.created_at, t.id) > (${at.key}::text::timestamptz, ${at.id}::uuid)`
-                  : tx`and (t.created_at, t.id) < (${at.key}::text::timestamptz, ${at.id}::uuid)`
+              : byVotes
+                ? fewest
+                  ? tx`and (${voteCount(tx)}, t.id) > (${Number(at.key)}::int, ${at.id}::uuid)`
+                  : tx`and (${voteCount(tx)}, t.id) < (${Number(at.key)}::int, ${at.id}::uuid)`
+                : !created
+                  ? tx`and ((t.completed_at is not null), t.sort_key, t.id) > (${at.done}, ${at.key}, ${at.id}::uuid)`
+                  : oldest
+                    ? tx`and (t.created_at, t.id) > (${at.key}::text::timestamptz, ${at.id}::uuid)`
+                    : tx`and (t.created_at, t.id) < (${at.key}::text::timestamptz, ${at.id}::uuid)`
           }
         ${order()}
         limit ${limit}
@@ -713,7 +816,7 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
   })
   const last = rows[rows.length - 1]
   return c.json({
-    tasks: rows.map(({ created_mark: _mark, ...t }) => (pictures ? withPicture(t, readable, ctx.actorId) : t)),
+    tasks: rows.map(({ created_mark: _mark, vote_mark: _votes, ...t }) => (pictures ? withPicture(t, readable, ctx.actorId) : t)),
     ...(undated !== undefined ? { undated } : {}),
     /*
      * The key and the id, because the key alone is no longer unique here.
@@ -732,9 +835,11 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
      */
     next_cursor:
       rows.length === limit && last
-        ? created
-          ? `${last.created_mark}|${last.id}`
-          : `${last.completed_at ? 'd' : 'o'}:${last.sort_key}|${last.id}`
+        ? byVotes
+          ? `${last.vote_mark}|${last.id}`
+          : created
+            ? `${last.created_mark}|${last.id}`
+            : `${last.completed_at ? 'd' : 'o'}:${last.sort_key}|${last.id}`
         : null,
   })
 })
@@ -921,7 +1026,7 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
       await tx`
       insert into task (id, workspace_id, project_id, author_id, parent_id, list_id,
                         title, body, assignee_ids, due_on, starts_on, priority, starts_at, ends_at,
-                        cycle_id, sort_key, repeat, repeat_at, repeat_run_at)
+                        cycle_id, sort_key, repeat, repeat_at, repeat_run_at, repeat_on_date, repeat_opens_by)
       values (${id}, ${ctx.workspaceId}, ${projectId}, ${ctx.actorId}, ${parent},
               ${into_list},
               ${body.data.title}, ${body.data.body ? tx.json(body.data.body as never) : null},
@@ -931,7 +1036,11 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
               /* Validated and then dropped, as the labels once were: the
                  sprint was in the schema and never in the row. */
               ${body.data.cycle_id ?? null}, ${sortKey}, ${rule ? tx.json(rule as never) : null},
-              ${at ? tx.json(at as never) : null}, ${runAt})`
+              ${at ? tx.json(at as never) : null}, ${runAt}, ${body.data.repeat_on_date ?? false},
+              /* Made as whoever turned it on. */
+              ${body.data.repeat_on_date ? ctx.actorId : null})`
+      /* The day its next one opens, when it opens on its date. */
+      if (body.data.repeat_on_date) await armOpening(tx, ctx, id)
       /*
        * The words on it, which this did not write.
        *
@@ -1197,6 +1306,7 @@ tasks.get('/tasks/:id', async (c) => {
       waking,
       hook,
       pauses,
+      changes,
     ] = await Promise.all([
       tx`
       select t.*, a.name as author_name,
@@ -1228,7 +1338,9 @@ tasks.get('/tasks/:id', async (c) => {
                )
                select json_agg(json_build_object('id', id, 'number', number, 'title', title)
                                order by depth desc)
-               from up), '[]') as ancestors
+               from up), '[]') as ancestors,
+             ${voteColumns(tx)},
+             ${reactionColumn(tx)}
       from task t join actor a on a.id = t.author_id
       where t.id = ${id} and t.deleted_at is null`,
       /*
@@ -1359,6 +1471,17 @@ tasks.get('/tasks/:id', async (c) => {
       /* The agents a person paused on it, and whether the reader may let
          each continue. As the reader. */
       pausesOn(tx, ctx, id),
+      /* The merge and pull requests on GitLab or Gitea that name it.
+         Newest first, as the reader. */
+      tx`
+      select l.host, c.number, c.title, c.url, c.state, c.draft, c.review, c.checks,
+             c.author_login, c.head_ref, ct.closes, l.repo_name
+      from forge_change_task ct
+      join forge_change c on c.id = ct.change_id
+      join forge_link l on l.id = c.link_id
+      where ct.task_id = ${id}
+      order by c.updated_at desc
+      limit 20`,
     ])
     const [whole] = found
     if (!whole) return null
@@ -1426,6 +1549,7 @@ tasks.get('/tasks/:id', async (c) => {
         issue: issue[0] ? { ...issue[0], url: `https://github.com/${issue[0].repo_name}/issues/${issue[0].number}` } : null,
       },
       from_hook: hook,
+      forge: { changes },
     }
   })
   if (!row) return c.json(missing, 404)
@@ -1487,8 +1611,8 @@ tasks.get('/tasks/:id/prompt', async (c) => {
         where parent_id = ${id} and deleted_at is null order by sort_key`,
       /* The day as text: the driver hands a timestamp back as a Date, and
          `.slice` on one made every task with a comment fail to copy. */
-      tx<{ id: string; parent_id: string | null; author: string; body: unknown; day: string }[]>`
-        select c.id, c.parent_id, coalesce(c.said_as, a.name) as author, c.body,
+      tx<{ id: string; parent_id: string | null; author: string; body: unknown; day: string; copied: boolean }[]>`
+        select c.id, c.parent_id, coalesce(c.said_as, a.name) as author, c.body, c.copied_from is not null as copied,
                to_char(c.created_at at time zone 'UTC', 'YYYY-MM-DD') as day
         from comment c join actor a on a.id = c.author_id
         where c.object_type = 'task' and c.object_id = ${id} and c.deleted_at is null
@@ -1545,13 +1669,15 @@ tasks.get('/tasks/:id/prompt', async (c) => {
   if (said.length) {
     const tops = said.filter((s) => !s.parent_id)
     const lines: string[] = []
+    /* A copy's comments say so on their own line, outside the words. */
+    const was = (s: { copied: boolean }) => (s.copied ? ' (copied)' : '')
     for (const top of tops) {
-      lines.push(`**${oneLine(top.author)}**, ${top.day}:\n${fenced(markdown(top.body, link, files))}`)
+      lines.push(`**${oneLine(top.author)}**, ${top.day}${was(top)}:\n${fenced(markdown(top.body, link, files))}`)
       for (const r of said.filter((s) => s.parent_id === top.id)) {
-        lines.push(`↳ **${oneLine(r.author)}** answered, ${r.day}:\n${fenced(markdown(r.body, link, files))}`)
+        lines.push(`↳ **${oneLine(r.author)}** answered, ${r.day}${was(r)}:\n${fenced(markdown(r.body, link, files))}`)
       }
     }
-    out.push('## Comments', lines.join('\n\n'))
+    out.push('## Comments', ...(said.some((s) => s.copied) ? [COPIED_SAID] : []), lines.join('\n\n'))
   }
   if (files.length) {
     out.push(
@@ -1661,6 +1787,7 @@ tasks.patch('/tasks/:id', async (c) => {
           parent_id: string | null
           repeat: unknown
           repeat_next_id: string | null
+          repeat_on_date: boolean
           repeat_at: unknown
           repeat_ran_at: Date | null
           updated_at: Date
@@ -1668,7 +1795,8 @@ tasks.patch('/tasks/:id', async (c) => {
       >`
       select author_id, project_id, list_id, assignee_ids, due_on::text as due_on, starts_on::text as starts_on,
              priority, title, body,
-             completed_at, starts_at, ends_at, sort_key, parent_id, repeat, repeat_next_id, repeat_at, repeat_ran_at, updated_at
+             completed_at, starts_at, ends_at, sort_key, parent_id, repeat, repeat_next_id, repeat_on_date, repeat_at,
+             repeat_ran_at, updated_at
       from task where id = ${id} and deleted_at is null
       /* Held until this is written: two presses of done at once make one
          next task, not two — the second finds it finished. */
@@ -2020,8 +2148,20 @@ tasks.patch('/tasks/:id', async (c) => {
         repeat_at = case when ${at !== undefined} then ${at ? tx.json(at as never) : null}::jsonb
                          else repeat_at end,
         repeat_run_at = case when ${runAt !== undefined} then ${runAt ?? null}::timestamptz
-                             else repeat_run_at end
+                             else repeat_run_at end,
+        repeat_on_date = case when ${d.repeat_on_date !== undefined} then ${d.repeat_on_date ?? false}
+                              else repeat_on_date end,
+        -- Turned on, it is the sender's: the next ones are made as them.
+        repeat_opens_by = case when ${d.repeat_on_date === true} then ${ctx.actorId}::uuid
+                               else repeat_opens_by end
       where id = ${id}`
+      /* Its rule, its date or its switch changed: the day its next one
+         opens, again. */
+      if (
+        (row.repeat_on_date || d.repeat_on_date) &&
+        (rule !== undefined || d.due_on !== undefined || d.repeat_on_date !== undefined || at !== undefined)
+      )
+        await armOpening(tx, ctx, id)
 
       /*
        * Moving a task takes its parts with it.
@@ -2128,10 +2268,17 @@ tasks.patch('/tasks/:id', async (c) => {
           starts_at: string | null
           ends_at: string | null
           repeat_at: unknown
+          repeat_on_date: boolean
+          repeat_opens_by: string | null
         }[]
       >`select completed_at, list_id, repeat, number, title, body, assignee_ids, priority, due_on::text as due_on,
-             starts_on::text as starts_on, starts_at, ends_at, repeat_at
+             starts_on::text as starts_on, starts_at, ends_at, repeat_at, repeat_on_date, repeat_opens_by
       from task where id = ${id}`
+      /* The switch turned, said as a change of the repeat it belongs to. */
+      if (now && d.repeat_on_date !== undefined && now.repeat_on_date !== row.repeat_on_date) {
+        meta.repeat_on_date = now.repeat_on_date
+        if (meta.repeat === undefined) meta.repeat = now.repeat ?? null
+      }
       let nextId: string | null = null
       let withdrawn: string | null = null
       /* A task with a time stays one task: finishing it makes no next one. */
@@ -2150,6 +2297,8 @@ tasks.patch('/tasks/:id', async (c) => {
           starts_at: now.starts_at,
           ends_at: now.ends_at,
           repeat: now.repeat,
+          repeat_on_date: now.repeat_on_date,
+          repeat_opens_by: now.repeat_opens_by,
           list_before: row.list_id,
           key_before: row.sort_key,
           list_now: now.list_id,
@@ -2456,6 +2605,145 @@ tasks.delete('/tasks/:id/subscription', async (c) => {
   return c.json({ ok: true })
 })
 
+/* ------------------------------------------------------------------ votes */
+
+/*
+ * A 👍 on a task, and taking it back.
+ *
+ * Whoever can read the task, which its policies say: a task out of sight is
+ * a 404, asked first so a refusal says nothing about whether it exists.
+ * Then `task.vote`, which a token, an agent, and GitHub or an import acting
+ * as somebody never hold — a vote is a person's own press. Once per person:
+ * twice is once, and taking back one that is not there is nothing taken.
+ *
+ * Nobody is told and no line goes in the feed; the project's screens hear
+ * it and read again. The answer is the count and who, and the row as the
+ * list draws it, so the screen settles that one row in place.
+ */
+for (const [verb, on] of [
+  ['put', true],
+  ['delete', false],
+] as const) {
+  tasks[verb]('/tasks/:id/vote', async (c) => {
+    const ctx = c.get('ctx')
+    const id = c.req.param('id')
+    if (!UUID_RE.test(id)) return c.json(missing, 404)
+    const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+      const [t] = await tx<{ project_id: string; workspace_id: string }[]>`
+        select project_id, workspace_id from task where id = ${id} and deleted_at is null`
+      if (!t) return 'missing' as const
+      if (!allowIn(ctx, 'task.vote', t.project_id)) return 'forbidden' as const
+      if (on)
+        await tx`
+          insert into task_vote (workspace_id, task_id, actor_id)
+          values (${t.workspace_id}, ${id}, ${ctx.actorId})
+          on conflict do nothing`
+      else
+        await tx`
+          delete from task_vote
+          where workspace_id = ${t.workspace_id} and task_id = ${id} and actor_id = ${ctx.actorId}`
+      const [row] = await listRows(tx, ctx.actorId, { ids: [id] })
+      if (!row) return 'missing' as const
+      await publishTo(tx, [`project:${t.project_id}`], 'task.vote', {
+        object_type: 'task',
+        object_id: id,
+        actor_id: ctx.actorId,
+        tab: ctx.tab ?? null,
+      })
+      return row
+    })
+    if (done === 'missing') return c.json(missing, 404)
+    if (done === 'forbidden') return c.json(forbidden, 403)
+    return c.json({ votes: done.votes, voter_ids: done.voter_ids, voter_names: done.voter_names, task: done })
+  })
+}
+
+/* -------------------------------------------------------------- reactions */
+
+/*
+ * An emoji on a task, and taking it back.
+ *
+ * A comment's reaction (`objects.ts`), on the task itself. Whoever can read
+ * the task, which its policies say: a task out of sight is a 404, asked
+ * first so a refusal says nothing about whether it exists. One per person
+ * per emoji; twice is once, and taking back one that is not there is
+ * nothing taken.
+ *
+ * The plain 👍 is the vote, and goes where a vote goes: `task_vote`, through
+ * `task.vote`, which a token, an agent and GitHub or an import acting as
+ * somebody never hold — so it is refused to them
+ * here as it is at `/vote`, and nobody holds both a vote and a 👍. Every
+ * other emoji is a row of `message_reaction` on the task.
+ *
+ * Nobody is told and no line goes in the feed; the project's screens hear
+ * it and read again.
+ */
+for (const [verb, on] of [
+  ['put', true],
+  ['delete', false],
+] as const) {
+  tasks[verb]('/tasks/:id/reactions/:emoji', async (c) => {
+    const ctx = c.get('ctx')
+    const id = c.req.param('id')
+    if (!UUID_RE.test(id)) return c.json(missing, 404)
+    const emoji = emojiFrom(c.req.param('emoji'))
+    if (!emoji.success) return c.json({ error: { code: 'invalid', message: 'One emoji' } }, 400)
+    if (thumbLike(emoji.data)) return c.json({ error: { code: 'invalid', message: 'One emoji' } }, 400)
+    const vote = isVote(emoji.data)
+    const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+      const [t] = await tx<{ project_id: string; workspace_id: string }[]>`
+        select project_id, workspace_id from task where id = ${id} and deleted_at is null`
+      if (!t) return 'missing' as const
+      if (vote) {
+        if (!allowIn(ctx, 'task.vote', t.project_id)) return 'forbidden' as const
+        if (on)
+          await tx`
+            insert into task_vote (workspace_id, task_id, actor_id)
+            values (${t.workspace_id}, ${id}, ${ctx.actorId})
+            on conflict do nothing`
+        else
+          await tx`
+            delete from task_vote
+            where workspace_id = ${t.workspace_id} and task_id = ${id} and actor_id = ${ctx.actorId}`
+      } else if (on) {
+        const [mine] = await tx<{ n: number; had: boolean }[]>`
+          select count(*)::int as n, bool_or(emoji = ${emoji.data}) as had from message_reaction
+          where workspace_id = ${t.workspace_id} and task_id = ${id} and actor_id = ${ctx.actorId}`
+        if (!mine?.had && (mine?.n ?? 0) >= REACTIONS_EACH) return 'too_many' as const
+        /* From the task as this statement sees it, so one trashed, or out
+           of reach, since the read above is a 404 and not a refused row. */
+        const [put] = await tx<{ id: string }[]>`
+          insert into message_reaction (id, workspace_id, task_id, actor_id, emoji)
+          select ${uuidv7()}, t.workspace_id, t.id, ${ctx.actorId}, ${emoji.data}
+          from task t where t.id = ${id} and t.workspace_id = ${t.workspace_id} and t.deleted_at is null
+          on conflict (workspace_id, task_id, actor_id, emoji) where task_id is not null do nothing
+          returning id`
+        if (!put && !mine?.had) {
+          const [still] = await tx`select 1 from task where id = ${id} and deleted_at is null`
+          if (!still) return 'missing' as const
+        }
+      } else {
+        await tx`
+          delete from message_reaction
+          where workspace_id = ${t.workspace_id} and task_id = ${id} and actor_id = ${ctx.actorId} and emoji = ${emoji.data}`
+      }
+      await publishTo(tx, [`project:${t.project_id}`], vote ? 'task.vote' : 'task.react', {
+        object_type: 'task',
+        object_id: id,
+        actor_id: ctx.actorId,
+        tab: ctx.tab ?? null,
+      })
+      return 'done' as const
+    })
+    if (done === 'missing') return c.json(missing, 404)
+    if (done === 'forbidden') return c.json(forbidden, 403)
+    if (done === 'too_many')
+      /* Written out rather than built from REACTIONS_EACH, so the words test finds it and every language has it. */
+      return c.json({ error: { code: 'too_many', message: 'You can put up to 20 reactions on a task.' } }, 409)
+    return c.body(null, 204)
+  })
+}
+
 /* ------------------------------------------------------------- remind me */
 
 /* Set and cleared in `reminders.ts`, beside a message's and an
@@ -2498,8 +2786,11 @@ tasks.post('/tasks/:id/duplicate', async (c) => {
  * project it goes to, by the person copying, so everything about it is
  * asked the way making a task is: the original is theirs to read (row-level
  * security — another project's, another workspace's or outside a limited
- * token is 404), and `task.create` where it goes, through `can()`. Nothing
- * here reaches past the policies, so there is no definer to say them again.
+ * token is 404), and `task.create` where it goes, through `can()`. Every
+ * row of the copy is written as the copier, through the policies — but the
+ * comments, when asked for: they stay their authors', and are written by
+ * one definer that asks the rules again (`copy_task_comments`, migration
+ * 503; "The comments, when asked").
  *
  * `dry` answers what the copy would be and makes nothing — the window reads
  * it before the press, from the same function the copy is then made by.
@@ -2509,7 +2800,13 @@ const CopyBody = z.object({
   /* Where in it; unsaid, the list of the same name, else the first open one. */
   list_id: z.uuid().nullish(),
   dry: z.boolean().optional(),
+  /* The original's comments too — off unless asked. */
+  comments: z.boolean().optional(),
 })
+
+/* The most comments one copy carries: every row is written in the one request.
+   Its refusal says 1,000 in words, translated as it stands: change both. */
+const COPIED_COMMENTS_MOST = 1000
 
 /* An id as a body carries one — the same pattern `claimFiles` reads with,
    so a node with something else in it is just not a file. */
@@ -2536,7 +2833,7 @@ function withFiles(body: unknown, swap: Map<string, string>): unknown {
   }
 }
 
-type Refusal = 'missing' | 'forbidden' | 'archived' | 'list' | 'subtask' | 'importing' | 'full' | 'board'
+type Refusal = 'missing' | 'forbidden' | 'archived' | 'list' | 'subtask' | 'importing' | 'full' | 'board' | 'comments'
 
 function refused(c: Context, why: Refusal) {
   if (why === 'missing') return c.json(missing, 404)
@@ -2546,6 +2843,13 @@ function refused(c: Context, why: Refusal) {
   if (why === 'subtask') return c.json({ error: { code: 'invalid', message: 'A subtask is copied with its task.' } }, 400)
   if (why === 'full') return c.json(storageRefusal(), 413)
   if (why === 'board') return c.json({ error: { code: 'invalid', message: 'A board keeps no templates.' } }, 400)
+  if (why === 'comments')
+    return c.json(
+      {
+        error: { code: 'too_many_comments', message: 'A task with more than 1,000 comments can’t be copied with them.' },
+      },
+      400,
+    )
   return c.json({ error: { code: 'conflict', message: 'This project is still being imported. Try again when it’s done.' } }, 409)
 }
 
@@ -2567,7 +2871,7 @@ async function copyTask(
   id: string,
   o:
     | { duplicate: true; dry: false; template?: { title?: string | undefined } }
-    | { duplicate?: false; target: string; listId?: string | null; dry: boolean },
+    | { duplicate?: false; target: string; listId?: string | null; dry: boolean; comments?: boolean },
 ) {
   const template = o.duplicate ? o.template : undefined
   type Row = {
@@ -2587,9 +2891,11 @@ async function copyTask(
     starts_at: string | null
     ends_at: string | null
     sort_key: string
+    repeat: unknown
+    repeat_at: unknown
   }
   const columns = tx`id, project_id, parent_id, list_id, title, body, number, assignee_ids, due_on, starts_on, priority,
-                     cycle_id, completed_at, starts_at, ends_at, sort_key`
+                     cycle_id, completed_at, starts_at, ends_at, sort_key, repeat, repeat_at`
   /* Read as the person, so what they cannot see is not there. */
   const [from] = await tx<Row[]>`select ${columns} from task where id = ${id} and deleted_at is null`
   if (!from) return 'missing' as const
@@ -2617,7 +2923,7 @@ async function copyTask(
     select id, name, finishes, intake from task_list
     where project_id = ${target} and deleted_at is null order by sort_key`
   const [was] = from.list_id ? await tx<{ name: string }[]>`select name from task_list where id = ${from.list_id}` : []
-  let into: { id: string; name: string } | null =
+  let into: { id: string; name: string; finishes: boolean } | null =
     (same ? lists.find((l) => l.id === from.list_id) : undefined) ??
     lists.find((l) => was && l.name.toLowerCase() === was.name.toLowerCase()) ??
     lists.find((l) => !l.finishes && !l.intake) ??
@@ -2685,13 +2991,51 @@ async function copyTask(
    */
   const shown = new Set<string>()
   for (const t of [from, ...parts]) fileIdsIn(t.body, shown)
-  const files =
-    shown.size && !same
+
+  /*
+   * The comments a copy can take, read as the copier (row-level security:
+   * a comment is read as its task is), on the task and on each part: all
+   * but an agent's question or approval, anything deleted, and words whose
+   * last change was not their author's — and nothing under one of those
+   * (`copy_task_comments` takes the same, by the same rule, and asks
+   * again). Counted for the window either way, with the files their words
+   * show and how many stay for having been edited by somebody else, so
+   * turning the box over reads nothing; their bodies are never read here.
+   */
+  const talk = o.duplicate
+    ? null
+    : (
+        await tx<{ n: number; files: string[]; edited: number }[]>`
+          with recursive said as (
+            select c.id, c.body, 0 as depth from comment c
+            where c.object_type = 'task' and c.object_id = any(${[id, ...parts.map((p) => p.id)]}::uuid[])
+              and c.parent_id is null and c.deleted_at is null and c.choices is null and c.approval_kind is null
+              and (c.changed_by is null or c.changed_by = c.author_id)
+            union all
+            select c.id, c.body, s.depth + 1 from comment c join said s on c.parent_id = s.id
+            where c.object_type = 'task' and c.deleted_at is null and c.choices is null and c.approval_kind is null
+              and (c.changed_by is null or c.changed_by = c.author_id) and s.depth < 50)
+          select (select count(*)::int from said) as n,
+                 coalesce((select array_agg(distinct f #>> '{}') from said, jsonb_path_query(said.body, 'lax $.**.attrs.fileId') f
+                           where jsonb_typeof(f) = 'string'), '{}') as files,
+                 (select count(*)::int from comment c
+                  where c.object_type = 'task' and c.object_id = any(${[id, ...parts.map((p) => p.id)]}::uuid[])
+                    and c.deleted_at is null and c.choices is null and c.approval_kind is null
+                    and c.changed_by is not null and c.changed_by <> c.author_id) as edited`
+      )[0]
+  const inTalk = new Set((talk?.files ?? []).filter((f) => FILE_ID.test(f) && !shown.has(f)))
+  const takeTalk = !o.duplicate && o.comments === true
+  /* Saying something on the copy, which is what carrying a conversation
+     there is: `content.create` where it goes, besides making the task. */
+  if (takeTalk && !allowIn(ctx, 'content.create', target)) return 'forbidden' as const
+  const asked = new Set([...shown, ...inTalk])
+  const carriedFiles =
+    asked.size && !same
       ? await tx<Record<string, unknown>[]>`
         select id, name, body, storage_key, content_type, size_bytes, uploaded_at, checksum, url,
                display_key, display_bytes, pixel_width, pixel_height
         from file
-        where id = any(${[...shown]}::uuid[]) and deleted_at is null
+        where id = any(${[...asked]}::uuid[]) and deleted_at is null
           and project_id = ${from.project_id} and conversation_id is null
           -- Only what the project has: a copy is the project's, and a
           -- document kept to some people, or a picture put into one, must
@@ -2699,6 +3043,22 @@ async function copyTask(
           -- document is that document's and is never re-homed.
           and audience = 'project' and held_by is null`
       : []
+  /* The description's own, and the comments' that the description does not show. */
+  const files = carriedFiles.filter((f) => shown.has(f.id as string) || (takeTalk && inTalk.has(f.id as string)))
+  const talkFiles = carriedFiles.filter((f) => inTalk.has(f.id as string)).length
+
+  /*
+   * The repeat, on the task — never a part's. Not when the copy
+   * lands finished, in a list that finishes its tasks: a finished task
+   * keeps no rule (`recurring.md`). Never the time on it (`repeat_at`):
+   * setting one is a person's act, and whoever sets it gives the work it
+   * wakes — the copier did not, and an agent may not
+   * (`agent-schedule.md`). The window says both.
+   */
+  const landsDone = into?.finishes === true
+  const rule = !o.duplicate && from.repeat && !landsDone ? from.repeat : null
+  /* Nor "Open on its date" (migration 502): its next ones are made as
+     whoever turned it on, which is that person's act, as the time is. */
 
   const [cycle] = from.cycle_id
     ? await tx<{ name: string }[]>`select name from cycle where id = ${from.cycle_id} and deleted_at is null`
@@ -2717,10 +3077,20 @@ async function copyTask(
     labels_dropped: dropped,
     cycle: cycle?.name ?? null,
     assignees_dropped: notOnNames,
-    files: files.length,
+    files: files.filter((f) => shown.has(f.id as string)).length,
     github_to: github?.on === true,
+    /* The comments it can take, and the files they show beyond the description's. */
+    comments: talk?.n ?? 0,
+    comment_files: talkFiles,
+    comments_copied: 0,
+    repeat: rule,
+    repeat_dropped: !o.duplicate && Boolean(from.repeat) && landsDone,
+    repeat_time_left: Boolean(rule && from.repeat_at),
+    /* Comments edited last by somebody other than their author, which stay. */
+    comments_edited: talk?.edited ?? 0,
   }
   if (o.dry) return said
+  if (takeTalk && said.comments > COPIED_COMMENTS_MOST) return 'comments' as const
 
   /* The bytes it adds count against the plan as an upload's would, asked
      under the same lock (`roomFor`). */
@@ -2763,12 +3133,14 @@ async function copyTask(
     const plan = template ? { title: newId === madeId ? (template.title ?? t.title) : t.title } : null
     await tx`
       insert into task (id, workspace_id, project_id, author_id, parent_id, list_id, cycle_id,
-                        title, body, assignee_ids, due_on, starts_on, priority, starts_at, ends_at, sort_key, template_at)
+                        title, body, assignee_ids, due_on, starts_on, priority, starts_at, ends_at, sort_key, template_at,
+                        repeat)
       values (${newId}, ${ctx.workspaceId}, ${target}, ${ctx.actorId}, ${parent}, ${list}, ${sprint},
               ${plan ? plan.title : t.title}, ${words ? tx.json(words as never) : null},
               ${plan ? [] : keepOn(t.assignee_ids)}::uuid[], ${plan ? null : t.due_on}, ${plan ? null : t.starts_on},
               ${t.priority}::task_priority,
-              ${plan ? null : t.starts_at}, ${plan ? null : t.ends_at}, ${key}, ${plan ? tx`now()` : null})`
+              ${plan ? null : t.starts_at}, ${plan ? null : t.ends_at}, ${key}, ${plan ? tx`now()` : null},
+              ${newId === madeId && rule ? tx.json(rule as never) : null})`
     /* A template names nobody: whoever it mentions hears when a task made
        from it is written, not now. */
     if (words && !plan) await linkMentionedObjects(tx, ctx, { type: 'task', id: newId }, words)
@@ -2820,6 +3192,22 @@ async function copyTask(
              on conflict (task_id, label_id) do nothing`
   }
 
+  /*
+   * The comments, when asked: copied under their authors' names, each
+   * task's onto its copy, by the one function that may — it takes the two
+   * ids and the files' swap, never words, and asks again that the caller
+   * reads the original and has just made the copy. Nobody is told: no
+   * notification, no line, no webhook, no wake.
+   */
+  let copiedTalk = 0
+  if (takeTalk && said.comments > 0) {
+    const twins = tx.json(Object.fromEntries(swap) as never)
+    for (const [old, fresh] of byOld) {
+      const [r] = await tx<{ n: number }[]>`select copy_task_comments(${old}, ${fresh}, ${twins}) as n`
+      copiedTalk += r?.n ?? 0
+    }
+  }
+
   const [made] = await tx<{ number: number }[]>`select number from task where id = ${madeId}`
   /* Nothing said to anybody: no line, no webhook, no screen told — a
      template is the team's tool, not news. */
@@ -2865,18 +3253,22 @@ async function copyTask(
       })
     }
   }
-  return { ...said, id: madeId, number: made?.number ?? null }
+  return { ...said, id: madeId, number: made?.number ?? null, comments_copied: copiedTalk }
 }
 
 tasks.post('/tasks/:id/copy', async (c) => {
   const ctx = c.get('ctx')
   const body = CopyBody.safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
+  /* A comment said meanwhile can carry the thread past the thousand the
+     count let through: `copy_task_comments` refuses it, and the copy with
+     it, as the count would have. */
   const result = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const made = await copyTask(tx, ctx, c.req.param('id'), {
       target: body.data.project_id,
       listId: body.data.list_id ?? null,
       dry: body.data.dry === true,
+      comments: body.data.comments === true,
     })
     if (typeof made === 'string' || !made.id) return made
     /* The copy and its parts as its project's list draws them: copied into
@@ -2886,6 +3278,9 @@ tasks.post('/tasks/:id/copy', async (c) => {
       ...made,
       tasks: [...(await listRows(tx, ctx.actorId, { ids: [made.id] })), ...(await listRows(tx, ctx.actorId, { parent: made.id }))],
     }
+  }).catch((e: unknown) => {
+    if ((e as { code?: string })?.code === '54000') return 'comments' as const
+    throw e
   })
   if (typeof result === 'string') return refused(c, result)
   return c.json(result, body.data.dry ? 200 : 201)
@@ -3039,6 +3434,8 @@ tasks.delete('/tasks/:id', async (c) => {
         starts_at: string | null
         ends_at: string | null
         repeat: unknown
+        repeat_on_date: boolean
+        repeat_opens_by: string | null
         list_id: string | null
         sort_key: string
         parent_id: string | null
@@ -3048,7 +3445,7 @@ tasks.delete('/tasks/:id', async (c) => {
       }[]
     >`
       select author_id, project_id, title, body, number, assignee_ids, priority, due_on, starts_on, starts_at, ends_at,
-             repeat, list_id, sort_key, parent_id, completed_at, repeat_at, template_at
+             repeat, repeat_on_date, repeat_opens_by, list_id, sort_key, parent_id, completed_at, repeat_at, template_at
       from task where id = ${id} and deleted_at is null for update`
     if (!row) return 'missing' as const
     /*

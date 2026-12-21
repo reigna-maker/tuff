@@ -354,7 +354,7 @@ export function ThreadPane({
                     dropping={attach.over}
                     onSend={(doc, text) => void send(doc, text)}
                     onGif={(g, q) => sharedGif(g.slug, q)}
-                    onPaste={(data) => attach.take(data)}
+                    onPaste={(data, back) => attach.take(data, back)}
                     {...(onTyping ? { onTyping } : {})}
                     onEditLast={() => editLastIn(bottom.current?.parentElement, () => field.current?.focus())}
                     onSchedule={scheduleFrom({ roomId, parentId: head.id, attach, field, also: alsoNow })}

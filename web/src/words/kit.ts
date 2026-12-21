@@ -1,4 +1,4 @@
-import { say } from '../data/words.js'
+import { count, one, say } from '../data/words.js'
 
 /** The shared pieces — `ui/kit.tsx`: the pickers, the calendar, the marks. */
 export const KIT = say('kit', 'KIT', {
@@ -56,6 +56,8 @@ export const KIT = say('kit', 'KIT', {
   minutes: (n: number) => `${n} min`,
   hours: (h: number, m: number) => (m ? `${h} h ${m} min` : `${h} h`),
   noOne: 'No one',
+  /* Beside each name in the assign menu: how much is on them. */
+  loadOf: (open: number, late: number) => (late ? `${open} open · ${late} late` : `${open} open`),
   agent: 'Agent',
   agentAwaySince: (when: string) => `Agent · away since ${when}`,
   agentNotYet: 'Agent · not connected yet',
@@ -94,6 +96,10 @@ export const KIT = say('kit', 'KIT', {
 
   uploading: (name: string) => `Uploading ${name}`,
   removeNamed: (name: string) => `Remove ${name}`,
+  nLines: (n: number) => `${count(n)} ${one(n) ? 'line' : 'lines'}`,
+  /* A long paste held as a file, put back as words. */
+  pasteAsText: 'Paste as text',
+  pastedText: 'Pasted text',
 
   couldNotSendCode: 'Couldn’t send the code. Try again.',
   sixDigitCode: '6-digit code',

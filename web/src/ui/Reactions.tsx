@@ -91,6 +91,7 @@ export function ReactionPills({
   named,
   onReact,
   add,
+  inRow = false,
 }: {
   reactions: readonly Reaction[]
   meId: string | null | undefined
@@ -98,10 +99,13 @@ export function ReactionPills({
   named: (r: Reaction) => string
   onReact: (emoji: string, on: boolean) => void
   add?: React.ReactNode
+  /** Set inside a row of controls, which places it — a task's, under its
+      description — rather than under words. */
+  inRow?: boolean
 }) {
   if (reactions.length === 0) return null
   return (
-    <div data-reactions className="flex flex-wrap items-center gap-1 pt-1">
+    <div data-reactions className={`flex flex-wrap items-center gap-1 ${inRow ? '' : 'pt-1'}`}>
       {reactions.map((r) => {
         const mine = r.actors.includes(meId ?? '')
         const who = named(r)

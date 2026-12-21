@@ -19,6 +19,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   themeDark: 'Մուգ',
   notifications: 'Ծանուցումներ',
   notificationsAbout: 'Ինչի մասին և երբ եք ծանուցումներ ստանում։',
+  calendar: 'Օրացույց',
+  calendarAbout: 'Ձեր առաջադրանքներն ու միջոցառումները Google Calendar-ում, Apple Calendar-ում կամ Outlook-ում։',
   security: 'Անվտանգություն',
   securityAbout: 'Երկքայլ վավերացում, մուտքի եղանակներ և սարքեր, որոնցով մուտք եք գործել։',
   tokens: 'API թոքեններ',
@@ -35,6 +37,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   integrationsAbout: 'GitHub, Slack և webhook-ներ։',
   import: 'Ներմուծել',
   importAbout: 'Բերեք նախագծեր և առաջադրանքներ այլ գործիքից։',
+  export: 'Արտահանում',
+  exportAbout: 'Ներբեռնեք ամբողջ աշխատանքային տարածքը մեկ ֆայլով։',
   audit: 'Աուդիտի մատյան',
   auditAbout: 'Ով ինչ է արել այս աշխատանքային տարածքում։',
 }

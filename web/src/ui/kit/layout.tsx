@@ -97,7 +97,19 @@ export function useWidth(key: string, initial: number, min: number, max: number)
     },
     [key, min, max],
   )
-  return { width, set, initial }
+  /* The width to come back to, kept without moving the column now: a
+     column folding away is drawn at the width it has until it has gone. */
+  const keep = useCallback(
+    (next: number) => {
+      try {
+        localStorage.setItem(key, String(Math.min(max, Math.max(min, Math.round(next)))))
+      } catch {
+        // As above.
+      }
+    },
+    [key, min, max],
+  )
+  return { width, set, keep, initial }
 }
 
 /**

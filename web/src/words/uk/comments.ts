@@ -7,6 +7,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: 'Напишіть відповідь…',
   edited: 'змінено',
   note: 'Нотатка · не будить агентів',
+  copied: 'Скопійовано',
+  copiedFrom: (handle: string) => `Скопійовано з ${handle}`,
   more: 'Більше',
   remove: 'Прибрати',
   deleted: 'Коментар видалено',

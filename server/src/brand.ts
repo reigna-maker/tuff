@@ -81,6 +81,13 @@ export async function brandOfDocument(tx: Tx, token: string): Promise<Brand | nu
   return worn(row)
 }
 
+/** A shared board's workspace's brand, found through the board's token. */
+export async function brandOfBoard(tx: Tx, token: string): Promise<Brand | null> {
+  if (!edition.brands) return null
+  const [row] = await tx<Row[]>`select * from public_board_brand(${token})`
+  return worn(row)
+}
+
 /** An invitation's workspace's brand, found through the invitation's hash — only while it can still be used. */
 export async function brandOfInvite(tx: Tx, tokenHash: string): Promise<Brand | null> {
   if (!edition.brands) return null

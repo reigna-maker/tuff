@@ -28,9 +28,13 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   noProjects: 'Belum ada proyek.',
   permissions: 'Izin',
   permissionsHint: 'Hanya orang yang mengelola proyek ini yang dapat memberi izin lebih dari tugas dan saluran baru.',
+  inTheWorkspace: 'Di ruang kerja',
   copy: 'Salin',
   byHandTitle: 'Server ini tidak dapat mengirim email',
   byHandHint:
     'Salin setiap tautan dan kirimkan sendiri ke orangnya. Tautan hanya berlaku sekali, hanya dengan alamat email itu, dan kedaluwarsa dalam 7 hari.',
   copyLinkFor: (email: string) => `Salin tautan untuk ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Orang yang Anda undang tampil di sini.',
+  stageMany: (n: number) => `${n} orang`,
 }

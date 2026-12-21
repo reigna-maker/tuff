@@ -1,7 +1,7 @@
 /**
  * The person's imports, as `GET /api/import/linear` answers them.
  */
-export type Source = 'linear' | 'jira' | 'asana' | 'plane' | 'clickup' | 'trello' | 'notion' | 'confluence'
+export type Source = 'linear' | 'jira' | 'asana' | 'plane' | 'clickup' | 'trello' | 'notion' | 'confluence' | 'tuff'
 
 export const NAME: Record<Source, string> = {
   linear: 'Linear',
@@ -12,6 +12,7 @@ export const NAME: Record<Source, string> = {
   trello: 'Trello',
   notion: 'Notion',
   confluence: 'Confluence',
+  tuff: 'Tuff',
 }
 
 /** Read in this browser from an export the person chose: no key, no worker. */

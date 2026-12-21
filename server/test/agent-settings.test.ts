@@ -187,6 +187,38 @@ test('Grok Build and Cursor are CLIs an agent may be set to run, claimed as such
   assert.deepEqual((claimed.body.run as { agent: unknown }).agent, { cli: 'cursor', model: 'grok-4.6', thinking: 'max' })
 })
 
+test('OpenCode is a CLI an agent may be set to run, claimed as such, and named in a hello with its skills and servers', async () => {
+  const { project, yuriT, agent } = await setUp()
+  const set = await send('PATCH', `/api/agents/${agent.id}`, yuriT, {
+    cli: 'opencode',
+    model: 'anthropic/claude-sonnet-5',
+    thinking: 'high',
+  })
+  assert.equal(set.status, 200, JSON.stringify(set.body))
+  assert.equal((await read(yuriT, agent.id)).cli, 'opencode')
+  const hello = {
+    ...HELLO,
+    clis: [...HELLO.clis, { name: 'opencode', version: '1.19.6', path: '/Users/y/.opencode/bin/opencode', outdated: false }],
+    skills: { opencode: [{ name: 'deploy', source: 'user' }] },
+    mcp: { opencode: [{ name: 'figma', transport: 'http', source: 'project', ours: false }] },
+  }
+  const hi = await send('POST', '/api/runner/hello', agent.token, hello)
+  assert.equal(hi.status, 200, JSON.stringify(hi.body))
+  const r = await read(yuriT, agent.id)
+  assert.deepEqual(
+    r.runner!.clis.map((c) => c.name),
+    ['claude', 'codex', 'opencode'],
+  )
+  assert.deepEqual(r.runner!.skills!.opencode, [{ name: 'deploy', source: 'user' }])
+  await task(yuriT, project, 'For OpenCode', [agent.id])
+  const claimed = await send('POST', '/api/runner/claim', agent.token, { machine: 'iMac', cli: 'opencode', cli_version: '1.19.6' })
+  assert.deepEqual((claimed.body.run as { agent: unknown }).agent, {
+    cli: 'opencode',
+    model: 'anthropic/claude-sonnet-5',
+    thinking: 'high',
+  })
+})
+
 test('a setting that could become a flag, a path or a shell word is refused, and nothing changes', async () => {
   const { yuriT, agent } = await setUp()
   for (const bad of [

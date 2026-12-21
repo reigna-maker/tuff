@@ -23,6 +23,12 @@
 # HTTP_PORT and HTTPS_PORT, set when this runs, are written too — for a
 # machine where 80 and 443 are taken.
 #
+# PROXY=traefik sets it up behind a Traefik already running on this
+# machine instead of Caddy (docker-compose.traefik.yml): no ports of its
+# own, and TRAEFIK_NETWORK, TRAEFIK_ENTRYPOINT, TRAEFIK_CERTRESOLVER and
+# TRAEFIK_ROUTER, set when this runs, written for Traefik's side —
+# docs/self-hosting.md, "Behind Traefik".
+#
 # The release it sets up is this checkout's: check out a release's tag
 # first (`git checkout v1.2.3`). On `main`, between releases, there is no
 # image to pull, and TUFF_BUILD=1 sets the server up to build this checkout
@@ -87,6 +93,25 @@ if [ -n "$owner_email" ] && ! [[ "$owner_email" =~ $email_shape ]]; then
   exit 1
 fi
 
+proxy=${PROXY:-caddy}
+case "$proxy" in
+  caddy|traefik) ;;
+  *) echo "\"$proxy\" is not a proxy Tuff is set up behind. PROXY is caddy (the default) or traefik."; exit 1 ;;
+esac
+# Traefik's names, as its labels and the network will say them: letters,
+# digits, dots, dashes and underscores, which is all any of them takes.
+traefik_network=${TRAEFIK_NETWORK:-traefik}
+traefik_entrypoint=${TRAEFIK_ENTRYPOINT:-websecure}
+traefik_certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
+traefik_router=${TRAEFIK_ROUTER:-tuff}
+if [ "$proxy" = traefik ]; then
+  for name in "$traefik_network" "$traefik_entrypoint" "$traefik_certresolver" "$traefik_router"; do
+    case "$name" in
+      ''|*[!A-Za-z0-9_.-]*) echo "\"$name\" is not a name Traefik takes. TRAEFIK_NETWORK, TRAEFIK_ENTRYPOINT, TRAEFIK_CERTRESOLVER and TRAEFIK_ROUTER are letters, digits, dots, dashes and underscores."; exit 1 ;;
+    esac
+  done
+fi
+
 http_port=${HTTP_PORT:-80}
 https_port=${HTTPS_PORT:-443}
 for port in "$http_port" "$https_port"; do
@@ -97,7 +122,8 @@ for port in "$http_port" "$https_port"; do
   [ "$ok" = 1 ] || { echo "\"$port\" is not a port. HTTP_PORT and HTTPS_PORT are numbers from 1 to 65535."; exit 1; }
 done
 app_url=https://$domain
-[ "$https_port" = 443 ] || app_url=$app_url:$https_port
+# Behind Traefik the address is Traefik's, on 443; the ports are Caddy's.
+[ "$proxy" = traefik ] || [ "$https_port" = 443 ] || app_url=$app_url:$https_port
 
 # The release to run: this checkout's own (server/src/version.ts), so the
 # image matches the compose file and scripts beside it. TUFF_VERSION, set
@@ -126,6 +152,8 @@ elif [ "$version" = 0.0.0 ]; then
   exit 1
 fi
 
+[ "$proxy" = caddy ] || compose_file=$compose_file:docker-compose.$proxy.yml
+
 secret() { openssl rand -hex "$1"; }
 setup_token=$(secret 32)
 
@@ -143,11 +171,24 @@ COMPOSE_FILE=$compose_file
 # The release that runs. scripts/update.sh moves it forward.
 TUFF_VERSION=$version
 
+$(if [ "$proxy" = traefik ]; then cat <<TRAEFIK
+# Where Tuff answers, behind the Traefik on this machine, which gets the
+# certificate for it (docker-compose.traefik.yml).
+DOMAIN=$domain
+APP_URL=$app_url
+TRAEFIK_NETWORK=$traefik_network
+TRAEFIK_ENTRYPOINT=$traefik_entrypoint
+TRAEFIK_CERTRESOLVER=$traefik_certresolver
+TRAEFIK_ROUTER=$traefik_router
+TRAEFIK
+else cat <<CADDY
 # Where Tuff answers. Caddy gets a certificate for it by itself.
 DOMAIN=$domain
 APP_URL=$app_url
 HTTP_PORT=$http_port
 HTTPS_PORT=$https_port
+CADDY
+fi)
 
 # This server's owner. Until somebody owns it, only this address can become
 # the owner, on the setup screen or by signing up. Empty: any address, on
@@ -176,6 +217,12 @@ EOF
 
 echo "Wrote .env for $app_url."
 echo
+if [ "$proxy" = traefik ]; then
+  echo "Behind Traefik: it finds Tuff on the Docker network \"$traefik_network\", through the"
+  echo "entrypoint \"$traefik_entrypoint\", and gets its certificate from \"$traefik_certresolver\"."
+  echo "If those are not your Traefik's names, change them in .env before starting."
+  echo
+fi
 echo "Next:"
 if [ "$build" = 1 ]; then
   echo "  docker compose up -d --build    # the first build takes a few minutes"

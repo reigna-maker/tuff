@@ -1,5 +1,6 @@
 import type * as en from '../kit.js'
 import type { Words } from '../../data/words.js'
+import { count } from './grammar.js'
 
 export const KIT: Words<typeof en.KIT> = {
   backlog: '백로그',
@@ -48,6 +49,7 @@ export const KIT: Words<typeof en.KIT> = {
   minutes: (n: number) => `${n}분`,
   hours: (h: number, m: number) => (m ? `${h}시간 ${m}분` : `${h}시간`),
   noOne: '없음',
+  loadOf: (open: number, late: number) => `열림 ${count(open)}${late ? ` · 지연 ${count(late)}` : ''}`,
   agent: '에이전트',
   agentAwaySince: (when: string) => `에이전트 · ${when}부터 자리 비움`,
   agentNotYet: '에이전트 · 아직 연결 안 됨',
@@ -76,6 +78,9 @@ export const KIT: Words<typeof en.KIT> = {
     `${Number(from.slice(5, 7))}.${Number(from.slice(8))}–${Number(to.slice(5, 7))}.${Number(to.slice(8))}`,
   uploading: (name: string) => `${name} 업로드하는 중`,
   removeNamed: (name: string) => `${name} 제거`,
+  nLines: (n: number) => `${count(n)}줄`,
+  pasteAsText: '텍스트로 붙여넣기',
+  pastedText: '붙여넣은 텍스트',
   couldNotSendCode: '코드를 보내지 못했어요. 다시 시도해 주세요.',
   sixDigitCode: '6자리 코드',
   sendAgain: '다시 보내기',

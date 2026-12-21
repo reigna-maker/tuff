@@ -86,15 +86,25 @@ function somethingToCount(read: PersonRead): boolean {
   return read.open.length > 0 || read.weeks.some((w) => w.done > 0 || w.said > 0) || read.days.some((d) => d.n > 0)
 }
 
-/** `5 Oct` — `5 oct.` in French — and the year only when it is not this
-    one. Shared with the person screen, which asks the same question about
-    somebody else. */
+/** `5 Oct` — `5 oct.` in French — and the year only when the day and the
+    month alone could mean another one. Shared with the person screen, which
+    asks the same question about somebody else. */
 export function short(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return iso
-  /* The year in full when it is not this one. Two digits — `11 Feb 27` —
-     read as the twenty-seventh of February. */
-  return dayMonth(new Date(y, m - 1, d), y !== new Date().getFullYear())
+  /*
+   * No year on a day inside the coming twelve months, though it is next
+   * year's: `1 Jun` in December is the June ahead, and one already gone is
+   * drawn as late. "1 Jun 2027" did not fit the date's column on My Tasks
+   * and broke onto a second line. A year behind or more than one ahead
+   * still says it, in full: two digits — `11 Feb 27` — read as the
+   * twenty-seventh of February.
+   */
+  const at = new Date(y, m - 1, d)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const yearOn = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())
+  return dayMonth(at, y !== now.getFullYear() && !(at >= today && at < yearOn))
 }
 
 /**
@@ -197,9 +207,8 @@ function calendarAhead(tab: MyTab, again: boolean): Promise<unknown> {
  * overdue" could not be sent to anybody, reloaded into, or left by pressing
  * back.
  *
- * `/api/overview` is still there and still tested; the screen it belongs to
- * is stage 6 in the design and will come back with a row and an address of
- * its own.
+ * It came back as a screen of its own, Reports, with its row under this
+ * one and its address at `/reports`.
  */
 export function MyTasks({
   tab,

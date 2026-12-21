@@ -5,10 +5,12 @@ import { dayMonth, HEADS, MORE, SAYS } from '../../data/words.js'
 import { ACCOUNT as W } from '../../words/account.jsx'
 import { api } from '../../data/api.js'
 import { remember, recall } from '../../data/memory.js'
-import { known, ahead } from '../../data/ahead.js'
+import { known, ahead, CALENDAR_FEED as FEED } from '../../data/ahead.js'
+import { calendarLinkEnded } from './calendarLink.jsx'
 import { SectionHead, quietLook, Empty, Panel, Hairline, RowActions, Button } from '../kit.jsx'
 import { pushState, type PushState, type Drew, installed, pushOff, pushOn, pushProbe, badge } from '../../data/push.js'
 import { Line } from './line.jsx'
+import { CALENDAR_FEED as CAL } from '../../words/calendarFeed.js'
 
 /*
  * Every zone the browser knows, each with its offset now — "Europe/Paris ·
@@ -149,16 +151,42 @@ export function Sessions() {
    * line came back and stayed, on a slow server every time.
    */
   const asked = useRef(0)
+  /* The calendar links signing the others out would end, in every workspace. */
+  const [links, setLinks] = useState(() => known<{ calendar_links?: number }>('/sessions')?.calendar_links ?? 0)
   const load = useCallback(async (again = false) => {
     const n = ++asked.current
-    const got = (await ahead<{ sessions: Session[] }>('/sessions', again)).sessions
+    const got = await ahead<{ sessions: Session[]; calendar_links?: number }>('/sessions', again)
     if (n !== asked.current) return
-    setRows(ordered(got))
+    setRows(ordered(got.sessions))
+    setLinks(got.calendar_links ?? 0)
   }, [])
   useEffect(() => void load().catch(() => setRows([])), [load])
   /* A press makes every read already asked one that is not drawn. */
   const ending = () => {
     asked.current++
+  }
+  /* Signing the others out turns every calendar link off too, in every
+     workspace: asked first, and only when there is one. */
+  const [asking, setAsking] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const linkOn = () => links > 0 || Boolean(known<{ feed: unknown }>(FEED)?.feed)
+  const endOthers = async () => {
+    setAsking(false)
+    setFailed(false)
+    setBusy(true)
+    // Gone from the list at the press; the server's answer agrees.
+    ending()
+    setRows((had) => (had ?? []).filter((s) => s.current))
+    const done = await api('/sessions', { method: 'DELETE' }).then(
+      () => true,
+      () => false,
+    )
+    /* All or nothing on the server: refused, nothing ended, and the list
+       comes back as it was — said, not left to look done. */
+    if (done) calendarLinkEnded()
+    else setFailed(true)
+    await load(true).catch(() => undefined)
+    setBusy(false)
   }
   const others = (rows ?? []).filter((s) => !s.current).length
   const anyNew = (rows ?? []).some(flagged)
@@ -177,15 +205,7 @@ export function Sessions() {
           <button
             data-testid="end-other-sessions"
             disabled={busy}
-            onClick={async () => {
-              setBusy(true)
-              // Gone from the list at the press; the server's answer agrees.
-              ending()
-              setRows((had) => (had ?? []).filter((s) => s.current))
-              await api('/sessions', { method: 'DELETE' }).catch(() => undefined)
-              await load(true).catch(() => undefined)
-              setBusy(false)
-            }}
+            onClick={() => (linkOn() ? setAsking(true) : void endOthers())}
             className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
             style={quietLook}
           >
@@ -193,6 +213,27 @@ export function Sessions() {
           </button>
         )}
       </div>
+      {asking && (
+        <div data-testid="end-sessions-ask" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 text-sm text-ink-3">
+          <span className="min-w-px flex-1">{CAL.alsoTurnsOff}</span>
+          <button type="button" data-testid="end-sessions-cancel" onClick={() => setAsking(false)} className="shrink-0 text-sm text-ink-3">
+            {W.cancel}
+          </button>
+          <button
+            type="button"
+            data-testid="end-sessions-confirm"
+            onClick={() => void endOthers()}
+            className="shrink-0 text-sm font-medium text-accent"
+          >
+            {W.signOut}
+          </button>
+        </div>
+      )}
+      {failed && (
+        <p data-testid="end-sessions-failed" className="px-4 text-sm text-danger">
+          {W.couldntSignOutOthers}
+        </p>
+      )}
       {rows && rows.length === 0 && <Empty>{MORE.onlyHere}</Empty>}
       {(rows ?? []).length > 0 && (
         <Panel>

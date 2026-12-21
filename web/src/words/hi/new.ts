@@ -1,0 +1,31 @@
+import type * as en from '../new.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW: Words<typeof en.NEW> = {
+  projectName: 'प्रोजेक्ट का नाम',
+  waitingForUpload: 'अपलोड पूरा होने का इंतज़ार है…',
+  toCreate: 'बनाने के लिए ⌘↵',
+  theNewTask: 'नया टास्क',
+  taskTitle: 'टास्क का टाइटल',
+  noList: 'कोई सूची नहीं',
+  noOne: 'कोई नहीं',
+  labels: (n: number) => `${n} लेबल`,
+  dueOfNewTask: 'नए टास्क की नियत तारीख',
+  startOfNewTask: 'नए टास्क की शुरुआत की तारीख',
+  postTitle: 'घोषणा का टाइटल',
+  writePost: 'अपनी घोषणा लिखें…',
+  post: 'पोस्ट करें',
+  saveDraft: 'ड्राफ़्ट सेव करें',
+  toPost: 'पोस्ट करने के लिए ⌘↵',
+  createMore: 'और बनाएं',
+  taskCreated: 'टास्क बनाया गया',
+  openIt: 'खोलें',
+  startFrom: 'टेंप्लेट से शुरू करें',
+  noTemplates: 'अभी कोई टेंप्लेट नहीं',
+  noTemplatesHint: 'किसी टास्क को उसके ⋯ मेन्यू से टेंप्लेट के तौर पर सेव करें।',
+  templateOptions: (name: string) => `${name} के विकल्प`,
+  templateName: 'टेंप्लेट का नाम',
+  rename: 'नाम बदलें',
+  deleteTemplate: 'टेंप्लेट मिटाएं',
+  addsSubtasks: (n: number) => `${n} सबटास्क जोड़ता है`,
+}

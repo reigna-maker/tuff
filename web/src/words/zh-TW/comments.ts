@@ -7,6 +7,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: '輸入回覆…',
   edited: '已編輯',
   note: '備註 · 不會喚醒代理程式',
+  copied: '已複製',
+  copiedFrom: (handle: string) => `複製自 ${handle}`,
   more: '更多',
   remove: '移除',
   deleted: '已刪除留言',

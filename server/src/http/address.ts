@@ -182,7 +182,7 @@ export async function inboxCode(c: Context<{ Variables: Vars }>, only?: 'leave')
   }
   const purpose = offWithoutPassword
     ? 'twofa-off'
-    : asked.for === 'ways' || asked.for === 'twofa' || asked.for === 'mail'
+    : asked.for === 'ways' || asked.for === 'twofa' || asked.for === 'mail' || asked.for === 'export'
       ? asked.for
       : 'leave'
   const { email } = await emailOf(ctx.actorId)

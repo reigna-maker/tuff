@@ -19,6 +19,8 @@ export const REPEAT: Words<typeof en.REPEAT> = {
   lastDay: 'Ultimo giorno',
   onDate: (date: string) => `Il giorno ${date}`,
   fromDone: 'Conta dal completamento',
+  onItsDate: 'Crea alla sua data',
+  onItsDateSaid: 'La successiva viene creata alla sua data, anche se questa non è completata',
   /* As Google Calendar says it in Italian: *Ogni venerdì*, *Ogni 2 settimane il lunedì*. */
   said: (rule: Repeat, on: RuleWords): string => {
     const n = rule.interval ?? 1

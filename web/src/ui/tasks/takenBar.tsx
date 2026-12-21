@@ -2,13 +2,30 @@ import { MORE, ACTS, FACTS } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { Status, PriorityPick, WhoPick, LabelPick, CyclePick } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
-import { ACT, pressInside, given } from './model.jsx'
+import { ACT, pressInside, given, type Task } from './model.jsx'
 import { type TasksProps } from '../Tasks.jsx'
 import { type TaskData } from './useTaskData.js'
 import { type BoardMoves } from './useBoardMoves.js'
 import { type TaskActions } from './useTaskActions.js'
 import { type ListShape } from './useListShape.js'
 import { type TaskKeys } from './useTaskKeys.js'
+
+/**
+ * The one answer every taken task gives, or `undefined` when they differ —
+ * then a menu ticks nothing. One task taken always has one, so its menu
+ * ticks what its row's would.
+ *
+ * Not for who has them: the people menu changes what a press does by what
+ * it is given — the whole answer for several tasks, on or off for one —
+ * and a menu that worked one way or the other by an agreement nobody can
+ * see is a rule nobody can predict. It stays the whole answer, unticked.
+ */
+function same<T>(picked: Task[], of: (t: Task) => T): T | undefined {
+  const first = picked[0]
+  if (!first) return undefined
+  const v = of(first)
+  return picked.every((t) => of(t) === v) ? v : undefined
+}
 
 /**
  * The bar over the tasks while some are taken, and what can be done to them.
@@ -34,7 +51,14 @@ export function takenBar({
   Pick<TaskActions, 'removeAll'> &
   Pick<ListShape, 'allLabels'> &
   Pick<TaskKeys, 'makeLabel' | 'sharedLabels' | 'toAll'>): React.ReactNode {
-  return bar.mounted ? (
+  if (!bar.mounted) return null
+  /* What they have in common, so a menu ticks an answer only when it is
+     every taken task's — `docs/specs/many-at-once.md`, "From the keyboard". */
+  const picked = (tasks ?? []).filter((t) => taken.has(t.id))
+  const listOf = same(picked, (t) => t.list_id) ?? null
+  const priorityOf = same(picked, (t) => t.priority)
+  const cycleOf = same(picked, (t) => t.cycle_id ?? null)
+  return (
     /*
      * It opens rather than appears.
      *
@@ -82,7 +106,7 @@ export function takenBar({
               <span className={ACT} onClick={pressInside}>
                 <Status
                   lists={lists}
-                  value={null}
+                  value={listOf}
                   said={W.nTasks(taken.size)}
                   onPick={(into) => {
                     const l = lists.find((x) => x.id === into)
@@ -99,7 +123,7 @@ export function takenBar({
                 <span className="text-base text-ink-2">{ACTS.list}</span>
               </span>
               <span className={ACT} onClick={pressInside}>
-                <PriorityPick value={undefined} said={W.nTasks(taken.size)} onPick={(to) => toAll({ priority: to }, { priority: to })} />
+                <PriorityPick value={priorityOf} said={W.nTasks(taken.size)} onPick={(to) => toAll({ priority: to }, { priority: to })} />
                 <span className="text-base text-ink-2">{FACTS.priority}</span>
               </span>
               {/* The same face and the same menu every row has. It was the
@@ -148,7 +172,7 @@ export function takenBar({
                 <span data-taken-cycle className={ACT} onClick={pressInside}>
                   <CyclePick
                     cycles={cycles}
-                    value={undefined}
+                    value={cycleOf}
                     said={W.nTasks(taken.size)}
                     onPick={(to) => toAll({ cycle_id: to }, { cycle_id: to })}
                   />
@@ -171,5 +195,5 @@ export function takenBar({
         </div>
       </div>
     </div>
-  ) : null
+  )
 }

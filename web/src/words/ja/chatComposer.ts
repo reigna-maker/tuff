@@ -1,0 +1,38 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'メッセージ',
+  pasteLink: 'リンクを貼り付けるか入力',
+  bold: '太字',
+  italic: '斜体',
+  underline: '下線',
+  strikethrough: '取り消し線',
+  link: 'リンク',
+  numbered: '番号付きリスト',
+  bulleted: '箇条書き',
+  quote: '引用',
+  code: 'コード',
+  codeBlock: 'コードブロック',
+  removeGif: 'GIFを削除',
+  hideFormatting: '書式を隠す',
+  showFormatting: '書式を表示',
+  emoji: '絵文字',
+  gif: 'GIF',
+  mentionSomeone: 'メンバーをメンション',
+  mentionTask: 'タスクをメンション',
+  mentionDoc: 'ドキュメントをメンション',
+  more: 'その他',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `「${q}」に一致する${only === 'doc' ? 'ドキュメント' : only === 'task' ? 'タスク' : 'タスクとドキュメント'}`,
+  typeTitleWord: 'タイトルの言葉を入力',
+  typeTitleOrCode: (code: string | null) => `タイトル、番号、または${code ?? 'コード'}を入力`,
+  noDocs: '共通のプロジェクトに一致するドキュメントはありません',
+  noTasks: '共通のプロジェクトに一致するタスクはありません',
+  noTasksOrDocs: '共通のプロジェクトに一致するタスクやドキュメントはありません',
+  everyone: '全員',
+  everyoneHere: 'このチャットの全員',
+  searchKlipy: 'KLIPYを検索',
+  gifsFailed: 'GIFを読み込めませんでした。もう一度お試しください。',
+  noGifs: 'GIFが見つかりませんでした。',
+}

@@ -18,5 +18,10 @@ the PDF says what the screen says, and the page's title is the PDF's name.
 An upload already is a file and has its download; a link lives somewhere
 else. Neither has an export.
 
+The whole workspace, every project in it, leaves as one archive from
+Settings › Export, for Tuff's own import on another server.
+That is its owner's, and asks for proof; this page
+is one thing at a time, for anybody who can read it.
+
 The page waits for its pictures, three seconds at most, before printing,
 and closes itself once the dialog is done with.

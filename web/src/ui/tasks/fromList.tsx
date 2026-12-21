@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../../data/api.js'
+import { onASharedBoard } from '../../data/sharedBoard.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { LIST_BYTES, LIST_MOST, mayBeAList, readList, type ListItem, type ReadList } from '../../data/taskList.js'
 import { carriesFiles } from '../DropFiles.jsx'
@@ -39,8 +40,11 @@ const mayHoldAList = (data: DataTransfer) => [...data.items].some((i) => i.kind 
  * text file among those dropped is read and handed on, to be asked about.
  * Something that is not a list is refused like a miss anywhere else.
  */
-export function useListDrop(on: boolean, onDropped: (d: Dropped) => void) {
+export function useListDrop(maybe: boolean, onDropped: (d: Dropped) => void) {
   const [held, setHeld] = useState(false)
+  /* Never on a board read by its link, whoever the screen thinks may make
+     tasks there. */
+  const on = maybe && !onASharedBoard()
   return {
     held,
     handlers: {

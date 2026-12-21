@@ -18,6 +18,8 @@ export const SETTINGS_SECTIONS = [
   'profile',
   'preferences',
   'notifications',
+  /* Your calendar by link. */
+  'calendar',
   'security',
   'tokens',
   'leave',
@@ -28,6 +30,7 @@ export const SETTINGS_SECTIONS = [
   'permissions',
   'integrations',
   'import',
+  'export',
   'audit',
 ] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
@@ -65,6 +68,16 @@ export type Route =
     }
   | { view: 'search'; q?: string }
   | { view: 'notifications' }
+  /**
+   * Reports — the dashboard of everybody's work across every project, and
+   * under its numbers the list a press opened; the reports spec.
+   * The dashboard alone when `lens` is absent; `who` — a person's id, or
+   * `nobody` — narrows any list but Unassigned and a day's; `on` is the
+   * day a day's list is of, and nothing anywhere else. `person` is the
+   * workload's row opened into that person's tasks, on the dashboard only
+   * — "Handing work out".
+   */
+  | { view: 'reports'; lens?: ReportLens; who?: string; on?: string; person?: string }
   | {
       view: 'members'
       actorId?: string
@@ -222,9 +235,9 @@ function timeSpanSaid(t: TimeSpan): string {
 }
 
 /**
- * The ten names the app uses where a project's would go.
+ * The eleven names the app uses where a project's would go.
  *
- * `is_a_screen` in the database holds the same ten and refuses them as
+ * `is_a_screen` in the database holds the same eleven and refuses them as
  * slugs, because the seed and the import write projects without going
  * through an endpoint. Neither list is allowed to grow alone.
  */
@@ -250,7 +263,19 @@ const sharedOf = (q: URLSearchParams): SharedKind => {
 }
 const sharedSaid = (k: SharedKind) => `/shared${k === 'media' ? '' : `?kind=${k}`}`
 
-const SCREENS = ['notifications', 'members', 'chat', 'settings', 'search', 'projects', 'more', 'admin', 'account', 'instance']
+/**
+ * Reports' lists — what a press on the dashboard opens, the words in
+ * `?view=`, never translated. The dashboard itself says nothing.
+ */
+export const REPORT_LENSES = ['open', 'overdue', 'week', 'later', 'undated', 'upcoming', 'unassigned', 'done', 'day'] as const
+export type ReportLens = (typeof REPORT_LENSES)[number]
+/** The lists that can be narrowed to one person's, or to nobody's. A
+    day's is a column's list, and the column is everybody's. */
+export const lensNarrows = (lens: ReportLens | undefined): boolean => lens !== undefined && lens !== 'unassigned' && lens !== 'day'
+/** Whose a list is narrowed to: a person, or `nobody`. */
+export const REPORT_NOBODY = 'nobody'
+
+const SCREENS = ['notifications', 'members', 'chat', 'settings', 'search', 'projects', 'more', 'admin', 'account', 'instance', 'reports']
 /** The new-task window's word in an address. */
 const NEW = 'new'
 
@@ -448,10 +473,36 @@ export function parse(url: string): Route {
      First and alone, where no workspace can be called `new`; after a
      workspace it would be a project's name, which `new` may be. */
   if (one === NEW && !two) return { view: 'my', making: askedOf(q) }
+  /* A link from before `reports` was a screen, into a project that was
+     called that: migration 496 moved it to `reports-2`, and Reports has no
+     path under it, so anything after `/reports/` is that project's. */
+  if (one && !SCREENS.includes(one) && one !== NEW && two === 'reports' && three)
+    return parse(`/${one}/reports-2/${u.pathname.split('/').slice(3).join('/')}${u.search}${u.hash}`)
   const [a, b, c, d] = SCREENS.includes(one ?? '') ? [one, two, three, four] : [two, three, four, five]
 
   if (a === 'search') return { view: 'search', ...(q.get('q') ? { q: q.get('q')! } : {}) }
   if (a === 'notifications') return { view: 'notifications' }
+  /* A list that is not one is the dashboard, and a person only where the
+     list can be narrowed to them: a parameter that means nothing where it
+     lands is not carried. Everything open on nobody is Unassigned, one
+     address for one list. */
+  if (a === 'reports') {
+    const asked = q.get('view') ?? ''
+    const known = (REPORT_LENSES as readonly string[]).includes(asked) ? (asked as ReportLens) : undefined
+    const on = q.get('on') ?? ''
+    /* A day's list without its day is the dashboard. */
+    const lens = known === 'day' && !A_DAY.test(on) ? undefined : known
+    const who = q.get('who') ?? ''
+    if (lens === 'day') return { view: 'reports', lens, on }
+    if (lens === 'open' && who === REPORT_NOBODY) return { view: 'reports', lens: 'unassigned' }
+    const person = q.get('person') ?? ''
+    if (!lens && AN_ACTOR.test(person)) return { view: 'reports', person }
+    return {
+      view: 'reports',
+      ...(lens ? { lens } : {}),
+      ...(lensNarrows(lens) && (AN_ACTOR.test(who) || who === REPORT_NOBODY) ? { who } : {}),
+    }
+  }
   /* The agents' tab; an agent opened has the address a person has. */
   if (a === 'members' && b === 'agents') return { view: 'members', agents: true }
   /* `?tab=` belongs to the one opened, and travels nowhere else. */
@@ -627,6 +678,16 @@ export function format(r: Route): string {
       return r.q ? `${here}/search?q=${encodeURIComponent(r.q)}` : `${here}/search`
     case 'notifications':
       return `${here}/notifications`
+    case 'reports': {
+      const q = new URLSearchParams()
+      const nobodys = r.lens === 'open' && r.who === REPORT_NOBODY
+      if (r.lens) q.set('view', nobodys ? 'unassigned' : r.lens)
+      if (r.who && lensNarrows(r.lens) && !nobodys) q.set('who', r.who)
+      if (r.lens === 'day' && r.on) q.set('on', r.on)
+      if (!r.lens && r.person) q.set('person', r.person)
+      const said = q.toString()
+      return `${here}/reports${said ? `?${said}` : ''}`
+    }
     case 'members':
       /* An agent's tab, and only one that is not the default. */
       if (r.actorId) return `${here}/members/${r.actorId}${r.tab && r.tab !== 'overview' ? `?tab=${encodeURIComponent(r.tab)}` : ''}`

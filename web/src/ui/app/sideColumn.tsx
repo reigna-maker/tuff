@@ -153,6 +153,7 @@ export function sideColumn({
         onMake={() => setMaking(true)}
         view={view}
         project={current}
+        onHome={onProject?.tool === 'home'}
         /* A room pressed and still waiting for its page is lit already. */
         room={pressing ?? reading}
         projects={projects}
@@ -187,18 +188,22 @@ export function sideColumn({
         onProjectNear={projectNear}
         onProject={(id) =>
           navigate(
-            id === current && onProject
-              ? /* The tab you are reading, but not the thing open on top of
+            /* A project with its home on opens on it, the one open
+               included: the row is the way home. */
+            projects.find((p) => p.id === id)?.home === true
+              ? { view: 'projects', projectId: id, tool: 'home' }
+              : id === current && onProject
+                ? /* The tab you are reading, but not the thing open on top of
                    it: pressing the project takes you to the project. Keeping
                    the object as well meant the row you pressed left the task
                    detail exactly where it was. */
-                {
-                  view: 'projects',
-                  projectId: id,
-                  ...(onProject.tool ? { tool: onProject.tool } : {}),
-                  ...(onProject.mode ? { mode: onProject.mode } : {}),
-                }
-              : { view: 'projects', projectId: id },
+                  {
+                    view: 'projects',
+                    projectId: id,
+                    ...(onProject.tool ? { tool: onProject.tool } : {}),
+                    ...(onProject.mode ? { mode: onProject.mode } : {}),
+                  }
+                : { view: 'projects', projectId: id },
           )
         }
         onRoom={pressRoom}

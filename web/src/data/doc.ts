@@ -68,6 +68,8 @@ export const asDoc = (text: string, attached: readonly Attached[] = [], named: r
            shows it at once — `measure` in `data/upload.ts`. */
         ...(a.pixelWidth && a.pixelHeight ? { pixelWidth: a.pixelWidth, pixelHeight: a.pixelHeight } : {}),
         ...(a.blur ? { blur: a.blur } : {}),
+        /* A text file's first lines, for its card. */
+        ...(a.head ? { head: a.head } : {}),
       },
     })),
   ],

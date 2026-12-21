@@ -161,12 +161,16 @@ account as the server's owner. No commands after that.
   GitHub using your own keys.
 - **GitHub**: pull requests on their tasks, and issues kept in sync with
   tasks both ways.
-- **Import** from Asana, Jira, Linear, Slack and GitHub Issues.
+- **Import** from Asana, Jira, Linear, Plane, ClickUp, Trello, Slack and
+  GitHub Issues, and tasks from a CSV file.
 - **Fast with a lot of data**: measured with 10,000 tasks in a project and
   a million messages in a channel.
 - **Workspaces kept apart by the database**: Postgres row-level security
   holds even if a query has a bug.
-- **English and French.** Installs as an app on phones and computers.
+- **Sixteen languages**: English, French, Brazilian Portuguese, Spanish,
+  Italian, Russian, Ukrainian, Turkish, Indonesian, Korean, simplified and
+  traditional Chinese, Armenian, Polish, Hindi and Japanese. Installs as an
+  app on phones and computers.
 
 ## Quick start
 

@@ -51,6 +51,8 @@ export const RUNS: Words<typeof en.RUNS> = {
   folderHeld: '이전 실행에서 폴더 안의 자동 실행 파일을 변경했어요. 그 컴퓨터에서 확인하세요',
   pushUnlocked:
     '그 컴퓨터의 git 설정이 러너의 잠금을 우회해 푸시하므로 실행을 시작하지 않았어요. 그곳에서 pushInsteadOf 또는 pushurl을 제거하거나 푸시를 승인하세요',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: '그 컴퓨터의 git이 2.38보다 오래되어 실행을 시작하지 않았어요. 그곳에서 git을 업데이트한 뒤 다시 시도하세요',
   cliMissing: (cli: string, machine: string | null) =>
     machine ? `${machine}에 ${josa(cli, '이')} 설치되어 있지 않아요` : `${josa(cli, '이')} 설치되어 있지 않아요`,
   cliBroken: (cli: string, machine: string | null) =>

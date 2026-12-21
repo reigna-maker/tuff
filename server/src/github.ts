@@ -168,65 +168,9 @@ export function signedByGithub(raw: string, header: string | undefined): boolean
   return want.length === got.length && timingSafeEqual(want, got)
 }
 
-/* ------------------------------------------------------------ the handles */
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/**
- * The numbers a text names in this project — `RED-12`, `red-12-sign-in` —
- * and which of them it says it closes. Case-blind; only the project's own
- * key, so a repository cannot reach another project's tasks by naming them.
- */
-export function handlesIn(text: string, key: string): { named: number[]; closes: number[] } {
-  /* Bounded, and with no run of spaces a pattern can try every split of:
-     a sixty-kilobyte body of spaces took two seconds a pass. */
-  text = text.slice(0, 20_000)
-  const k = escape(key)
-  const named = new Set<number>()
-  const closes = new Set<number>()
-  for (const m of text.matchAll(new RegExp(`(?<![A-Za-z0-9])${k}-(\\d+)(?![A-Za-z0-9])`, 'gi'))) named.add(Number(m[1]))
-  const closing = new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[\\s:]{1,10}${k}-(\\d+)(?![A-Za-z0-9])`, 'gi')
-  for (const m of text.matchAll(closing)) closes.add(Number(m[1]))
-  return { named: [...named], closes: [...closes] }
-}
-
-/* --------------------------------------------------------------- the moves */
-
-/** How far round a list's mark has gone — `lists.md`; the endings last. */
-export const RANK: Record<string, number> = { backlog: 0, open: 1, started: 2, doing: 3, review: 4, done: 5, stopped: 5 }
-
-/**
- * Where GitHub would put a task, by the marks of the project's lists, or
- * nowhere — and only forwards: a task already further on stays where it is.
- * `wants` is the marks to try, in order.
- */
-export function forwardTo(
-  lists: { id: string; icon: string | null }[],
-  now: { icon: string | null } | null,
-  wants: string[],
-): string | null {
-  for (const mark of wants) {
-    const to = lists.find((l) => l.icon === mark)
-    if (!to) continue
-    const here = RANK[now?.icon ?? 'open'] ?? 1
-    return (RANK[mark] ?? 0) > here ? to.id : null
-  }
-  return null
-}
-
-/** The branch a task is worked on, as Linear names it. */
-export function branchName(who: string, key: string, number: number, title: string): string {
-  const words = title
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
-    .replace(/-+$/g, '')
-  const person = who.toLowerCase().replace(/[^a-z0-9-]+/g, '')
-  return `${person ? `${person}/` : ''}${key.toLowerCase()}-${number}${words ? `-${words}` : ''}`
-}
+/* The handles, the moves and the branch's name are every code host's —
+   `forge.ts`; kept importable from here, where they started. */
+export { branchName, forwardTo, handlesIn, RANK } from './forge.js'
 
 /* ------------------------------------------------------- a person's own */
 

@@ -201,7 +201,7 @@ export function MessageEditor({
         clip={attach.clip}
         tray={attach.strip}
         holding={kept.length + attach.held.length > 0 || attach.uploading}
-        onPaste={(data) => attach.take(data)}
+        onPaste={(data, back) => attach.take(data, back)}
         onCancel={onCancel}
         onSend={async (doc) => {
           /* A file added while editing is waited for, as a sent one is. */

@@ -109,8 +109,8 @@ export function Faces({ people, size, max, ground }: { people: Faced[]; size: 20
         <span
           key={p.actor_id}
           data-seen-face={p.name}
-          className={`flex ${size === 24 ? 'size-6' : 'size-5'} shrink-0 items-center justify-center`}
-          style={{ boxShadow: `0 0 0 2px ${ground}`, borderRadius: 9999 }}
+          className={`af-stack flex ${size === 24 ? 'size-6' : 'size-5'} shrink-0 items-center justify-center`}
+          style={{ boxShadow: `0 0 0 2px ${ground}`, borderRadius: 9999, ['--af-ground' as string]: ground }}
         >
           <Avatar name={p.name} id={p.actor_id} url={p.avatar_url ?? null} size={size} />
         </span>

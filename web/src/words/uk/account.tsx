@@ -59,6 +59,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: 'Ваш пароль',
   codeOrRecovery: 'Код із застосунку автентифікації або резервний код',
   couldntChangePassword: 'Не вдалося змінити пароль. Спробуйте ще раз.',
+  couldntSignOutOthers: 'Не вдалося вийти на інших пристроях. Спробуйте ще раз.',
   changePassword: 'Змінити пароль',
   changing: 'Зміна…',
   staySignedIn: 'Тут ви залишитеся в акаунті. На інших пристроях буде виконано вихід.',

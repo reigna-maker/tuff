@@ -257,17 +257,26 @@ export function parityTools(k: Kit): void {
     },
   )
 
-  /* On a message, or on a comment on a task, a document or an
-     announcement — the same reaction. */
+  /* On a message, on a comment on a task, a document or an announcement,
+     or on a task itself — the same reaction, the comment reactions spec,
+     On a task the plain 👍 is its vote,
+     which the server refuses every token. */
   made.react = server.tool(
     'react',
-    'Put a reaction on a message or a comment — one emoji, like 👍 — or take your own off with remove: true. Give message_id (from read_messages) or comment_id (a comment in read_task, read_doc or read_post), one of the two. Nobody is notified.',
-    { message_id: z.uuid().optional(), comment_id: z.uuid().optional(), emoji: z.string().min(1).max(16), remove: z.boolean().optional() },
-    async ({ message_id, comment_id, emoji, remove }) => {
-      if (Boolean(message_id) === Boolean(comment_id)) throw new Error('Give message_id or comment_id, one of the two.')
-      const on = message_id ? `/api/messages/${message_id}` : `/api/comments/${comment_id}`
+    'Put a reaction on a message, a comment or a task — one emoji, like 🎉 — or take your own off with remove: true. Give message_id (from read_messages), comment_id (a comment in read_task, read_doc or read_post) or task_id, one of the three. On a task the plain 👍 is a vote, which no tool casts: use another emoji. Nobody is notified.',
+    {
+      message_id: z.uuid().optional(),
+      comment_id: z.uuid().optional(),
+      task_id: z.uuid().optional(),
+      emoji: z.string().min(1).max(16),
+      remove: z.boolean().optional(),
+    },
+    async ({ message_id, comment_id, task_id, emoji, remove }) => {
+      if ([message_id, comment_id, task_id].filter(Boolean).length !== 1)
+        throw new Error('Give message_id, comment_id or task_id, one of the three.')
+      const on = message_id ? `/api/messages/${message_id}` : comment_id ? `/api/comments/${comment_id}` : `/api/tasks/${task_id}`
       await call(`${on}/reactions/${encodeURIComponent(emoji)}`, { method: remove ? 'DELETE' : 'PUT' })
-      return brief({ ok: true, id: message_id ?? comment_id, emoji, on: !remove })
+      return brief({ ok: true, id: message_id ?? comment_id ?? task_id, emoji, on: !remove })
     },
   )
 
@@ -380,7 +389,7 @@ export const PARITY_ABOUT: Record<string, { title: string; readOnlyHint: boolean
   list_conversation_members: { title: 'List who is in a conversation', ...reads },
   /* With the same people it opens the one there is. */
   start_conversation: { title: 'Start a direct conversation', ...toggles },
-  react: { title: 'React to a message or a comment', ...toggles },
+  react: { title: 'React to a message, a comment or a task', ...toggles },
   message_to_task: { title: 'Make a message into a task', ...adds },
   watch: { title: 'Watch or stop watching', ...toggles },
   add_link: { title: 'Add a link to Docs', ...adds },

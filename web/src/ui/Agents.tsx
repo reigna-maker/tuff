@@ -17,15 +17,18 @@ import {
   Popover,
   quietLook,
   SecretInput,
-  Segments,
+  Switch,
   findField,
   notALogin,
   urlField,
   type Framed,
 } from './kit.jsx'
-import { readWorking } from '../data/working.js'
-import { AGENT_FACES, AGENT_FACE_IDS, agentFaceOf } from '../data/agentFaces.js'
-import type { AgentAllow, AgentFace } from '@tracker/shared-schema'
+import { readWorking, useWorkingOf } from '../data/working.js'
+import { AGENT_FACES, OFFERED_FACES, OFFERED_TINTS, TINT_HUES, agentFaceOf, agentFaceWorn } from '../data/agentFaces.js'
+import type { AgentAllow, AgentFace, AgentTint } from '@tracker/shared-schema'
+import { AgentStage } from './AddStage.jsx'
+import type { FaceMood } from './kit.jsx'
+import { KIT } from '../words/kit.js'
 import { Icon } from './glyphs.jsx'
 import { ProjectMark, markOf } from './icons.jsx'
 import { Stats, readPerson, type PersonRead } from './Stats.jsx'
@@ -104,6 +107,11 @@ type Agent_ = {
   read_only?: boolean
   /** Its memory on each of its projects the reader can read. */
   memory?: { project_id: string; id: string; number: number; name: string }[]
+  /** Whether it pushes, merges and deletes branches without asking, and
+      whether the reader may turn that on or off. */
+  git_without_asking?: boolean
+  can_git_without_asking?: boolean
+  can_git_without_asking_off?: boolean
 }
 export type Agent = Agent_
 type Listed = { agents: Agent[] }
@@ -494,8 +502,15 @@ export function AgentPage({
   const [face, setFace] = useState<'busy' | string | null>(null)
   /* What it wears until the list says so: a pick moves the face at once. */
   const [wearing, setWearing] = useState<string | null | undefined>(undefined)
+  /* Picks sent one after another, in the order pressed — a face and then
+     its glaze are two presses a moment apart, and two requests at once may
+     land the wrong way round — and the list's word taken only once the
+     last of them is in. */
+  const picks = useRef<{ chain: Promise<unknown>; waiting: number }>({ chain: Promise.resolve(), waiting: 0 })
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new picture is a new chance to load, so what was lost is forgotten
-  useEffect(() => setWearing(undefined), [agent.avatar_url])
+  useEffect(() => {
+    if (!picks.current.waiting) setWearing(undefined)
+  }, [agent.avatar_url])
   const shownUrl = wearing === undefined ? (agent.avatar_url ?? null) : wearing
   /* Its numbers and its open work, as a person's are read — opened on what
      was read ahead under the pointer, so the page is there whole. */
@@ -607,28 +622,58 @@ export function AgentPage({
     await onChanged()
   }
   /* A premade face, worn on the press and put back if the server says no. */
-  async function wear(id: AgentFace) {
+  async function wear(id: AgentFace, tint: AgentTint | null) {
     setFace(null)
     const was = shownUrl
-    setWearing(`/faces/${id}.png`)
+    const own = tint === AGENT_FACES[id].tint ? null : tint
+    setWearing(own ? `/faces/${id}-${own}.png` : `/faces/${id}.png`)
+    const p = picks.current
+    p.waiting++
+    const sent = p.chain.then(() =>
+      api(`/agents/${agent.actor_id}/avatar`, { method: 'PUT', body: JSON.stringify({ preset: id, tint: own }) }),
+    )
+    p.chain = sent.catch(() => null)
     try {
-      await api(`/agents/${agent.actor_id}/avatar`, { method: 'PUT', body: JSON.stringify({ preset: id }) })
+      await sent
     } catch {
       setWearing(was)
       setFace(W.couldntChangeAvatar)
+    } finally {
+      p.waiting--
     }
-    await onChanged()
+    if (!p.waiting) await onChanged()
   }
 
+  const { status: working } = useWorkingOf(agent.actor_id)
   /* The face, and for whoever manages it the way to change it: pressed
      with no picture, it asks for one; with one, change or remove. */
+  const worn = !!agentFaceWorn(shownUrl)
   const mark = (
-    <span className="relative flex shrink-0">
-      <Avatar id={agent.actor_id} name={agent.name} url={shownUrl} size={40} on="var(--surface)" live />
+    <span className="group/face relative flex shrink-0">
+      <Avatar
+        id={agent.actor_id}
+        name={agent.name}
+        url={shownUrl}
+        size={40}
+        on="var(--surface)"
+        live
+        full
+        mood={faceMood(agent, !!working)}
+      />
+      {/* The camera that says it can be changed. On a disc it sits on the
+          rim, where a disc has room; a premade face has no rim, and there
+          it bit a round piece out of the drawing (the author: it read as a
+          circle cut over the face), so on one it shows only while the
+          face is pointed at, focused or open. */}
       {agent.can_manage && (
         <span
           aria-hidden
-          className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-surface text-ink-2"
+          data-face-camera={worn ? 'hover' : 'rim'}
+          className={`absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-surface text-ink-2 ${
+            worn
+              ? 'opacity-0 transition-opacity duration-150 ease-[var(--ease-out)] group-hover/face:opacity-100 in-focus-visible:opacity-100 in-aria-expanded:opacity-100 motion-reduce:transition-none'
+              : ''
+          }`}
           style={{ boxShadow: '0 0 0 2px var(--chrome)' }}
         >
           <Icon name="camera" size={12} />
@@ -660,7 +705,7 @@ export function AgentPage({
              below them. */
           <Popover
             shape="bare"
-            width={272}
+            width={320}
             testId="agent-face"
             said={W.pictureOf(agent.name)}
             sheet={false}
@@ -669,12 +714,13 @@ export function AgentPage({
             {(close) => (
               <div data-menu className="py-1">
                 <div className="px-3 pt-2 pb-3">
+                  {/* Worn on each press, and the menu stays: a face and then
+                      its colour are two presses, and the face over it
+                      shows them both as they are chosen. */}
                   <FacePicker
-                    on={agentFaceOf(shownUrl)}
-                    onPick={(id) => {
-                      close()
-                      if (id) void wear(id)
-                    }}
+                    on={agentFaceWorn(shownUrl)?.id ?? null}
+                    tint={agentFaceWorn(shownUrl)?.tint ?? null}
+                    onPick={(id, tint) => void wear(id, tint)}
                   />
                 </div>
                 <button
@@ -692,7 +738,10 @@ export function AgentPage({
                   <Icon name="camera" size={16} />
                   {shownUrl && !agentFaceOf(shownUrl) ? W.changePicture : W.uploadPicture}
                 </button>
-                {shownUrl && (
+                {/* A picture of its own can be taken off; a premade face is
+                    changed for another, never for letters — a new agent
+                    always has a face. */}
+                {shownUrl && !agentFaceOf(shownUrl) && (
                   <button
                     data-row
                     data-testid="agent-drop-avatar"
@@ -704,7 +753,7 @@ export function AgentPage({
                     style={{ height: 'var(--row-h)' }}
                   >
                     <Icon name="close" size={16} />
-                    {agentFaceOf(shownUrl) ? W.initials : W.removePicture}
+                    {W.removePicture}
                   </button>
                 )}
               </div>
@@ -1088,7 +1137,7 @@ export function AgentPage({
 
         {/* What it may do without asking, last on the page so nothing
             under it moves when its rows arrive. */}
-        <Allows agentId={agent.actor_id} runner={agent.reach === 'runner'} />
+        <Allows agent={agent} onChanged={onChanged} />
       </div>
 
       {tabs.includes('capabilities') && (
@@ -1117,22 +1166,62 @@ export function NoAgents({ canConnect, onConnect }: { canConnect: boolean; onCon
   )
 }
 
-/** The premade faces offered: the ten robots.
-    The other two sets are drawn and taken by the server; offering them is
-    this line. */
-const OFFERED = AGENT_FACE_IDS.filter((id) => AGENT_FACES[id].set === 'bot')
+/** The premade faces offered — `OFFERED_FACES`. */
+const OFFERED = OFFERED_FACES
 
-/** The faces in a row, the one worn ringed; each alive, since this is
-    where somebody is looking at them. */
+/**
+ * How its face is, on its page:
+ * dozing while it is stopped or its runner is off, working while it
+ * says what it is doing, and otherwise neither.
+ */
+function faceMood(agent: Agent, working: boolean): FaceMood {
+  if (agent.stopped || (agent.runner && !agent.runner.on_air)) return 'asleep'
+  return working ? 'working' : 'idle'
+}
+
+/** A glaze's name, as the swatch says it. */
+const GLAZE_SAID: Record<AgentTint, string> = {
+  porcelain: W.porcelain,
+  graphite: W.graphite,
+  red: KIT.red,
+  orange: KIT.orange,
+  yellow: KIT.yellow,
+  green: KIT.green,
+  mint: W.mint,
+  teal: KIT.teal,
+  blue: KIT.blue,
+  indigo: KIT.indigo,
+  purple: KIT.purple,
+  pink: KIT.pink,
+}
+
+/**
+ * The faces in rows of six, the one worn ringed, and under them the
+ * twelve glazes in one row as wide as theirs.
+ * Every face is
+ * drawn in the glaze chosen, so the row is the preview; with none chosen,
+ * each in its own. Picked, the face turns once. No letters among them: a
+ * new agent always has a face, and one kept from before with letters or a
+ * picture keeps it.
+ */
 function FacePicker({
   on,
+  tint,
   onPick,
-  letters,
+  wide = false,
 }: {
   on: AgentFace | null
-  onPick: (id: AgentFace | null) => void
-  letters?: { id: string; name: string }
+  /** The glaze chosen, or null for each face's own. */
+  tint: AgentTint | null
+  onPick: (id: AgentFace, tint: AgentTint | null) => void
+  /** The add window: the grid's columns further apart, as the window is wider than the popover. */
+  wide?: boolean
 }) {
+  const [turned, setTurned] = useState<{ id: AgentFace; at: number } | null>(null)
+  const glaze = tint ?? (on ? AGENT_FACES[on].tint : null)
+  /* 32 between columns across the add window, 16 on a phone's, 8 under
+     the agent page's popover. */
+  const COLUMNS = `grid w-fit grid-cols-[repeat(6,2.5rem)] ${wide ? 'gap-x-4 sm:gap-x-8' : 'gap-2'}`
   const tile = (key: string, pressed: boolean, label: string, child: ReactNode, pick: () => void) => (
     <button
       type="button"
@@ -1143,16 +1232,87 @@ function FacePicker({
       title={label}
       onClick={pick}
       className="flex size-10 items-center justify-center rounded-full transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.97]"
-      style={{ boxShadow: pressed ? '0 0 0 2px var(--chrome), 0 0 0 4px var(--accent)' : 'none' }}
+      /* Chosen: a faint disc behind it, a gap of the ground, and a ring in
+         the ink — white in dark, near-black in light. Not the accent: that
+         is the keyboard's focus ring, and the two must not merge. */
+      style={
+        pressed
+          ? { background: 'var(--pick-fill)', boxShadow: '0 0 0 2px var(--picker-ground, var(--chrome)), 0 0 0 4px var(--pick-ring)' }
+          : undefined
+      }
     >
       {child}
     </button>
   )
+  const glazes = (
+    /* All twelve in one row, spread across the faces' width so it starts
+       and ends with their columns: 24 across the add window, 20 on a
+       phone's, 16 under the popover — the sizes at which twelve keep 8
+       between them for the ring. Each is pressable a step past its edge. */
+    <div role="radiogroup" aria-label={W.glaze} data-agent-glazes className="flex h-8 w-full items-center justify-between">
+      {OFFERED_TINTS.map((t) => {
+        const chosen = glaze === t
+        return (
+          <button
+            type="button"
+            role="radio"
+            key={t}
+            data-agent-glaze={t}
+            aria-checked={chosen}
+            aria-label={GLAZE_SAID[t]}
+            title={GLAZE_SAID[t]}
+            disabled={on === null}
+            onClick={() => {
+              /* A repaint, not a moment: no turn — only a new face turns. */
+              if (on) onPick(on, t)
+            }}
+            className={`relative shrink-0 rounded-full transition-transform duration-150 ease-[var(--ease-out)] after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] active:scale-[0.94] disabled:opacity-40 ${
+              wide ? 'size-5 sm:size-6' : 'size-4'
+            }`}
+            /* Flat, the glaze's own colour — the one its face is made in —
+               with a hairline so porcelain shows on white; chosen, the
+               faces' ring past a gap of the ground. */
+            style={{
+              background: TINT_HUES[t],
+              boxShadow: chosen
+                ? 'inset 0 0 0 1px rgb(0 0 0 / 0.12), 0 0 0 2px var(--picker-ground, var(--chrome)), 0 0 0 4px var(--pick-ring)'
+                : 'inset 0 0 0 1px rgb(0 0 0 / 0.12)',
+            }}
+          />
+        )
+      })}
+    </div>
+  )
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={W.avatar}>
-      {OFFERED.map((id, i) => tile(id, on === id, W.robot(i + 1), <AgentFaceMark id={id} size={40} live at={i * 1.3} />, () => onPick(id)))}
-      {letters &&
-        tile('initials', on === null, W.initials, <Avatar id={letters.id} name={letters.name || '?'} size={40} />, () => onPick(null))}
+    <div className={`flex w-fit flex-col ${wide ? 'gap-5' : 'gap-4'}`}>
+      {/* The faces on a grid of six columns of 40, the same gap across, two
+          rows of six; the glazes in one row under them, as wide as they are. */}
+      <div className={`${COLUMNS} ${wide ? 'gap-y-2' : ''}`} role="group" aria-label={W.avatar}>
+        {OFFERED.map((id, i) =>
+          tile(
+            id,
+            on === id,
+            W.robot(i + 1),
+            <AgentFaceMark
+              id={id}
+              tint={tint}
+              size={40}
+              live
+              at={i * 1.3}
+              full={turned?.id === id}
+              moment={turned?.id === id ? { name: 'turn', at: turned.at } : null}
+            />,
+            () => {
+              setTurned({ id, at: Date.now() })
+              onPick(id, tint)
+            },
+          ),
+        )}
+      </div>
+      {/* The glazes: a radio group, each its colour, in the faces' columns.
+          Across the add window under a head of their own, as the faces are
+          under theirs; the agent page's popover has no heads. */}
+      {wide ? <Part title={W.glaze}>{glazes}</Part> : glazes}
     </div>
   )
 }
@@ -1169,7 +1329,7 @@ type ConnectProps = {
 export function ConnectAgent(props: ConnectProps) {
   const f = useConnect(props)
   return (
-    <Dialog title={f.title} testId={f.testId} onClose={props.onClose} footer={f.footer}>
+    <Dialog title={f.title} testId={f.testId} onClose={props.onClose} footer={f.footer} stage={f.stage}>
       {f.body}
     </Dialog>
   )
@@ -1194,15 +1354,20 @@ export function useConnect({ projects, onClose, onMade, onChanged }: ConnectProp
   const [said, setSaid] = useState<string | null>(null)
   const [made, setMade] = useState<{ agent_id: string; token: string; secret?: string; routine?: boolean; runner?: boolean } | null>(null)
   /* A robot to start from, dealt at random so two agents connected one
-     after the other are not twins; its initials are one press away. */
-  const [face, setFace] = useState<AgentFace | null>(() => OFFERED[Math.floor(Math.random() * OFFERED.length)] ?? null)
-  const ready =
-    name.trim().length > 0 &&
-    chosen.length > 0 &&
-    (reach === 'mcp' ||
-      reach === 'runner' ||
-      (reach === 'webhook' && /^https:\/\/\S+$/.test(url.trim()) && (!key.trim() || keyFits(key))) ||
-      (reach === 'routine' && ROUTINE_URL.test(url.trim()) && keyFits(key)))
+     after the other are not twins, and the stage is never empty. */
+  const [face, setFace] = useState<AgentFace>(() => OFFERED[Math.floor(Math.random() * OFFERED.length)]!)
+  const [tint, setTint] = useState<AgentTint | null>(null)
+  /* Two steps — how it is reached, then its face and its projects — with
+     the agent itself on the stage beside both. */
+  const [step, setStep] = useState<'start' | 'face'>('start')
+  /* Played once on the stage when it is made. */
+  const [moment, setMoment] = useState<{ name: 'spin'; at: number } | null>(null)
+  const reached =
+    reach === 'mcp' ||
+    reach === 'runner' ||
+    (reach === 'webhook' && /^https:\/\/\S+$/.test(url.trim()) && (!key.trim() || keyFits(key))) ||
+    (reach === 'routine' && ROUTINE_URL.test(url.trim()) && keyFits(key))
+  const ready = name.trim().length > 0 && chosen.length > 0 && reached
 
   async function go() {
     if (!ready || busy) return
@@ -1222,10 +1387,10 @@ export function useConnect({ projects, onClose, onMade, onChanged }: ConnectProp
         }),
       })
       /* Its face, once it is there to wear one. A face that does not
-         take leaves it its initials, which is a face too. */
-      if (face) {
-        await api(`/agents/${r.agent_id}/avatar`, { method: 'PUT', body: JSON.stringify({ preset: face }) }).catch(() => null)
-      }
+         take leaves it its initials, the one case it has letters. */
+      const own = tint === AGENT_FACES[face].tint ? null : tint
+      await api(`/agents/${r.agent_id}/avatar`, { method: 'PUT', body: JSON.stringify({ preset: face, tint: own }) }).catch(() => null)
+      setMoment({ name: 'spin', at: Date.now() })
       setKey('')
       setMade({ ...r, routine: reach === 'routine', runner: reach === 'runner' })
       onMade(r.agent_id)
@@ -1236,13 +1401,16 @@ export function useConnect({ projects, onClose, onMade, onChanged }: ConnectProp
     }
   }
 
-  const input = 'h-10 rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)]'
   const ground = { background: 'var(--sunken)', color: 'var(--ink)' }
+  const stage = (
+    <AgentStage face={face} tint={tint} name={name} setName={setName} cluster={!made && step === 'start'} moment={moment} locked={!!made} />
+  )
   if (made) {
     return {
       made: true,
       title: W.ready(name.trim()),
       testId: 'agent-made',
+      stage,
       footer: (
         <div className="flex flex-1 justify-end">
           <Button tone="primary" onClick={onClose}>
@@ -1280,127 +1448,166 @@ export function useConnect({ projects, onClose, onMade, onChanged }: ConnectProp
   }
   const q = find.trim().toLowerCase()
   const shown = projects.filter((p) => chosen.includes(p.id) || !q || p.name.toLowerCase().includes(q))
+  const reachNeeds = (
+    /* What the chosen way needs, with the other three drawn unseen in the
+       same cell: the cell is as tall as the tallest, so choosing one never
+       changes the step's height. */
+    <div className="grid">
+      {(['mcp', 'webhook', 'routine', 'runner'] as const).map((r) => (
+        <div
+          key={r}
+          className="col-start-1 row-start-1 flex flex-col gap-3"
+          style={r === reach ? undefined : { visibility: 'hidden' }}
+          aria-hidden={r === reach ? undefined : true}
+          inert={r === reach ? undefined : true}
+        >
+          <ReachNeeds r={r} live={r === reach} url={url} setUrl={setUrl} keyValue={key} setKey={setKey} />
+        </div>
+      ))}
+    </div>
+  )
+  /* Both steps are drawn, the one not shown out of sight and out of reach:
+     what was typed on one stays while the other is looked at. */
+  const layer = (s: 'start' | 'face', node: React.ReactNode) => (
+    <div
+      data-connect-step={s}
+      className="[grid-area:1/1] flex min-w-0 flex-col gap-5"
+      {...(s === step ? {} : { inert: true, 'aria-hidden': true, style: { visibility: 'hidden' as const } })}
+    >
+      {node}
+    </div>
+  )
   return {
     made: false,
     title: W.connect,
     testId: 'agent-connect',
-    footer: (
-      <div className="flex flex-1 items-center justify-end gap-2">
-        <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
-          {MORE.cancel}
-        </button>
-        <Button tone="primary" data-testid="agent-connect-go" disabled={!ready || busy} onClick={() => void go()}>
-          {busy ? W.connecting : W.connectShort}
-        </Button>
-      </div>
-    ),
+    stage,
+    footer:
+      step === 'start' ? (
+        <div className="flex flex-1 items-center justify-between gap-2">
+          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
+            {MORE.cancel}
+          </button>
+          <Button tone="primary" data-testid="agent-connect-next" disabled={!reached} onClick={() => setStep('face')}>
+            {W.next}
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-1 items-center justify-between gap-2">
+          <button data-testid="agent-connect-back" onClick={() => setStep('start')} className="h-8 px-3 text-base font-medium text-ink-2">
+            {W.back}
+          </button>
+          <Button tone="primary" data-testid="agent-connect-go" disabled={!ready || busy} onClick={() => void go()}>
+            {busy ? W.connecting : W.connectShort}
+          </Button>
+        </div>
+      ),
     body: (
       <form
-        className="flex flex-col gap-5 px-4 pt-2 pb-4"
+        className="grid px-4 pt-2 pb-4"
         onSubmit={(e) => {
           e.preventDefault()
-          void go()
+          if (step === 'start') {
+            if (reached) setStep('face')
+          } else void go()
         }}
       >
-        <Part title={W.reachedHead}>
-          <ReachPicker
-            value={reach}
-            onChange={(r) => {
-              setReach(r)
-              setUrl('')
-              setKey('')
-            }}
-          />
-        </Part>
+        {layer(
+          'start',
+          <>
+            {/* No step header: the step's question is its first part's,
+                as "Avatar" is the second's, and Back and Continue say
+                where in the two it is. */}
+            <Part title={W.reachedHead} hint={W.stepStartLine}>
+              <ReachPicker
+                row
+                value={reach}
+                onChange={(r) => {
+                  setReach(r)
+                  setUrl('')
+                  setKey('')
+                }}
+              />
+            </Part>
+            {reachNeeds}
+          </>,
+        )}
+        {layer(
+          'face',
+          <>
+            <Part title={W.avatar}>
+              <FacePicker
+                wide
+                on={face}
+                tint={tint}
+                onPick={(id, t) => {
+                  setFace(id)
+                  setTint(t)
+                }}
+              />
+            </Part>
 
-        <Part title={W.name}>
-          <input
-            {...notALogin}
-            data-testid="agent-name"
-            value={name}
-            maxLength={60}
-            placeholder={W.namePlaceholder}
-            onChange={(e) => setName(e.target.value)}
-            className={input}
-            style={ground}
-          />
-        </Part>
+            <Part title={W.projects}>
+              {/* As the invitation lists them: each with its mark, in a box
+                  that scrolls, narrowed by a field when there are many. */}
+              {projects.length > 8 && (
+                <input
+                  {...findField}
+                  aria-label={W.findProject}
+                  placeholder={W.findProject}
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
+                  className="h-8 rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)]"
+                  style={ground}
+                />
+              )}
+              <div className="flex max-h-[240px] flex-col overflow-y-auto rounded-[var(--r-row)] bg-sunken">
+                {shown.map((p) => {
+                  const on = chosen.includes(p.id)
+                  return (
+                    <button
+                      type="button"
+                      key={p.id}
+                      data-agent-project={p.id}
+                      aria-pressed={on}
+                      onClick={() => setChosen((was) => (on ? was.filter((x) => x !== p.id) : [...was, p.id]))}
+                      className="flex h-10 shrink-0 items-center gap-3 px-3 text-left text-base mouse:hover:bg-[var(--hover)] text-ink"
+                    >
+                      <ProjectMark {...markOf(p)} size={20} />
+                      <span className="min-w-px flex-1 truncate">{p.name}</span>
+                      <span
+                        className="flex size-5 shrink-0 items-center justify-center rounded-full"
+                        style={
+                          on ? { background: 'var(--accent)', color: 'var(--on-accent)' } : { boxShadow: 'inset 0 0 0 1px var(--ink-3)' }
+                        }
+                      >
+                        {on && <Icon name="check" size={12} />}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </Part>
 
-        <Part title={W.avatar}>
-          <FacePicker on={face} onPick={setFace} letters={{ id: 'new-agent', name: name.trim() || W.defaultName }} />
-        </Part>
-
-        <Part title={W.projects} hint={W.projectsWebhook}>
-          {/* As the invitation lists them: each with its mark, in a box
-              that scrolls, narrowed by a field when there are many. */}
-          {projects.length > 8 && (
-            <input
-              {...findField}
-              aria-label={W.findProject}
-              placeholder={W.findProject}
-              value={find}
-              onChange={(e) => setFind(e.target.value)}
-              className="h-8 rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)]"
-              style={ground}
-            />
-          )}
-          <div className="flex max-h-[240px] flex-col overflow-y-auto rounded-[var(--r-row)] bg-sunken">
-            {shown.map((p) => {
-              const on = chosen.includes(p.id)
-              return (
-                <button
-                  type="button"
-                  key={p.id}
-                  data-agent-project={p.id}
-                  aria-pressed={on}
-                  onClick={() => setChosen((was) => (on ? was.filter((x) => x !== p.id) : [...was, p.id]))}
-                  className="flex h-10 shrink-0 items-center gap-3 px-3 text-left text-base mouse:hover:bg-[var(--hover)] text-ink"
-                >
-                  <ProjectMark {...markOf(p)} size={20} />
-                  <span className="min-w-px flex-1 truncate">{p.name}</span>
-                  <span
-                    className="flex size-5 shrink-0 items-center justify-center rounded-full"
-                    style={on ? { background: 'var(--accent)', color: 'var(--on-accent)' } : { boxShadow: 'inset 0 0 0 1px var(--ink-3)' }}
-                  >
-                    {on && <Icon name="check" size={12} />}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </Part>
-
-        <Part title={W.accessHead} hint={readOnly ? W.readOnlyHint : W.fullAccessHint}>
-          <div className="flex" data-agent-connect-access={readOnly ? 'read' : 'full'}>
-            <Segments
-              items={[
-                { key: 'full', label: W.fullAccess, testId: 'agent-connect-full' },
-                { key: 'read', label: W.readOnly, testId: 'agent-connect-read' },
-              ]}
-              value={readOnly ? 'read' : 'full'}
-              onPick={(k) => setReadOnly(k === 'read')}
-            />
-          </div>
-        </Part>
-
-        {/* What the chosen way needs, with the other two drawn unseen in
-            the same cell: the cell is as tall as the tallest, so choosing
-            one never changes the window's height. */}
-        <div className="grid">
-          {(['mcp', 'webhook', 'routine', 'runner'] as const).map((r) => (
-            <div
-              key={r}
-              className="col-start-1 row-start-1 flex flex-col gap-3"
-              style={r === reach ? undefined : { visibility: 'hidden' }}
-              aria-hidden={r === reach ? undefined : true}
-              inert={r === reach ? undefined : true}
+            {/* Access as a settings row: "Full access" and what it means,
+                and a switch — on, it may change things; off, it only reads.
+                The a choice over two segments; the request
+                is the same `read_only` either way. The whole row is the
+                label, so pressing the words turns it too. */}
+            <label
+              data-agent-connect-access={readOnly ? 'read' : 'full'}
+              className="flex cursor-pointer items-center gap-4 rounded-[var(--r-card)] bg-sunken py-3 pr-4 pl-3"
             >
-              <ReachNeeds r={r} live={r === reach} url={url} setUrl={setUrl} keyValue={key} setKey={setKey} />
-            </div>
-          ))}
-        </div>
+              <span className="flex min-w-px flex-1 flex-col gap-1">
+                <span className="text-sm text-ink">{W.fullAccess}</span>
+                <span className="text-sm leading-5 text-ink-3">{W.fullAccessLine}</span>
+              </span>
+              <Switch on={!readOnly} onChange={(on) => setReadOnly(!on)} testId="agent-connect-access" said={W.fullAccess} />
+            </label>
+          </>,
+        )}
         {said && (
-          <p role="alert" data-testid="agent-said" className="text-sm text-danger">
+          <p role="alert" data-testid="agent-said" className="mt-4 text-sm text-danger">
             {said}
           </p>
         )}
@@ -1433,15 +1640,17 @@ function ReachNeeds({
   const input = 'h-10 rounded-[var(--r-row)] px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-sunken text-ink'
   const id = (name: string) => (live ? name : undefined)
   if (r === 'mcp' || r === 'runner') {
-    /* What happens after Connect, on a ground that fills the slot the
-       other ways' fields take, so the window keeps its height with
-       nothing empty in it. A runner's the same, with its own steps. */
+    /* What happens after Connect, in a box that ends at its last step
+       (the author: no empty box under it). The slot the other ways'
+       fields take is still kept below it, so the window keeps its
+       height; the step's body takes the slack, not the box. A runner's
+       the same, with its own steps. */
     const runner = r === 'runner'
     return (
       <div
         data-agent-mcp-how={live && !runner ? '' : undefined}
         data-agent-runner-how={live && runner ? '' : undefined}
-        className="flex flex-1 flex-col gap-4 rounded-[var(--r-card)] bg-sunken p-4"
+        className="flex flex-col gap-4 rounded-[var(--r-card)] bg-sunken p-4"
       >
         {/* What it works with, beside what this is: the three clients the
             setup after Connect is written for. */}
@@ -1663,7 +1872,98 @@ function NewToken({ agent, onClose, onChanged }: { agent: Agent; onClose: () => 
  * what obeys an approval. Opened on the last answer, so the rows are there
  * when the page is.
  */
-function Allows({ agentId, runner }: { agentId: string; runner: boolean }) {
+/**
+ * Its switch to push, merge and delete branches without asking — the first
+ * row of Allowed without asking, for an agent reached by runner.
+ * Everybody who reads the page sees which way
+ * it is; the switch moves for whoever the server says may move it. On
+ * asks first, in a window that says what it allows; off is one press.
+ * Either moves at once and goes back if the server refuses.
+ */
+function GitWithoutAsking({
+  agent,
+  on,
+  setOn,
+  onChanged,
+}: {
+  agent: Agent_
+  on: boolean
+  setOn: (on: boolean) => void
+  onChanged: () => Promise<void>
+}) {
+  const [failed, setFailed] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const may = on ? agent.can_git_without_asking_off === true : agent.can_git_without_asking === true
+  async function flip(to: boolean) {
+    if (to === on) return
+    setFailed(false)
+    setOn(to)
+    try {
+      await api(`/agents/${agent.actor_id}/git-without-asking`, { method: 'PUT', body: JSON.stringify({ on: to }) })
+    } catch {
+      setOn(!to)
+      setFailed(true)
+    }
+    await onChanged()
+  }
+  return (
+    <div className="flex flex-col gap-1 py-3 pr-4 pl-4" data-agent-git-without-asking={on ? 'on' : 'off'}>
+      <div className="flex min-h-8 items-center gap-3">
+        <span className="min-w-px flex-1 text-base text-ink">{W.gitWithoutAsking}</span>
+        <Switch
+          on={on}
+          onChange={(to) => (to ? setAsking(true) : void flip(false))}
+          testId="agent-git-without-asking"
+          said={W.gitWithoutAsking}
+          disabled={!may}
+        />
+      </div>
+      <p className="text-sm leading-5 text-ink-3">
+        {W.gitWithoutAskingHint}
+        {!may && ` ${W.gitWithoutAskingWho(agent.created_by_name)}`}
+      </p>
+      {failed && (
+        <p role="alert" className="text-sm text-danger">
+          {W.gitWithoutAskingFailed}
+        </p>
+      )}
+      {asking && (
+        <Dialog
+          title={W.gitWithoutAskingAsk(agent.name)}
+          testId="agent-git-without-asking-dialog"
+          onClose={() => setAsking(false)}
+          footer={
+            <div className="flex flex-1 items-center justify-end gap-2">
+              <button onClick={() => setAsking(false)} className="h-8 px-3 text-base font-medium text-ink-2">
+                {MORE.cancel}
+              </button>
+              <Button
+                tone="primary"
+                data-testid="agent-git-without-asking-go"
+                onClick={() => {
+                  setAsking(false)
+                  void flip(true)
+                }}
+              >
+                {W.gitWithoutAskingGo}
+              </Button>
+            </div>
+          }
+        >
+          <p className="px-4 pt-2 pb-4 text-base leading-5 text-ink-2">{W.gitWithoutAskingSays}</p>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+function Allows({ agent, onChanged }: { agent: Agent_; onChanged: () => Promise<void> }) {
+  const agentId = agent.actor_id
+  const runner = agent.reach === 'runner'
+  /* The switch's own state, here so the line under the card follows it at once. */
+  const saved = agent.git_without_asking === true
+  const [unheld, setUnheld] = useState(saved)
+  useEffect(() => setUnheld(saved), [saved])
   const key = `allows:${agentId}`
   const [rows, setRows] = useState<AgentAllow[] | null>(() => recall<AgentAllow[]>(key))
   const [gone, setGone] = useState<string[]>([])
@@ -1705,6 +2005,7 @@ function Allows({ agentId, runner }: { agentId: string; runner: boolean }) {
     <div className="mt-5" data-agent-allows>
       <GroupLabel>{W.allowsHead}</GroupLabel>
       <div className="mt-2 flex flex-col bg-panel" style={{ borderRadius: 'var(--r-card)' }}>
+        {runner && <GitWithoutAsking agent={agent} on={unheld} setOn={setUnheld} onChanged={onChanged} />}
         {shown.map((r) => (
           <div key={r.id} data-agent-allow={r.id} className="flex items-center gap-3 py-3 pr-2 pl-4">
             <span className="flex min-w-px flex-1 flex-col gap-1">
@@ -1724,8 +2025,9 @@ function Allows({ agentId, runner }: { agentId: string; runner: boolean }) {
           </div>
         ))}
         <p className="px-4 py-3 text-sm leading-5 text-ink-3">
-          {shown.length === 0 && <span className="block pb-1">{W.allowsNone}</span>}
-          {runner ? W.holdsRunner : W.holdsNot}
+          {shown.length === 0 && <span className={runner && unheld ? 'block' : 'block pb-1'}>{W.allowsNone}</span>}
+          {/* With the switch on its runner refuses none of the three: that line would not be true. */}
+          {runner ? (unheld ? null : W.holdsRunner) : W.holdsNot}
         </p>
       </div>
       {said && (

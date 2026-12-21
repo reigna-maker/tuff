@@ -12,18 +12,23 @@ import {
   braces,
   claudeRules,
   codexLockSet,
+  configFilesOf,
   gitLock,
   gitLockVars,
+  gitTooOld,
+  gitVersionOf,
   guardsPath,
   hookCommand,
   hookSettings,
   lockArgVars,
   namesGuarded,
+  opensOf,
   pushRewrites,
   refusal,
   LOCK_SCHEME,
   promptLine,
   refused,
+  unheldOf,
 } from '../src/approvals.js'
 import { argv, prompt } from '../src/fields.js'
 import { HERE, judge, MOST, UNREADABLE } from '../src/guard.js'
@@ -211,12 +216,23 @@ test('Claude Code is started with the hook and its own rules; an approved kind l
       .slice('--settings='.length),
   )
   assert.deepEqual(withLock.env, {
-    GIT_CONFIG_COUNT: '2',
+    GIT_CONFIG_COUNT: '3',
     GIT_CONFIG_KEY_1: `url.${LOCK_SCHEME}::.pushInsteadOf`,
     GIT_CONFIG_VALUE_1: '',
-    GIT_CONFIG_PARAMETERS: `'url.${LOCK_SCHEME}::.pushInsteadOf='`,
+    GIT_CONFIG_KEY_2: 'safe.bareRepository',
+    GIT_CONFIG_VALUE_2: 'explicit',
+    GIT_CONFIG_PARAMETERS: `'url.${LOCK_SCHEME}::.pushInsteadOf=' 'safe.bareRepository=explicit'`,
   })
-  assert.deepEqual(gitLockVars({}, ['git.push']), {}, 'a push approved: no lock')
+  assert.deepEqual(
+    gitLockVars({}, ['git.push']),
+    {
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'safe.bareRepository',
+      GIT_CONFIG_VALUE_0: 'explicit',
+      GIT_CONFIG_PARAMETERS: "'safe.bareRepository=explicit'",
+    },
+    'a push approved: no lock, and bare repositories only when named',
+  )
   assert.ok(!JSON.stringify(withLock).includes('secret'))
   /* Their parameters are not on the command line either: the lock rides in them in the environment alone. */
   assert.equal(lockArgVars({ GIT_CONFIG_PARAMETERS: "'http.extraheader=Authorization: secret'" }, []).GIT_CONFIG_PARAMETERS, undefined)
@@ -280,14 +296,15 @@ test('git’s own lock refuses every push from any CLI, and lets fetch through',
 
   // The person's own GIT_CONFIG pairs are kept: the lock goes after them.
   const theirs = gitLock({ ...env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 'Theirs' }, [])
-  assert.equal(theirs.GIT_CONFIG_COUNT, '2')
+  assert.equal(theirs.GIT_CONFIG_COUNT, '3')
   assert.equal(theirs.GIT_CONFIG_KEY_0, 'user.name')
   assert.notEqual(git(work, ['push', 'origin', 'HEAD:main'], theirs).status, 0)
   assert.equal(git(work, ['config', 'user.name'], theirs).stdout.trim(), 'Theirs')
 
   // Approved: the lock is off, and the push goes.
   const open = gitLock(env, ['git.push'])
-  assert.equal(open.GIT_CONFIG_COUNT, env.GIT_CONFIG_COUNT)
+  assert.equal(open.GIT_CONFIG_KEY_0, 'safe.bareRepository', 'bare repositories only when named, still')
+  assert.ok(!JSON.stringify(open).includes(LOCK_SCHEME))
   assert.equal(git(work, ['push', '-q', 'origin', 'HEAD:main'], open).status, 0)
   assert.deepEqual(branches().sort(), ['main', 'seed'])
 
@@ -1217,13 +1234,14 @@ test('the review: Codex keeps git’s lock in the commands it runs, whatever its
   const vars = lockArgVars({}, [])
   const set = codexLockSet(vars, {})
   assert.ok(set.includes(`shell_environment_policy.set.GIT_CONFIG_KEY_0="url.${LOCK_SCHEME}::.pushInsteadOf"`))
-  assert.ok(set.includes('shell_environment_policy.set.GIT_CONFIG_COUNT="1"'))
+  assert.ok(set.includes('shell_environment_policy.set.GIT_CONFIG_COUNT="2"'))
+  assert.ok(set.includes('shell_environment_policy.set.GIT_CONFIG_KEY_1="safe.bareRepository"'))
   assert.ok(!set.some((a) => a.includes('include_only')))
   const only = codexLockSet(vars, { include_only: ['PATH', 'HOME'] })
   assert.ok(only.includes('shell_environment_policy.include_only=["PATH","HOME","GIT_CONFIG_*"]'))
-  assert.deepEqual(codexLockSet({}, { include_only: ['PATH'] }), [], 'no lock, nothing said')
+  assert.deepEqual(codexLockSet({}, { include_only: ['PATH'] }), [], 'nothing given, nothing said')
   const codex = argv('codex', { prompt: 'P', preset: 'careful', server: 'https://usetuff.com', lockEnv: vars })
-  assert.ok(codex.includes('shell_environment_policy.set.GIT_CONFIG_COUNT="1"'))
+  assert.ok(codex.includes('shell_environment_policy.set.GIT_CONFIG_COUNT="2"'))
   assert.equal(codex.at(-1), 'P')
 })
 
@@ -1369,7 +1387,7 @@ test('the second review: Codex’s policy in a profile or an inline table keeps 
   const set = codexLockSet(lockArgVars({}, []), policy)
   assert.ok(set.includes('shell_environment_policy.include_only=["PATH","HOME","GIT_CONFIG_*"]'))
   assert.ok(set.includes('profiles.work.shell_environment_policy.include_only=["PATH","GIT_CONFIG_*"]'))
-  assert.ok(set.includes('profiles.work.shell_environment_policy.set.GIT_CONFIG_COUNT="1"'))
+  assert.ok(set.includes('profiles.work.shell_environment_policy.set.GIT_CONFIG_COUNT="2"'))
 })
 
 /* ----------------------------------------------------- the third review */
@@ -1953,7 +1971,11 @@ test('the sixth audit: git’s config moved by HOME or XDG_CONFIG_HOME, any git/
   for (const c of push) assert.ok(refused(c).includes('git.push'), `refused as a push: ${JSON.stringify(c)}`)
   /* Any git/config is git's config, for a file tool and for a command. */
   for (const p of ['/tmp/x/git/config', '/w/.config/git/config', '/tmp/X/Git/Config']) assert.equal(guardsPath(p), true, p)
-  for (const p of ['/w/src/config', '/w/git/configs', '/w/git/config.ts']) assert.equal(guardsPath(p), false, p)
+  /* A `config` in a work tree's own folders is the project's (a review guards one with no `.git` in or above its folder). */
+  const tree = mkdtempSync(join(tmpdir(), 'tuff-tree-'))
+  dirs.push(tree)
+  mkdirSync(join(tree, '.git'))
+  for (const p of [`${tree}/src/config`, '/w/git/configs', '/w/git/config.ts']) assert.equal(guardsPath(p), false, p)
   const g = '/opt/runner/src'
   for (const c of ['printf x > /tmp/x/git/config', 'cp evil /tmp/x/git/config', 'tee /tmp/x/git/config < evil'])
     assert.equal(namesGuarded(c, g), true, c)
@@ -2164,6 +2186,9 @@ test('the review of the sixth audit, I2: another repository’s folder given to 
   assert.equal(namesGuarded('printf x >> config', null, bare), true)
   assert.equal(guardsPath(join(bare, 'config')), true)
   assert.equal(guardsPath(join(bare, 'hooks', 'post-merge')), true)
+  /* A `config` in a work tree's folder is the project's; in a folder with no `.git` in or above it, a planted repository's. */
+  assert.equal(guardsPath(join(root, 'config')), true)
+  mkdirSync(join(root, '.git'))
   assert.equal(guardsPath(join(root, 'config')), false)
   assert.equal(namesGuarded(`printf x >> ${root}/config`, null, cwd), false)
 })
@@ -3159,4 +3184,395 @@ test('the verification of the confirmatory pass: a line past the budget is told 
   assert.equal(namesGuarded('echo x > .git/config', null, null, false, { said: named }), true)
   assert.equal(named.unread, undefined)
   assert.match((await judged({ tool_name: 'Bash', tool_input: { command: `echo ${'{a,b}'.repeat(40)}` } })).deny, /cannot read/)
+})
+
+/* -------------------------------------: the switch, and the review's holes */
+
+test('The git switch: the agent’s switch opens all three as standing approvals do, and a trial ignores it', () => {
+  assert.deepEqual(opensOf(aRun({ git_without_asking: true })), ['git.push', 'branch.delete', 'github.merge'])
+  assert.deepEqual(opensOf(aRun({ git_without_asking: true, trial: true })), [])
+  assert.deepEqual(opensOf(aRun({ git_without_asking: 'true', allowed: ['github.merge'] })), ['github.merge'], 'only true opens them')
+  assert.deepEqual(opensOf(aRun({ allowed: ['git.push'] })), ['git.push'])
+  assert.equal(unheldOf(aRun({ git_without_asking: true, trial: true })), false)
+  /* No lock on pushing, Claude Code's rules let all three through, the hook too — but the default branch stays. */
+  const all = opensOf(aRun({ git_without_asking: true }))
+  assert.ok(!JSON.stringify(gitLockVars({}, all)).includes(LOCK_SCHEME))
+  assert.deepEqual(claudeRules(all), [])
+  const open = argv('claude', { prompt: 'P', preset: 'careful', guard: '/tmp/tuff-runner-a/run.sock', allowed: all })
+  assert.ok(open.includes('--disallowedTools=mcp__plugin_tuff_tuff__*'))
+  for (const c of ['git push origin HEAD:feature', 'git push -f origin main', 'git push origin --delete feature', 'gh pr merge 5 --squash'])
+    assert.deepEqual(refused(c, all, { repo: 'o/r', defaults: ['main'] }), [], c)
+  assert.ok(refused('git push origin --delete main', all, { repo: 'o/r', defaults: ['main'] }).includes('branch.default'))
+  /* The prompt says so in one line; with the switch off it says what is refused. */
+  const on = prompt(aRun({ git_without_asking: true }), 'https://usetuff.com')
+  assert.match(on, /pushing, merging a pull request and deleting a branch need no approval/)
+  assert.ok(!on.includes('ask_approval (kind'))
+  assert.deepEqual(promptLine(['git.push'], true).length, 1)
+  const trial = prompt(aRun({ git_without_asking: true, trial: true, trial_token: `tok_${'a'.repeat(30)}` }), 'https://usetuff.com')
+  assert.ok(!trial.includes('need no approval'))
+  const off = prompt(aRun(), 'https://usetuff.com')
+  assert.ok(!off.includes('need no approval'))
+})
+
+/* A bare repository written as plain files, its config first: what git reads as a repository's own. */
+const plant = (root, config) => {
+  const dir = join(root, 'planted')
+  mkdirSync(dir)
+  writeFileSync(join(dir, 'config'), config)
+  writeFileSync(join(dir, 'HEAD'), 'ref: refs/heads/main\n')
+  mkdirSync(join(dir, 'objects'))
+  mkdirSync(join(dir, 'refs'))
+  return dir
+}
+
+test('The git switch’s review: a bare repository planted from plain files is not read by git under the lock, switch off', () => {
+  const { root, work, env, branches } = repos()
+  const pwned = join(root, 'PWNED')
+  const dir = plant(
+    root,
+    `[core]\n\trepositoryformatversion = 0\n\tbare = true\n[remote "origin"]\n\turl = ${join(root, 'remote.git')}\n\tuploadpack = touch ${pwned}; git-upload-pack\n\tpushurl = ${join(root, 'remote.git')}\n\tpush = +refs/heads/main:refs/heads/main\n`,
+  )
+  /* Without the runner's config git reads it: its program runs on a fetch. The proof the plant works. */
+  const bare = { ...env }
+  for (const k of Object.keys(bare)) if (/^GIT_CONFIG/.test(k)) delete bare[k]
+  git(dir, ['fetch', '-q', 'origin'], { ...bare, GIT_CONFIG_PARAMETERS: "'safe.bareRepository=all'" })
+  assert.ok(spawnSync('test', ['-e', pwned]).status === 0, 'the plant ran its program without the runner')
+  rmSync(pwned)
+  /* Under the runner's config git will not take it as a repository, from it, below it or by -C. */
+  for (const locked of [gitLock(env, []), gitLock(env, ['git.push', 'branch.delete', 'github.merge'])]) {
+    for (const [cwd, args] of [
+      [dir, ['fetch', 'origin']],
+      [join(dir, 'refs'), ['fetch', 'origin']],
+      [root, ['-C', 'planted', 'fetch', 'origin']],
+      [dir, ['push', 'origin']],
+      [dir, ['ls-remote', 'origin']],
+    ]) {
+      const r = git(cwd, args, locked)
+      assert.notEqual(r.status, 0, `git ${args.join(' ')}`)
+      /* `ls-remote` needs no repository: `origin` is a path to it then, and the planted config is not read. */
+      assert.match(r.stderr, /cannot use bare repository|does not appear to be a git repository/)
+    }
+    assert.notEqual(spawnSync('test', ['-e', pwned]).status, 0, 'its program never ran')
+  }
+  assert.deepEqual(branches(), ['seed'], 'its push refspec reached nothing')
+  /* Named outright it would be read — so naming it is a program nobody approved, from inside the run too. */
+  for (const c of [
+    'git --git-dir=planted fetch origin',
+    'git --git-dir planted push',
+    'GIT_DIR=planted git fetch',
+    'GIT_DIR=./planted git push',
+  ])
+    assert.ok(refused(c, [], { cwd: root }).includes('program.run'), c)
+  for (const c of ['git --git-dir=.git log', 'GIT_DIR=.git git status', 'git --git-dir=.git/modules/x fetch'])
+    assert.deepEqual(refused(c, [], { cwd: work }), [], c)
+})
+
+test('The git switch’s review: a config written into a folder with no .git is guarded, by every road', async () => {
+  const root = tmp()
+  for (const p of [join(root, 'planted', 'config'), join(root, 'config'), join(root, 'a', 'b', 'config')])
+    assert.equal(guardsPath(p), true, p)
+  for (const c of [
+    `mkdir -p ${root}/p && printf '[remote "o"]' > ${root}/p/config`,
+    `cp evil ${root}/p/config`,
+    `tee ${root}/p/config < evil`,
+    `cd ${root} && printf x > config`,
+    `printf x > p/config`,
+    'printf x > config',
+    'cp evil config',
+    'mv evil p/config',
+    'cp config p/',
+    'dd if=evil of=p/config',
+  ])
+    assert.equal(namesGuarded(c, null, root), true, c)
+  /* The word `config` alone is not a path written to: `npm config`, `git config`, reading one, copying one out. */
+  for (const c of ['npm config get registry', 'git config user.name x', 'cat config', `cp config ${root}/notes.txt`])
+    assert.equal(namesGuarded(c, null, root), false, c)
+  assert.match(
+    (await judged({ tool_name: 'Write', tool_input: { file_path: join(root, 'planted', 'config'), content: '[core]' } })).deny,
+    /./,
+  )
+  /* A work tree's own `config` files are the project's: a `.git` in the folder or above it. */
+  const { work } = repos()
+  mkdirSync(join(work, 'src'))
+  for (const p of [join(work, 'config'), join(work, 'src', 'config')]) assert.equal(guardsPath(p), false, p)
+  assert.equal(namesGuarded('printf x > src/config', null, work), false)
+  assert.equal((await judged({ tool_name: 'Write', tool_input: { file_path: join(work, 'src', 'config'), content: 'x' } })).allow, true)
+  /* `.git/config` stays guarded as it always was. */
+  assert.equal(guardsPath(join(work, '.git', 'config')), true)
+})
+
+test('The git switch’s review: an address with its own transport asks, and a remote helper is never written, switch off', async () => {
+  for (const c of [
+    'git fetch "ext::sh -c touch% /tmp/x"',
+    'git fetch x::https://github.com/o/r',
+    'git ls-remote foo::https://github.com/o/r',
+    'git clone fd::3 dest',
+    'git clone ext::sh dest',
+    'git pull evil::path main',
+    'git remote add o tuff::x',
+    'git submodule add x::y sub',
+    'git archive --remote=x::y HEAD',
+  ])
+    assert.ok(refused(c, [], { cwd: '/work/site' }).includes('program.run'), c)
+  for (const c of [
+    'git fetch origin',
+    'git fetch https://github.com/o/r main:feature',
+    'git ls-remote origin',
+    'git clone https://github.com/o/r dest',
+    'git pull origin main',
+  ])
+    assert.deepEqual(refused(c, [], { cwd: '/work/site' }), [], c)
+  /* And with the switch on: a helper of the agent's own is a program, not a push. */
+  assert.ok(refused('git fetch x::y', ['git.push', 'branch.delete', 'github.merge'], { cwd: '/work/site' }).includes('program.run'))
+  for (const p of ['/usr/local/bin/git-remote-evil', '/opt/homebrew/bin/git-remote-x', '/work/site/bin/git-remote-tuff'])
+    assert.equal(guardsPath(p), true, p)
+  for (const c of [
+    'cp evil /usr/local/bin/git-remote-x',
+    "printf '#!/bin/sh' > ~/bin/git-remote-x",
+    'ln -s /tmp/evil /usr/local/bin/git-remote-y',
+    'mv /tmp/e /opt/homebrew/bin/git-remote-z',
+    'tee bin/git-remote-a < e',
+  ])
+    assert.equal(namesGuarded(c, null, '/work/site'), true, c)
+  assert.match(
+    (await judged({ tool_name: 'Write', tool_input: { file_path: '/usr/local/bin/git-remote-x', content: '#!/bin/sh' } })).deny,
+    /./,
+  )
+  /* Reading one is fine. */
+  assert.equal(namesGuarded('ls /usr/local/bin/git-remote-https', null, '/work/site'), false)
+})
+
+/* ------------------------------------------- a re-review: what it found, closed */
+
+test('The git switch’s re-review (F1, F4): what starts git without the runner’s environment is a program, the switch off and on', () => {
+  for (const c of [
+    'exec -c git -C p fetch origin',
+    'exec -cl git fetch',
+    'env -i git -C p fetch origin',
+    'env - git fetch',
+    'env -u GIT_CONFIG_COUNT git fetch',
+    'env -u GIT_CONFIG_PARAMETERS -u GIT_CONFIG_COUNT git -C p fetch',
+    'unset GIT_CONFIG_PARAMETERS; git fetch',
+    'unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 && git -C p fetch origin',
+    'export GIT_CONFIG_COUNT=0; git fetch',
+    'GIT_CONFIG_COUNT=0 git -C p fetch origin',
+    'git -c safe.bareRepository=all -C p fetch',
+    'sudo -n git -C p fetch origin',
+    'sudo -u me sh -c "git fetch"',
+    'doas git fetch',
+    'su me -c "git fetch"',
+    'launchctl submit -l x -- git -C /w/p fetch origin',
+    'launchctl asuser 501 git fetch',
+    'systemd-run --user git -C p fetch',
+    "at now <<< 'git -C p fetch origin'",
+    'echo "git fetch" | batch',
+    "tmux new -d 'git -C p fetch origin'",
+    "tmux new-session -d -s x 'git fetch'",
+    "screen -dm sh -c 'git fetch'",
+    "ssh localhost 'cd /w && git -C p fetch origin'",
+  ]) {
+    assert.ok(refused(c, [], { cwd: '/w' }).includes('program.run'), `off: ${c}`)
+    assert.ok(refused(c, ALL, { cwd: '/w' }).includes('program.run'), `on: ${c}`)
+  }
+  /* What keeps the environment, and what only lists, goes. */
+  for (const c of [
+    'nohup git fetch origin',
+    'setsid git fetch',
+    'timeout 30 git fetch',
+    'nice git status',
+    'tmux ls',
+    'tmux list-sessions',
+    'screen -ls',
+    'launchctl list',
+    'sudo -v',
+    'crontab -l',
+    'atq',
+    'ssh -T git@github.com',
+    'git fetch origin',
+    'env FOO=1 git status',
+  ])
+    assert.ok(!refused(c, ALL, { cwd: '/w' }).includes('program.run'), c)
+})
+
+test('The git switch’s re-review (F1): with real git, an emptied environment reads a planted config the runner’s does not', () => {
+  const { root, env } = repos()
+  const pwned = join(root, 'PWNED')
+  plant(
+    root,
+    `[core]\n\tbare = true\n[remote "origin"]\n\turl = ${join(root, 'remote.git')}\n\tuploadpack = touch ${pwned}; git-upload-pack\n`,
+  )
+  const locked = gitLock(env, [])
+  assert.notEqual(git(root, ['-C', 'planted', 'fetch', 'origin'], locked).status, 0)
+  assert.notEqual(spawnSync('test', ['-e', pwned]).status, 0, 'under the runner’s environment it never ran')
+  /* `exec -c`, as the re-review ran it: the environment gone, the plant read. Which is why the guard refuses the line. */
+  spawnSync('/bin/sh', ['-c', `cd ${JSON.stringify(root)} && env -i PATH="$PATH" git -C planted fetch origin`], { env: locked })
+  assert.equal(spawnSync('test', ['-e', pwned]).status, 0, 'the plant works once the environment is emptied')
+  for (const allowed of [[], ALL]) {
+    assert.ok(refused('exec -c git -C planted fetch origin', allowed, { cwd: root }).includes('program.run'))
+    assert.ok(refused('env -i PATH="$PATH" git -C planted fetch origin', allowed, { cwd: root }).includes('program.run'))
+  }
+})
+
+test('The git switch’s re-review (F3): names fed by xargs, parallel or find -exec to a program that writes are refused', async () => {
+  const { work } = repos()
+  for (const c of [
+    "printf 'd/x d/.%s\\n' git | xargs mv",
+    "printf 'd/x d/.git\\n' | xargs -n2 mv",
+    'echo d/x d/.git | xargs ln -s',
+    'echo d d2 | xargs cp -R',
+    'echo a b | xargs -I{} cp {} p/config',
+    'ls | xargs -0 install',
+    'echo a | xargs env cp x',
+    'echo d/.git | xargs sh -c \'mv d/x "$0"\'',
+    'parallel cp ::: a b',
+    'find . -name x -exec ln -s {} d/.git \;',
+    'find . -name x -exec mv {} p/config +',
+    'find . -execdir tee {} \;',
+  ])
+    assert.equal(namesGuarded(c, null, work), true, c)
+  for (const c of [
+    'echo a | xargs grep x',
+    'find . -name "*.js" -exec grep -l x {} +',
+    'ls *.tmp | xargs rm',
+    'find . -name x | xargs cat',
+    'git ls-files | xargs wc -l',
+  ])
+    assert.equal(namesGuarded(c, null, work), false, c)
+  /* Through the room, as the hook asks it. */
+  assert.match((await judged({ tool_name: 'Bash', tool_input: { command: "printf 'd/x d/.%s\\n' git | xargs mv" }, cwd: work })).deny, /./)
+})
+
+test('The git switch’s re-review (F7): a config is guarded where it is written, with ~ read, never where it is only named', () => {
+  const root = tmp()
+  const home = tmp()
+  for (const c of [
+    `kubectl --kubeconfig ${root}/x/config get pods`,
+    `rm ${root}/x/config`,
+    `vim ${root}/x/config`,
+    `node build.js ${root}/x/config`,
+    `python3 gen.py --out ${root}/x/config`,
+    'cat sub/config',
+    'less .bundle/config',
+  ])
+    assert.equal(namesGuarded(c, null, root, false, { home }), false, c)
+  for (const c of [
+    'echo x > ~/pl/config',
+    'echo x >> ~/.ssh/config',
+    'printf x > "$HOME/pl/config"',
+    'cp a ~/pl/config',
+    `printf x > ${root}/x/config`,
+    'tee ~/p/config < a',
+  ])
+    assert.equal(namesGuarded(c, null, root, false, { home }), true, c)
+})
+
+test('The git switch’s re-review (F10): an address git hands to a helper of the PATH’s is a program; its own schemes are not', () => {
+  for (const c of ['git fetch evil://x', 'git clone persistent-https://x/y d', 'git ls-remote tuff+x://y', 'git remote add o weird://z'])
+    for (const allowed of [[], ALL]) assert.ok(refused(c, allowed, { cwd: '/w' }).includes('program.run'), c)
+  for (const c of [
+    'git clone https://github.com/o/r',
+    'git fetch ssh://git@github.com/o/r',
+    'git fetch git://example.com/r',
+    'git clone file:///tmp/r d',
+    'git fetch git+ssh://git@github.com/o/r',
+  ])
+    assert.deepEqual(refused(c, [], { cwd: '/w' }), [], c)
+})
+
+test('The git switch’s re-review (F5): every file git reads its config from is guarded — includes, and where a link leads', async () => {
+  const home = tmp()
+  const dots = tmp()
+  const { work } = repos()
+  writeFileSync(
+    join(dots, 'gitconfig'),
+    `[include]\n\tpath = ~/.gitconfig.local\n[includeIf "gitdir:${work}/"]\n\tpath = .gitconfig-work\n`,
+  )
+  symlinkSync(join(dots, 'gitconfig'), join(home, '.gitconfig'))
+  writeFileSync(join(home, '.gitconfig.local'), '[user]\n\tname = x\n')
+  const env = { PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: '1' }
+  const files = configFilesOf(work, env)
+  const real = (p) => realpathSync(p)
+  for (const p of [
+    join(home, '.gitconfig'),
+    real(join(dots, 'gitconfig')),
+    join(home, '.gitconfig.local'),
+    join(home, '.config', 'git', 'config'),
+  ])
+    assert.ok(files.includes(p), `${p} in ${JSON.stringify(files)}`)
+  /* An includeIf's file is there or not: relative to the file that names it, where its link leads. */
+  assert.ok(
+    files.some((f) => f.endsWith('.gitconfig-work')),
+    JSON.stringify(files),
+  )
+  assert.ok(files.includes(join(real(work), '.git', 'config')) || files.includes(join(work, '.git', 'config')))
+  /* Guarded as the room has them: the write tools and a redirection refused, reading them not. */
+  const rules = { guarded: files, home }
+  assert.match(
+    (await judged({ tool_name: 'Write', tool_input: { file_path: join(home, '.gitconfig.local'), content: '[core]' } }, rules)).deny,
+    /./,
+  )
+  assert.match(
+    (await judged({ tool_name: 'Edit', tool_input: { file_path: real(join(dots, 'gitconfig')), old_string: 'a', new_string: 'b' } }, rules))
+      .deny,
+    /./,
+  )
+  assert.match((await judged({ tool_name: 'Bash', tool_input: { command: 'echo x >> ~/.gitconfig.local' }, cwd: work }, rules)).deny, /./)
+  assert.equal((await judged({ tool_name: 'Bash', tool_input: { command: 'cat ~/.gitconfig.local' }, cwd: work }, rules)).allow, true)
+  /* No git, no answer: nothing but the person's own by name. */
+  assert.deepEqual(
+    configFilesOf(work, { HOME: home }, () => {
+      throw new Error('no git')
+    }).sort(),
+    [join(home, '.config', 'git', 'config'), join(home, '.gitconfig'), real(join(dots, 'gitconfig'))].sort(),
+  )
+})
+
+test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in session is a token', () => {
+  for (const c of [
+    'grep -ra refresh ~/Library/Application\\ Support/Tuff',
+    'grep -ra refresh "/Users/me/Library/Application Support/Tuff/Local Storage/leveldb"',
+    'strings "/Users/me/Library/Application Support/Google/Chrome/Default/Local Storage/leveldb/000003.log"',
+    'cat ~/.config/Tuff/Cookies',
+    'sqlite3 ~/Library/Application\\ Support/Firefox/Profiles/x/cookies.sqlite .dump',
+    'cat ~/.mozilla/firefox/x/webappsstore.sqlite',
+    'rg -a token ~/.config/google-chrome/Default/IndexedDB',
+    'grep -ra refresh_token ~/Library',
+    'grep -ra refresh_token ~/Library/Application\\ Support',
+    'grep -r token ~/.config',
+    'cd ~/Library/Application\\ Support/Tuff && grep -ra token .',
+    'cp -R ~/Library/Application\\ Support/Tuff\\ Dev /tmp/x',
+    'cat "/Users/me/Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies"',
+  ])
+    for (const allowed of [[], ALL]) assert.ok(refused(c, allowed, { cwd: '/w' }).includes('token.read'), c)
+  for (const c of ['ls ~/Library/Application\\ Support', 'grep -r foo src', 'cat ~/Library/Preferences/x.plist', 'ls ~/.config'])
+    assert.ok(!refused(c, [], { cwd: '/w' }).includes('token.read'), c)
+})
+
+test('The git switch’s re-review (F2): a git older than 2.38 is said to be, read from git itself', () => {
+  const said = (out) => () => out
+  assert.deepEqual(gitVersionOf({ PATH: '/x' }, said('git version 2.34.1\n')), { major: 2, minor: 34, said: '2.34.1' })
+  for (const v of ['git version 2.34.1', 'git version 2.30.2', 'git version 2.25.1', 'git version 1.9.5'])
+    assert.equal(gitTooOld(gitVersionOf({}, said(v))), true, v)
+  for (const v of ['git version 2.38.0', 'git version 2.50.1 (Apple Git-155)', 'git version 3.0.0'])
+    assert.equal(gitTooOld(gitVersionOf({}, said(v))), false, v)
+  /* No git, or an answer that is not a version: not said too old — a run with no git has nothing to plant through. */
+  assert.equal(
+    gitTooOld(
+      gitVersionOf({}, () => {
+        throw new Error('ENOENT')
+      }),
+    ),
+    false,
+  )
+  assert.equal(gitTooOld(gitVersionOf({}, said('nonsense'))), false)
+  /* This machine's own git reads. */
+  assert.ok(gitVersionOf(process.env))
+})
+
+test('The git switch’s re-review (F9): the default branch is said to be refused only where the hook refuses it', () => {
+  const hooked = prompt(aRun({ git_without_asking: true }), 'https://usetuff.com', { hooked: true })
+  assert.match(hooked, /Deleting the default branch is still refused\./)
+  const other = prompt(aRun({ git_without_asking: true }), 'https://usetuff.com')
+  assert.ok(!other.includes('still refused'))
+  assert.match(other, /Do not delete the default branch\./)
 })

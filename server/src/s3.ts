@@ -1,4 +1,7 @@
 import { createHash, createHmac } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 
 /**
  * Talking to an S3-compatible bucket, in about a hundred lines.
@@ -82,8 +85,64 @@ export async function send(
 ): Promise<Response> {
   const url = new URL(`${b.endpoint.replace(/\/+$/, '')}/${b.bucket}/${key}`)
   const payload = body ?? new Uint8Array()
-  const hashed = sha256(payload)
+  const { authorization, headers } = signed(b, method, url, sha256(payload))
+  return fetch(url, {
+    method,
+    headers: { ...extra, ...headers, authorization },
+    ...(body ? { body } : {}),
+  })
+}
 
+/**
+ * A file on this machine's disk into the bucket, as it streams — a
+ * workspace's archive, which is gigabytes and is never to be held in memory.
+ * One PUT, so five gigabytes at most,
+ * which is past what the archive's zip can hold anyway.
+ *
+ * The body is not hashed into the signature — `UNSIGNED-PAYLOAD`, which S3
+ * and R2 take over TLS — because hashing it would mean reading it twice.
+ * Its length is said, as a single PUT must. Through `node:https` rather than
+ * `fetch`, which would send a stream chunked, and a bucket refuses that.
+ */
+export async function sendFile(
+  b: Bucket,
+  key: string,
+  path: string,
+  size: number,
+  contentType: string,
+): Promise<{ ok: boolean; status: number; text: string }> {
+  const url = new URL(`${b.endpoint.replace(/\/+$/, '')}/${b.bucket}/${key}`)
+  const { authorization, headers } = signed(b, 'PUT', url, 'UNSIGNED-PAYLOAD')
+  const ask = url.protocol === 'http:' ? httpRequest : httpsRequest
+  return new Promise((resolve, reject) => {
+    const req = ask(
+      url,
+      {
+        method: 'PUT',
+        headers: { ...headers, authorization, 'content-type': contentType, 'content-length': String(size) },
+      },
+      (res) => {
+        const parts: Buffer[] = []
+        res.on('data', (c: Buffer) => parts.length < 64 && parts.push(c))
+        res.on('end', () => {
+          const status = res.statusCode ?? 0
+          resolve({ ok: status >= 200 && status < 300, status, text: Buffer.concat(parts).toString('utf8').slice(0, 500) })
+        })
+        res.on('error', reject)
+      },
+    )
+    req.on('error', reject)
+    /* Quiet for a minute and it is given up: a bucket that stops answering
+       is not to hold the worker's one export loop for ever. */
+    req.setTimeout(60_000, () => req.destroy(new Error('storage: PUT stopped answering')))
+    createReadStream(path)
+      .on('error', (e) => req.destroy(e))
+      .pipe(req)
+  })
+}
+
+/** The signature over a request — the part of SigV4 that has to be byte for byte. */
+function signed(b: Bucket, method: string, url: URL, hashed: string): { authorization: string; headers: Record<string, string> } {
   // `20260101T120000Z` and `20260101`. The second is the signing scope.
   const now = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')
   const day = now.slice(0, 8)
@@ -117,15 +176,10 @@ export async function send(
   const signing = hmac(hmac(hmac(hmac(`AWS4${b.secretKey}`, day), b.region), 's3'), 'aws4_request')
   const signature = createHmac('sha256', signing).update(toSign).digest('hex')
 
-  return fetch(url, {
-    method,
-    headers: {
-      ...extra,
-      ...headers,
-      authorization: `AWS4-HMAC-SHA256 Credential=${b.accessKey}/${scope}, ` + `SignedHeaders=${names.join(';')}, Signature=${signature}`,
-    },
-    ...(body ? { body } : {}),
-  })
+  return {
+    authorization: `AWS4-HMAC-SHA256 Credential=${b.accessKey}/${scope}, ` + `SignedHeaders=${names.join(';')}, Signature=${signature}`,
+    headers,
+  }
 }
 
 /**

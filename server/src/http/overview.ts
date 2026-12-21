@@ -1,95 +1,442 @@
-import { rightsOfItsMaker, SPEND_COST_MOST, SPEND_TOKENS_MOST, SpendReport } from '@tracker/shared-schema'
+import { REPORT_VIEWS, rightsOfItsMaker, SPEND_COST_MOST, SPEND_TOKENS_MOST, SpendReport } from '@tracker/shared-schema'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
 import { withActor } from '../db.js'
-import { todayFor } from '../day.js'
+import { zoneOf } from '../day.js'
 import { allow, type AuthContext, allowIn } from '../auth/context.js'
 import { aiBudgetCrossed } from '../notify.js'
 import { record } from './activity.js'
-import { forbidden, missing } from './objects.js'
-import { COPIES_A_TOKEN_AN_HOUR, spendOn } from './limits.js'
+import { forbidden, mayEdit, missing } from './objects.js'
+import { COPIES_A_TOKEN_AN_HOUR, pageSize, spendOn } from './limits.js'
 
 type Vars = { ctx: AuthContext }
 export const overview = new Hono<{ Variables: Vars }>()
 
 /**
- * One screen with a switchable view, not four sections of reporting.
+ * Reports — one page of the open work of everybody, the dashboard, and the
+ * lists of tasks a press on it opens.
  *
- * Every view below answers from the same rows; what changes is the question.
- * Four separate endpoints would have become four screens, and the design is
- * explicit that they are one.
+ * The design's "one overview screen, not four sections of reporting": the
+ * dashboard is one answer for the whole page — five numbers, the workload,
+ * the weeks, the projects and the next two weeks — read in one request, so
+ * the page is drawn from one moment and never in pieces. Every number on it
+ * leads to a list here, by `?view=` and `who`, which counts the same rows
+ * the number did.
  *
- * A client never reaches this: `activity.read` is the same permission that
- * gates the feed, because "what is late across the company" is exactly the
- * kind of thing an outside party should not be reading.
+ * Behind `reports.read`, a right of its own: the owner always; anybody
+ * else as the owner said about them, or else as they are answered about
+ * the Members screen, which Reports followed before it had its own. Never
+ * an agent's and never a token made for some projects — all of it in
+ * `can()`.
+ *
+ * The rows are the reader's: the query runs as them under row-level
+ * security, so a project they are not on adds nothing to anybody's count.
+ * Reports are a sum of what the reader can already open, never a window
+ * past it.
  */
+export const LENSES = REPORT_VIEWS
+type Lens = (typeof LENSES)[number]
+
+/** `<day>_<id>`, a task list's cursor: the last row's due day — `infinity`
+    for one with none, the day it was finished on Done — and its id. */
+function lensCursor(raw: string): { day: string; id: string } | null {
+  const [day, id, ...rest] = raw.split('_')
+  if (rest.length || !day || !id) return null
+  /* Year 0 is a date to ISO and not to Postgres, which would answer 500. */
+  if (day !== 'infinity' && (!z.iso.date().safeParse(day).success || day.startsWith('0000'))) return null
+  return z.uuid().safeParse(id).success ? { day, id } : null
+}
+
+/** `YYYY-MM-DD` and a number of days after it, by the calendar alone. */
+const dayAfter = (day: string, n: number): string => {
+  const d = new Date(`${day}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/** How many of a day's deadlines the next two weeks name, for the readout
+    over its column; the rest of them are counted. */
+const TITLES_A_DAY = 8
+
 overview.get('/overview', async (c) => {
   const ctx = c.get('ctx')
-  if (!allow(ctx, 'activity.read')) return c.json(forbidden, 403)
+  if (!allow(ctx, 'reports.read')) return c.json(forbidden, 403)
 
-  const view = c.req.query('view') ?? 'deadlines'
+  const view = (c.req.query('view') ?? 'dashboard') as Lens
+  const who = c.req.query('who')
+  /* The day a day's list is of: `view=day&on=YYYY-MM-DD`, and only there. */
+  const on = c.req.query('on')
+  const rawCursor = c.req.query('cursor')
+  const cursor = rawCursor === undefined ? null : lensCursor(rawCursor)
+  /* A list narrowed by words in its title or handle, and to one project —
+     the queue's search and its project menu (`reports.md`, "Finding one in
+     the queue"). Never the dashboard's: its numbers are the whole. */
+  const q = c.req.query('q')?.trim() || undefined
+  const project = c.req.query('project')
+  const listsOnly = view === 'dashboard' || view === 'load'
+  if ((q !== undefined && (listsOnly || q.length > 200)) || (project !== undefined && (listsOnly || !z.uuid().safeParse(project).success)))
+    return c.json({ error: { code: 'invalid' } }, 400)
+  if (
+    !LENSES.includes(view) ||
+    (who !== undefined &&
+      (view === 'dashboard' || view === 'load' || view === 'unassigned' || (who !== 'nobody' && !z.uuid().safeParse(who).success))) ||
+    (rawCursor !== undefined && (view === 'dashboard' || view === 'load' || !cursor)) ||
+    (view === 'day') !== (on !== undefined) ||
+    (on !== undefined && (!z.iso.date().safeParse(on).success || on.startsWith('0000')))
+  )
+    return c.json({ error: { code: 'invalid' } }, 400)
+  const limit = pageSize(c.req.query('limit'), 100, 500)
 
-  const data = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-    switch (view) {
-      case 'overdue':
-        return tx`
-          select t.id, t.title, t.due_on, t.project_id, p.name as project_name,
-                 t.assignee_id, t.assignee_ids
-          from task t join project p on p.id = t.project_id
-          where t.workspace_id = ${ctx.workspaceId}
-            and t.deleted_at is null and t.completed_at is null
-            and t.due_on is not null and t.due_on < ${todayFor(tx, ctx.actorId)}
-          order by t.due_on limit 200`
+  return withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    /* The reader's day, and the last day of their week: Monday first, as
+       every calendar that crosses projects draws it (`week.md`). Read once,
+       so every number below is counted against the same day. */
+    const [clock] = await tx<{ today: string; week_ends: string; zone: string }[]>`
+      select d.today::text as today, (d.today + (7 - extract(isodow from d.today)::int))::text as week_ends, z.zone
+      from (select ${zoneOf(tx, ctx.actorId)} as zone) z,
+           lateral (select (now() at time zone z.zone)::date as today) d`
+    const { today, week_ends: weekEnds, zone } = clock!
 
-      case 'unassigned':
-        // Work nobody has picked up is the thing that quietly does not happen.
-        return tx`
-          select t.id, t.title, t.due_on, t.project_id, p.name as project_name
-          from task t join project p on p.id = t.project_id
-          where t.workspace_id = ${ctx.workspaceId}
-            and t.deleted_at is null and t.completed_at is null
-            and t.assignee_ids = '{}'
-          order by t.created_at desc limit 200`
+    /* Open work: not finished, not in the bin, in a project that is not put
+       away or in the bin, and not the sample, which is nobody's work. And a
+       task, not a step: a step is part of the task it sits under and counts
+       there, as a project's progress counts it (`progress.md`) — counted
+       again it would make one late task three, and a step nobody took under
+       a task somebody owns would read as work nobody has. */
+    const active = tx`p.archived_at is null and p.deleted_at is null and not p.sample`
+    /* The same four parts everywhere a load is split. */
+    const parts = tx`
+      count(*) filter (where t.due_on < ${today}::date)::int as overdue,
+      count(*) filter (where t.due_on between ${today}::date and ${weekEnds}::date)::int as this_week,
+      count(*) filter (where t.due_on > ${weekEnds}::date)::int as later,
+      count(*) filter (where t.due_on is null)::int as undated`
 
-      case 'by_person':
-        return tx`
-          select a.id as actor_id, a.name,
-                 count(*) filter (where t.completed_at is null) as open,
-                 count(*) filter (where t.completed_at is null
-                                    and t.due_on < ${todayFor(tx, ctx.actorId)}) as overdue
-          from actor a
-          join task t on t.assignee_ids @> array[a.id] and t.deleted_at is null
-           and t.workspace_id = ${ctx.workspaceId}
-          group by a.id, a.name
-          order by open desc`
-
-      case 'progress':
-        // The curve is a field on the list with a history, so "where is this"
-        // is answered by the position somebody set, not inferred from counts.
-        return tx`
-          select l.id, l.name, l.progress, l.project_id, p.name as project_name,
-                 count(t.id) filter (where t.completed_at is null) as open,
-                 count(t.id) as total
-          from task_list l
-          join project p on p.id = l.project_id
-          left join task t on t.list_id = l.id and t.deleted_at is null
-          where l.deleted_at is null
-          group by l.id, l.name, l.progress, l.project_id, p.name
-          order by p.name, l.sort_key limit 200`
-
-      default:
-        // Deadlines across every project on one timeline.
-        return tx`
-          select t.id, t.title, t.due_on, t.starts_at, t.ends_at,
-                 t.project_id, p.name as project_name, t.assignee_id, t.assignee_ids
-          from task t join project p on p.id = t.project_id
-          where t.deleted_at is null and t.completed_at is null
-            and (t.due_on is not null or t.starts_at is not null)
-          order by coalesce(t.starts_at::date, t.due_on) limit 200`
+    /*
+     * How much is on each person, for the menu that gives a task to
+     * somebody. Open tasks
+     * and how many of them are late, counted as the workload counts them
+     * and only from what the reader sees; only people still in the
+     * workspace, and only who has anything: the menu reads a missing name
+     * as nothing open. One small read, asked once and kept.
+     */
+    if (view === 'load') {
+      const load = await tx<{ actor_id: string; open: number; overdue: number }[]>`
+        select a.id as actor_id, count(*)::int as open,
+               count(*) filter (where t.due_on < ${today}::date)::int as overdue
+        from task t join project p on p.id = t.project_id and ${active}
+        cross join lateral unnest(t.assignee_ids) a(id)
+        where t.workspace_id = ${ctx.workspaceId} and t.deleted_at is null and t.parent_id is null
+          and t.completed_at is null
+          and exists (select 1 from membership m
+                      where m.workspace_id = ${ctx.workspaceId} and m.actor_id = a.id and m.deleted_at is null)
+        group by a.id`
+      return c.json({ view, load })
     }
+
+    if (view === 'dashboard') {
+      /* The start of the oldest of the eight weeks, as an instant: local
+         midnight where the reader is. */
+      const since = tx`(${dayAfter(today, -55)}::date::timestamp at time zone ${zone})`
+      const last = dayAfter(today, 13)
+      /*
+       * One statement, one pass over the rows. Six questions sent side by
+       * side read the workspace's tasks six times under row-level security,
+       * and on the load table that was most of the page's time. Here the
+       * tasks are read once, into `base` — every task, open or finished,
+       * for the projects and the weeks — and `open` is the part of it the
+       * rest asks about. Each answer comes back as one JSON column.
+       */
+      const [row] = await tx<
+        {
+          numbers: {
+            open: number
+            overdue: number
+            oldest: number | null
+            this_week: number
+            this_week_unassigned: number
+            unassigned: number
+            unassigned_dated: number
+            u_overdue: number
+            u_this_week: number
+            u_later: number
+          }
+          people: {
+            actor_id: string
+            name: string
+            agent: boolean
+            open: number
+            overdue: number
+            this_week: number
+            later: number
+            undated: number
+          }[]
+          weeks: { k: number; done: number; added: number }[]
+          started_on: string | null
+          projects: { id: string; name: string; key: string; total: number; done: number; late: number }[]
+          deadlines: { id: string; number: number; title: string; project_id: string; day: string; n: number }[]
+        }[]
+      >`
+        with base as materialized (
+          select t.id, t.number, t.title, t.project_id, p.name as project_name, p.key as project_key,
+                 t.due_on, t.completed_at, t.created_at, t.assignee_ids
+          from task t join project p on p.id = t.project_id and ${active}
+          where t.workspace_id = ${ctx.workspaceId} and t.deleted_at is null and t.parent_id is null
+        ),
+        open as materialized (select * from base where completed_at is null),
+        /*
+         * Everybody in the workspace, whether or not anything is on them —
+         * who is free is half of what a manager opens this for — and an
+         * agent only when it holds open work. Read whole, as GET /people
+         * is: one row a member, not a list that grows. A task on two people
+         * counts for both.
+         */
+        mine as (
+          select a.id, count(*)::int as open, ${parts}
+          from open t cross join lateral unnest(t.assignee_ids) a(id)
+          group by 1
+        ),
+        /* The next two weeks, a day at a time: how many are due, and the
+           first eight of them by project and number, for the readout. */
+        soon as (
+          select t.id, t.number, t.title, t.project_id, t.project_name, t.due_on,
+                 count(*) over (partition by t.due_on)::int as n
+          from open t
+          where t.due_on between ${today}::date and ${last}::date
+        )
+        select
+          (select json_build_object(
+             'open', count(*)::int,
+             'overdue', count(*) filter (where t.due_on < ${today}::date)::int,
+             'oldest', (${today}::date - min(t.due_on) filter (where t.due_on < ${today}::date))::int,
+             'this_week', count(*) filter (where t.due_on between ${today}::date and ${weekEnds}::date)::int,
+             'this_week_unassigned',
+               count(*) filter (where t.assignee_ids = '{}' and t.due_on between ${today}::date and ${weekEnds}::date)::int,
+             'unassigned', count(*) filter (where t.assignee_ids = '{}')::int,
+             'unassigned_dated', count(*) filter (where t.assignee_ids = '{}' and t.due_on is not null)::int,
+             'u_overdue', count(*) filter (where t.assignee_ids = '{}' and t.due_on < ${today}::date)::int,
+             'u_this_week',
+               count(*) filter (where t.assignee_ids = '{}' and t.due_on between ${today}::date and ${weekEnds}::date)::int,
+             'u_later', count(*) filter (where t.assignee_ids = '{}' and t.due_on > ${weekEnds}::date)::int)
+           from open t) as numbers,
+          /* The most pressing work first — late and due this week, what
+             somebody handing work out has to move — then the most work; by
+             name among equals, so a refresh moves a row only when its
+             numbers did. */
+          (select coalesce(json_agg(x order by x.overdue + x.this_week desc, x.open desc, x.overdue desc, lower(x.name), x.actor_id), '[]')
+           from (
+             select m.actor_id, a.name,
+                    exists (select 1 from agent g where g.actor_id = m.actor_id and g.deleted_at is null) as agent,
+                    coalesce(mine.open, 0) as open, coalesce(mine.overdue, 0) as overdue,
+                    coalesce(mine.this_week, 0) as this_week, coalesce(mine.later, 0) as later,
+                    coalesce(mine.undated, 0) as undated
+             from membership m
+             join actor a on a.id = m.actor_id
+             left join mine on mine.id = m.actor_id
+             where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null
+               and not page_actor(m.actor_id)
+               /* Not a client, whom the owner marked as somebody the team
+                  works for: Reports reads the team. Their tasks still
+                  count in the numbers above.
+                  Never the owner, who may have been handed the workspace
+                  while marked one. */
+               and (not m.client or m.role = 'owner')
+               and (mine.open is not null
+                    or not exists (select 1 from agent g where g.actor_id = m.actor_id and g.deleted_at is null))
+           ) x) as people,
+          /*
+           * Done and added, by the seven days ending today and the seven
+           * before those, eight times back. Weeks that end today rather than
+           * on a Sunday, so the last one is the same seven days the Done
+           * number counts, and no week is a part of one. A task made and then
+           * put in the bin is not counted as added; one finished and then
+           * reopened is not counted as done.
+           */
+          (select coalesce(json_agg(w), '[]') from (
+             select k, sum(done)::int as done, sum(added)::int as added from (
+               select (${today}::date - (t.completed_at at time zone ${zone})::date) / 7 as k, 1 as done, 0 as added
+               from base t where t.completed_at >= ${since}
+               union all
+               select (${today}::date - (t.created_at at time zone ${zone})::date) / 7, 0, 1
+               from base t where t.created_at >= ${since}
+             ) x
+             where k between 0 and 7
+             group by k
+           ) w) as weeks,
+          /* The day the first of these tasks was made, in the reader's zone:
+             the weeks start there when it is inside the eight, so a new
+             workspace is not drawn as weeks of nothing. */
+          (select (min(t.created_at) at time zone ${zone})::date::text from base t) as started_on,
+          /* Every active project with a task in it: how many there are, how
+             many are finished, how many are late. The most late first, then
+             the most still open. */
+          (select coalesce(json_agg(x order by x.late desc, x.total - x.done desc, lower(x.name), x.id), '[]') from (
+             select t.project_id as id, t.project_name as name, t.project_key as key, count(*)::int as total,
+                    count(*) filter (where t.completed_at is not null)::int as done,
+                    count(*) filter (where t.completed_at is null and t.due_on < ${today}::date)::int as late
+             from base t
+             group by t.project_id, t.project_name, t.project_key
+           ) x) as projects,
+          (select coalesce(json_agg(x order by x.day, x.rn), '[]') from (
+             select id, number, title, project_id, due_on::text as day, n,
+                    row_number() over (partition by due_on order by lower(project_name), project_id, number) as rn
+             from soon
+           ) x where x.rn <= ${TITLES_A_DAY}) as deadlines`
+      const { numbers: n, people, weeks, started_on: startedOn, projects: projectRows, deadlines } = row!
+      const projects = projectRows
+      const byWeek = new Map(weeks.map((w) => [w.k, w]))
+      const days = Array.from({ length: 14 }, (_, i) => {
+        const day = dayAfter(today, i)
+        const on = deadlines.filter((d) => d.day === day)
+        return {
+          day,
+          count: on[0]?.n ?? 0,
+          tasks: on.map(({ id, number, title, project_id }) => ({ id, number, title, project_id })),
+        }
+      })
+      return c.json({
+        view,
+        dashboard: {
+          today,
+          week_ends: weekEnds,
+          numbers: {
+            open: n.open,
+            overdue: n.overdue,
+            oldest_overdue_days: n.oldest,
+            this_week: n.this_week,
+            this_week_unassigned: n.this_week_unassigned,
+            unassigned: n.unassigned,
+            unassigned_dated: n.unassigned_dated,
+            done: byWeek.get(0)?.done ?? 0,
+            done_before: byWeek.get(1)?.done ?? 0,
+          },
+          people,
+          unassigned: {
+            open: n.unassigned,
+            overdue: n.u_overdue,
+            this_week: n.u_this_week,
+            later: n.u_later,
+            undated: n.unassigned - n.unassigned_dated,
+          },
+          weeks: Array.from({ length: 8 }, (_, i) => {
+            const k = 7 - i
+            return {
+              from: dayAfter(today, -7 * k - 6),
+              to: dayAfter(today, -7 * k),
+              done: byWeek.get(k)?.done ?? 0,
+              added: byWeek.get(k)?.added ?? 0,
+            }
+          }),
+          started_on: startedOn,
+          projects,
+          days,
+        },
+      })
+    }
+
+    /*
+     * The lists, a page at a time. Each counts the rows its number on the
+     * dashboard counted: by due day and then by id, the undated last, as
+     * `infinity`; Done by the day it was finished, the newest first.
+     */
+    const done = view === 'done'
+    const doneDay = tx`(t.completed_at at time zone ${zone})::date`
+    const key = done ? doneDay : tx`coalesce(t.due_on, 'infinity'::date)`
+    const which =
+      view === 'overdue'
+        ? tx`and t.due_on < ${today}::date`
+        : view === 'week'
+          ? tx`and t.due_on between ${today}::date and ${weekEnds}::date`
+          : view === 'later'
+            ? tx`and t.due_on > ${weekEnds}::date`
+            : view === 'undated'
+              ? tx`and t.due_on is null`
+              : view === 'upcoming'
+                ? tx`and t.due_on >= ${today}::date`
+                : view === 'day'
+                  ? tx`and t.due_on = ${on!}::date`
+                  : view === 'unassigned'
+                    ? /* As `task_unassigned_in` is written, so it is used. */
+                      tx`and t.assignee_ids = '{}'`
+                    : tx``
+    const whose = who === 'nobody' ? tx`and t.assignee_ids = '{}'` : who ? tx`and t.assignee_ids @> array[${who}]::uuid[]` : tx``
+    /* `%` and `_` are words here, not wildcards: a title with "50%" in it
+       is found by "50%" and not by everything. */
+    const like = q ? `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null
+    const words = like ? tx`and (t.title ilike ${like} or (p.key || '-' || t.number) ilike ${like})` : tx``
+    const inProject = project ? tx`and t.project_id = ${project}::uuid` : tx``
+    const rows = await tx<
+      {
+        id: string
+        number: number
+        title: string
+        due_on: string | null
+        done_on: string | null
+        project_id: string
+        project_name: string
+        project_key: string
+        assignee_ids: string[]
+        icon: string | null
+        color: string | null
+        day: string
+        author_id: string
+      }[]
+    >`
+      select t.id, t.number, t.title, t.due_on, ${done ? tx`${doneDay}::text` : tx`null::text`} as done_on, t.project_id,
+             p.name as project_name, p.key as project_key, t.assignee_ids, t.author_id,
+             l.icon, l.color, ${key}::text as day
+      from task t join project p on p.id = t.project_id and ${active}
+      left join task_list l on l.id = t.list_id
+      where t.workspace_id = ${ctx.workspaceId} and t.deleted_at is null and t.parent_id is null
+        ${done ? tx`and t.completed_at >= (${dayAfter(today, -6)}::date::timestamp at time zone ${zone})` : tx`and t.completed_at is null`}
+        ${which} ${whose} ${words} ${inProject}
+      ${
+        cursor
+          ? done
+            ? tx`and (${key}, t.id) < (${cursor.day}::date, ${cursor.id}::uuid)`
+            : tx`and (${key}, t.id) > (${cursor.day}::date, ${cursor.id}::uuid)`
+          : tx``
+      }
+      order by ${key} ${done ? tx`desc` : tx``}, t.id ${done ? tx`desc` : tx``}
+      limit ${limit + 1}`
+    const page = rows.slice(0, limit)
+    const end = page[page.length - 1]
+    /*
+     * Who each project on the page may give its tasks to, as `PATCH
+     * /tasks/:id` asks of an assignee (`assigneesBelong`): its people who
+     * joined, and the owner, who is on every project — so Reports lights
+     * only the rows a task can be dropped on. Bounded by the page: a
+     * hundred tasks are a hundred projects at most.
+     */
+    const ids = [...new Set(page.map((t) => t.project_id))]
+    const projectPeople = ids.length
+      ? await tx<{ project_id: string; actor_ids: string[] }[]>`
+          select x.project_id, array_agg(distinct x.actor_id) as actor_ids
+          from (
+            select pm.project_id, pm.actor_id from project_member pm
+            where pm.project_id = any(${ids}::uuid[]) and pm.deleted_at is null
+            union all
+            select p.id, m.actor_id from unnest(${ids}::uuid[]) p(id)
+            join membership m on m.workspace_id = ${ctx.workspaceId} and m.role = 'owner' and m.deleted_at is null
+          ) x
+          join membership m on m.workspace_id = ${ctx.workspaceId} and m.actor_id = x.actor_id
+            and m.deleted_at is null and m.joined_at is not null
+          where not page_actor(x.actor_id)
+          group by x.project_id`
+      : []
+    return c.json({
+      view,
+      /* Whether the reader may give each to somebody: editing it, asked
+         of `can()` as the write itself asks it. */
+      tasks: page.map(({ day: _day, done_on, author_id, ...t }) => ({
+        ...t,
+        ...(done ? { done_on } : {}),
+        may_assign: mayEdit(ctx, author_id, t.project_id),
+      })),
+      project_people: projectPeople,
+      next_cursor: rows.length > limit && end ? `${end.day}_${end.id}` : null,
+    })
   })
-  return c.json({ view, rows: data })
 })
 
 /* -------------------------------------------------------------- the hours */
@@ -663,20 +1010,21 @@ overview.post('/projects/:id/copy', async (c) => {
         tools: string[]
         calendar: boolean
         tool_order: string[] | null
+        home: boolean
         several_assignees: boolean
         week_starts: number
         weekend: number[]
       }[]
     >`
-      select description, tools, calendar, tool_order, several_assignees, week_starts, weekend from project where id = ${sourceId} and deleted_at is null`
+      select description, tools, calendar, tool_order, home, several_assignees, week_starts, weekend from project where id = ${sourceId} and deleted_at is null`
     if (!source) return false
 
     /* Its switch for several people on a task comes with it: it is how the
        work is shaped, not a fact about the tasks. */
     await tx`
-      insert into project (id, workspace_id, name, description, tools, calendar, tool_order, several_assignees, week_starts, weekend)
+      insert into project (id, workspace_id, name, description, tools, calendar, tool_order, home, several_assignees, week_starts, weekend)
       values (${newId}, ${ctx.workspaceId}, ${body.data.name}, ${source.description},
-              ${source.tools}::tool_kind[], ${source.calendar}, ${source.tool_order}::text[], ${source.several_assignees},
+              ${source.tools}::tool_kind[], ${source.calendar}, ${source.tool_order}::text[], ${source.home}, ${source.several_assignees},
               ${source.week_starts}, ${source.weekend}::smallint[])`
     await tx`
       insert into project_member (id, workspace_id, project_id, actor_id, added_by, rights)

@@ -25,6 +25,7 @@ import { Icon } from '../glyphs.jsx'
 import { Glass } from '../Glass.jsx'
 import { ShowSwitches } from './calendarShow.jsx'
 import { daysAfter } from '../../data/calendar.js'
+import { onASharedBoard } from '../../data/sharedBoard.js'
 
 /* ------------------------------------------------------------- the view */
 
@@ -389,6 +390,12 @@ function ViewAnswers({
 }: ViewProps) {
   const statusPicked = new Set(status.split(',').filter(Boolean))
   const picked = new Set(labels ? labels.split(',').filter(Boolean) : [])
+  /*
+   * A board shared to the web is read without sprints, votes, pictures or
+   * the start of a description, so it is not offered what those answer.
+   */
+  const unread = onASharedBoard() ? new Set<string>(['cycle', 'votes', 'pictures', 'excerpt', 'agentRun']) : null
+  const answered = <T extends { id: string }>(options: T[]): T[] => (unread ? options.filter((o) => !unread.has(o.id)) : options)
   const arranging = on === 'list'
   /* The timeline is offered whose, which labels and an order inside its
      bands — no columns and no switches for what a card shows: its rows are
@@ -465,14 +472,14 @@ function ViewAnswers({
             testId="view-group"
             value={group}
             onPick={(v) => onPick({ group: v })}
-            options={[
+            options={answered([
               { id: 'list', label: ACTS.list },
               { id: 'who', label: FACTS.assignee },
               { id: 'priority', label: FACTS.priority },
               { id: 'label', label: W.label },
               { id: 'due', label: W.dueDate },
               { id: 'cycle', label: FACTS.cycle },
-            ]}
+            ])}
           />
           {/*
         A sprint is not made from here.
@@ -494,7 +501,7 @@ function ViewAnswers({
             testId="view-sort"
             value={sort}
             onPick={(v) => onPick({ sort: v })}
-            options={[
+            options={answered([
               { id: 'manual', label: W.manual },
               /*
                * The project's lists in their order, inside a band of
@@ -513,7 +520,9 @@ function ViewAnswers({
               ...(group === 'cycle' ? [] : [{ id: 'cycle', label: FACTS.cycle }]),
               { id: 'recent', label: W.lastUpdated },
               { id: 'created', label: W.createdOrder },
-            ]}
+              /* Most votes first. */
+              { id: 'votes', label: W.votesWord },
+            ])}
           />
           <Choice
             said={W.direction}
@@ -635,7 +644,7 @@ function ViewAnswers({
             testId="view-sort"
             value={sort}
             onPick={(v) => onPick({ sort: v })}
-            options={[
+            options={answered([
               { id: 'manual', label: W.manual },
               /* On a board whose columns are its members or its labels, and
                  not where its columns are the lists themselves. */
@@ -646,7 +655,9 @@ function ViewAnswers({
               { id: 'cycle', label: FACTS.cycle },
               { id: 'recent', label: W.lastUpdated },
               { id: 'created', label: W.createdOrder },
-            ]}
+              /* Most votes first. */
+              { id: 'votes', label: W.votesWord },
+            ])}
           />
           <Choice
             said={W.direction}
@@ -815,11 +826,13 @@ function ViewAnswers({
                the title. */
               ['agentRun', W.agentAtWork] as const,
             ] as const)
-        ).map(([key, said]: readonly [keyof Shows, string]) => (
-          <Toggle key={key} testId={`shows-${key}`} on={shows[key]} onChange={(on) => onShows({ ...shows, [key]: on })} wide>
-            {said}
-          </Toggle>
-        ))}
+        )
+          .filter(([key]: readonly [keyof Shows, string]) => !unread?.has(key))
+          .map(([key, said]: readonly [keyof Shows, string]) => (
+            <Toggle key={key} testId={`shows-${key}`} on={shows[key]} onChange={(on) => onShows({ ...shows, [key]: on })} wide>
+              {said}
+            </Toggle>
+          ))}
       </div>
       {/*
         The one line in the panel, and it is here rather than between the
@@ -1162,19 +1175,21 @@ function WhoFilter({
   }, [at])
   type Row = { id: string; label: string; face?: (typeof people)[number] }
   const me = people.find((p) => p.actor_id === meId)
+  /* Nobody is "me" on a board shared to the web. */
   const fixed: Row[] = [
     { id: 'all', label: W.everyone },
-    { id: 'mine', label: W.mine, ...(me ? { face: me } : {}) },
+    ...(onASharedBoard() ? [] : [{ id: 'mine', label: W.mine, ...(me ? { face: me } : {}) }]),
     { id: 'none', label: W.noOne },
   ]
   /* You are "Mine", at the head: not a second time among the names. */
   const named: Row[] = people.filter((p) => p.actor_id !== meId).map((p) => ({ id: p.actor_id, label: p.name, face: p }))
   const term = typed.trim().toLowerCase()
   /* Typing finds people — you among them, as "Mine". */
+  const mine = fixed.find((r) => r.id === 'mine')
   const rows = term
-    ? [...(me && me.name.toLowerCase().includes(term) ? [fixed[1]!] : []), ...named.filter((r) => r.label.toLowerCase().includes(term))]
+    ? [...(me && mine && me.name.toLowerCase().includes(term) ? [mine] : []), ...named.filter((r) => r.label.toLowerCase().includes(term))]
     : [...fixed, ...named]
-  const now = [...fixed, ...named].find((r) => r.id === value) ?? (value === meId ? fixed[1]! : fixed[0]!)
+  const now = [...fixed, ...named].find((r) => r.id === value) ?? (value === meId && mine ? mine : fixed[0]!)
   const pick = (id: string) => {
     setAt(null)
     onPick(id)

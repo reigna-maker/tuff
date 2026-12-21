@@ -2,9 +2,10 @@ import { agentAway, awaySince } from '../../data/agentWorking.js'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { KIT as W } from '../../words/kit.js'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
-import { agentFaceOf } from '../../data/agentFaces.js'
+import { agentFaceWorn } from '../../data/agentFaces.js'
 import { useFace } from '../../data/faces.js'
 import { AgentFaceMark } from './marks.jsx'
+import type { Mood as FaceMood } from './faceLife.js'
 
 /** Somebody, at the size a name needs when there is no picture of them. */
 /** Here, away or busy — `docs/specs/presence.md`. */
@@ -132,6 +133,8 @@ export function Avatar({
   presence,
   on = 'var(--chrome)',
   live = false,
+  full = false,
+  mood,
 }: {
   name: string
   /** What the tint is taken from, when the thing has an id of its own. */
@@ -149,6 +152,10 @@ export function Avatar({
    * it is the default, and the two places on a panel say so.
    */
   on?: string
+  /** The one face a screen is about: a premade face comes alive — `faceLife.ts`. */
+  full?: boolean
+  /** How it is, for a face that is alive: working, dozing, or neither. */
+  mood?: FaceMood | undefined
   /** A premade face moves, slowly, while this is on. */
   live?: boolean
 }) {
@@ -200,10 +207,10 @@ export function Avatar({
   useEffect(() => setLost(false), [src])
   /* A premade face is drawn, not loaded: the same art the still at its
      address was made from, with the parts that move. */
-  const preset = agentFaceOf(url)
+  const preset = agentFaceWorn(url)
   const whole = useWholePicture(preset ? null : src, () => setLost(true))
   const shown = preset ? (
-    <AgentFaceMark id={preset} size={size} live={live} title={name} />
+    <AgentFaceMark id={preset.id} tint={preset.tint} size={size} live={live} full={full} mood={mood} title={name} />
   ) : url && src && !lost && !whole ? (
     /* Its place, held while the picture comes: the bar does not move and
        nothing is drawn in pieces — `useWholePicture`. */

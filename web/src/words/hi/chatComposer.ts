@@ -1,0 +1,38 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'मैसेज',
+  pasteLink: 'लिंक चिपकाएं या लिखें',
+  bold: 'बोल्ड',
+  italic: 'इटैलिक',
+  underline: 'अंडरलाइन',
+  strikethrough: 'स्ट्राइकथ्रू',
+  link: 'लिंक',
+  numbered: 'नंबर वाली सूची',
+  bulleted: 'बुलेट वाली सूची',
+  quote: 'कोट',
+  code: 'कोड',
+  codeBlock: 'कोड ब्लॉक',
+  removeGif: 'GIF हटाएं',
+  hideFormatting: 'फ़ॉर्मैटिंग छिपाएं',
+  showFormatting: 'फ़ॉर्मैटिंग दिखाएं',
+  emoji: 'इमोजी',
+  gif: 'GIF',
+  mentionSomeone: 'किसी को मेंशन करें',
+  mentionTask: 'टास्क मेंशन करें',
+  mentionDoc: 'दस्तावेज़ मेंशन करें',
+  more: 'और',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `“${q}” से मिलते ${only === 'doc' ? 'दस्तावेज़' : only === 'task' ? 'टास्क' : 'टास्क और दस्तावेज़'}`,
+  typeTitleWord: 'टाइटल का कोई शब्द लिखें',
+  typeTitleOrCode: (code: string | null) => `टाइटल, नंबर या ${code ?? 'कोड'} लिखें`,
+  noDocs: 'साझा प्रोजेक्ट में कोई मिलता दस्तावेज़ नहीं',
+  noTasks: 'साझा प्रोजेक्ट में कोई मिलता टास्क नहीं',
+  noTasksOrDocs: 'साझा प्रोजेक्ट में कोई मिलता टास्क या दस्तावेज़ नहीं',
+  everyone: 'सभी',
+  everyoneHere: 'इस बातचीत में सभी',
+  searchKlipy: 'KLIPY में खोजें',
+  gifsFailed: 'GIF लोड नहीं हो सके। फिर से कोशिश करें।',
+  noGifs: 'कोई GIF नहीं मिला।',
+}

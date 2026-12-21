@@ -18,6 +18,8 @@ export const REPEAT: Words<typeof en.REPEAT> = {
   lastDay: 'Último dia',
   onDate: (date: string) => `Em ${date}`,
   fromDone: 'Contar a partir da conclusão',
+  onItsDate: 'Criar na data',
+  onItsDateSaid: 'A próxima é criada na data dela, mesmo que esta não esteja concluída',
   /* *Toda sexta-feira* but *Todo sábado* — the weekday's own gender, which Saturday and Sunday do not share. */
   said: (rule: Repeat, on: RuleWords): string => {
     const n = rule.interval ?? 1

@@ -13,6 +13,7 @@
  *   hangInit  never answers `initialize`
  *   newError  `session/new` answers this error
  *   session   the session id it gives
+ *   options   the permission options it offers (default: Grok Build's)
  *   open      more of `session/new`'s answer (configOptions, models)
  *   mcp       the MCP report sent once `session/new` is answered, before
  *             afterNew (default: as Grok Build reports the agent's own
@@ -42,7 +43,7 @@ const record = (dir, m) => {
   if (cfg.record)
     appendFileSync(
       cfg.record,
-      `${JSON.stringify({ dir, m, argv: process.argv.slice(2), pid: process.pid, cwd: process.cwd(), env: { tuff: process.env.TUFF_TOKEN ?? null, agent: process.env.TUFF_AGENT_TOKEN ?? null, claudeMcps: process.env.GROK_CLAUDE_MCPS_ENABLED ?? null, own: Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(GROK|CURSOR)_/.test(k))) } })}\n`,
+      `${JSON.stringify({ dir, m, argv: process.argv.slice(2), pid: process.pid, cwd: process.cwd(), env: { tuff: process.env.TUFF_TOKEN ?? null, agent: process.env.TUFF_AGENT_TOKEN ?? null, claudeMcps: process.env.GROK_CLAUDE_MCPS_ENABLED ?? null, own: Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(GROK|CURSOR|OPENCODE)_/.test(k))) } })}\n`,
     )
 }
 const send = (m) => {
@@ -83,7 +84,8 @@ async function turn(id) {
     if (prompt === null) return
     if (a.update) update(a.update)
     else if (a.notify) send({ jsonrpc: '2.0', method: a.notify, params: a.params ?? {} })
-    else if (a.ask) await ask('session/request_permission', { sessionId: sid, toolCall: a.ask, options: a.options ?? GROK_OPTIONS })
+    else if (a.ask)
+      await ask('session/request_permission', { sessionId: sid, toolCall: a.ask, options: a.options ?? cfg.options ?? GROK_OPTIONS })
     else if (a.sleep) await sleep(a.sleep)
     else if (a.exit !== undefined) process.exit(a.exit)
     else if (a.hang) return

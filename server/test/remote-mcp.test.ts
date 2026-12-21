@@ -539,6 +539,25 @@ test('the rest of what a person does is there for an agent too', async () => {
   const copied = JSON.parse(await tool('copy_task', { task_id: task.id, project_id: started.id })) as Record<string, unknown>
   assert.match(copied.url as string, /\/receipts\/tasks\/\d+$/)
   assert.deepEqual(copied.labels_dropped, ['Launch'])
+  assert.equal(copied.comments_copied, 0, 'comments only when asked')
+  /* And with its comments, the window's box: each its author's, marked copied. */
+  await tool('comment', { object_type: 'tasks', object_id: task.id, body: 'Said on the original.' })
+  const talked = JSON.parse(await tool('copy_task', { task_id: task.id, project_id: started.id, comments: true })) as Record<
+    string,
+    unknown
+  >
+  assert.equal(talked.comments_copied, 1)
+  /* Each its author's and marked copied — and said, outside the data, to be the other task's history. */
+  const readWhole = await json(
+    await mcp(token, { jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'read_task', arguments: { task: talked.id } } }),
+  )
+  const texts = (readWhole.result as { content: { text: string }[] }).content.map((c) => c.text)
+  const readCopy = texts.join('\n---\n')
+  assert.ok(readCopy.includes('Said on the original.') && readCopy.includes('"copied":true'), readCopy)
+  assert.ok(
+    texts.some((t) => t.startsWith('Comments marked copied')),
+    readCopy,
+  )
   /* What the agent spent, on the task by its id. */
   const spent = JSON.parse(
     await tool('record_spend', { task: task.id, client: 'Claude Code', tokens: 52000, cost_usd: 0.31, session: 'run-1' }),

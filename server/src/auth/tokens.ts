@@ -20,9 +20,10 @@ export type AccessClaims = {
       person's devices it is. */
   sid?: string | undefined
   /** Made by the server for a change GitHub caused, as the person who
-      linked the repository. Signed like the rest,
-      so nobody else can claim it. */
-  via?: 'github' | 'import' | 'feedback' | undefined
+      linked the repository; or GitLab or Gitea,
+      as whoever connected it. Signed like the
+      rest, so nobody else can claim it. */
+  via?: 'github' | 'gitlab' | 'gitea' | 'import' | 'feedback' | undefined
   /** The import a `via: 'import'` token writes for. */
   imp?: string | undefined
   /** The workspace's own domain the session was made on.
@@ -58,7 +59,14 @@ export async function verifyAccessToken(token: string): Promise<AccessClaims | n
       sub: payload.sub,
       workspace_id: payload.workspace_id,
       sid: typeof payload.sid === 'string' ? payload.sid : undefined,
-      via: payload.via === 'github' || payload.via === 'import' || payload.via === 'feedback' ? payload.via : undefined,
+      via:
+        payload.via === 'github' ||
+        payload.via === 'gitlab' ||
+        payload.via === 'gitea' ||
+        payload.via === 'import' ||
+        payload.via === 'feedback'
+          ? payload.via
+          : undefined,
       imp: typeof payload.imp === 'string' ? payload.imp : undefined,
       host: typeof payload.host === 'string' ? payload.host : undefined,
     }

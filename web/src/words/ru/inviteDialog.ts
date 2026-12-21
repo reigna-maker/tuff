@@ -30,9 +30,13 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   noProjects: 'Проектов пока нет.',
   permissions: 'Права',
   permissionsHint: 'Дать больше, чем создание задач и каналов, может только тот, кто управляет этими проектами.',
+  inTheWorkspace: 'В рабочем пространстве',
   copy: 'Копировать',
   byHandTitle: 'Этот сервер не может отправлять письма',
   byHandHint:
     'Скопируйте каждую ссылку и отправьте её человеку сами. Ссылка работает один раз, только с этим адресом эл. почты, и действует 7 дней.',
   copyLinkFor: (email: string) => `Копировать ссылку для ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Здесь появятся те, кого вы приглашаете.',
+  stageMany: (n: number) => `${count(n)} ${plural(n, { one: 'человек', few: 'человека', many: 'человек', other: 'человека' })}`,
 }

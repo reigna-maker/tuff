@@ -247,8 +247,18 @@ export function useBoardDrag({
   enabled,
   resolve,
   onDrop,
+  into = false,
 }: {
   enabled: boolean
+  /**
+   * The slot is a place a card goes into rather than where it sits: a
+   * person's row on Reports, which gains a task and shows no card for it.
+   * The copy is set down into the slot's `[data-sink]` — smaller and
+   * fading, by transform and opacity — instead of stretched over the slot
+   * and taken away, which is a width animated on every frame and a box
+   * the size of a row that vanishes at once.
+   */
+  into?: boolean
   /** Where the pointer is pointing, in the board's terms. */
   /**
    * Where the pointer is, and where the card it is carrying actually sits.
@@ -305,8 +315,8 @@ export function useBoardDrag({
   } | null>(null)
   const board = useRef<HTMLDivElement | null>(null)
   const layer = useRef<HTMLDivElement | null>(null)
-  const fns = useRef({ resolve, onDrop })
-  fns.current = { resolve, onDrop }
+  const fns = useRef({ resolve, onDrop, into })
+  fns.current = { resolve, onDrop, into }
 
   const put = useCallback((d: Drag | null) => {
     const was = live.current
@@ -516,8 +526,11 @@ export function useBoardDrag({
         h: o.rect.height,
         // Over a gap between columns the answer is nothing, and nothing is
         // not the same as "back where you started": the last place it could
-        // have landed stays shown until there is a better one.
-        spot: spot ?? live.current?.spot ?? null,
+        // have landed stays shown until there is a better one. Not where a
+        // card is put into a row rather than among cards (Reports' people):
+        // there nowhere is nowhere, and a task carried off a person and let
+        // go of over the queue was given to them anyway.
+        spot: spot ?? (fns.current.into ? null : (live.current?.spot ?? null)),
         settling: false,
         /* `pan` exists only for a finger — it is what performs the pan a
            mouse never needs — so its presence is the answer. */
@@ -723,8 +736,23 @@ export function useBoardDrag({
       const node = layer.current
       const slot = document.querySelector(`[data-slot="${id}"]`)
       if (!node || !(slot instanceof HTMLElement) || reduced()) return stop()
-      const to = slot.getBoundingClientRect()
       const at = node.getBoundingClientRect()
+      if (fns.current.into) {
+        const to = (slot.querySelector('[data-sink]') ?? slot).getBoundingClientRect()
+        const dx = to.left + to.width / 2 - (at.left + at.width / 2)
+        const dy = to.top + to.height / 2 - (at.top + at.height / 2)
+        const sink = node.animate(
+          [
+            { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0 },
+          ],
+          { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' },
+        )
+        sink.onfinish = stop
+        sink.oncancel = stop
+        return
+      }
+      const to = slot.getBoundingClientRect()
       const move = node.animate(
         [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${to.left - at.left}px, ${to.top - at.top}px)` }],
         { duration: 170, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' },
@@ -838,7 +866,7 @@ export function useBoardDrag({
         if (now !== asked) {
           asked = now
           const spot = fns.current.resolve(d.x, d.y, d.id, d.y - d.grabY + d.h / 2, d.h)
-          if (spot && (spot.column !== d.spot?.column || spot.index !== d.spot?.index)) {
+          if (spot ? spot.column !== d.spot?.column || spot.index !== d.spot?.index : fns.current.into && d.spot) {
             put({ ...d, spot })
           }
         }
@@ -929,7 +957,7 @@ export function useBoardDrag({
             grabY: o.y - o.rect.top,
             w: o.rect.width,
             h: o.rect.height,
-            spot: spot ?? live.current?.spot ?? null,
+            spot: spot ?? (fns.current.into ? null : (live.current?.spot ?? null)),
             settling: false,
             touch: true,
           })
