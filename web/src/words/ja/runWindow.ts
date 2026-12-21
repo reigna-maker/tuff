@@ -1,0 +1,33 @@
+import type * as en from '../runWindow.js'
+import type { Words } from '../../data/words.js'
+
+export const RUN_WINDOW: Words<typeof en.RUN_WINDOW> = {
+  open: (name: string) => `${name}の実行を開く`,
+  title: (name: string) => `${name}の実行`,
+  close: '閉じる',
+  passedBy: (name: string) => `${name}がこのリストに移動`,
+  unblockedBy: (name: string) => `${name}がブロックを解除`,
+  messageFrom: (name: string) => `${name}からのメッセージ`,
+  startedAt: (when: string) => `${when}に開始`,
+  took: (time: string) => `所要時間 ${time}`,
+  going: (time: string) => `${time}作業中`,
+  on: (machine: string) => `${machine}で実行`,
+  files: (n: number) => `${n}個のファイルを変更`,
+  commands: (n: number) => `コマンド${n}個`,
+  showFiles: '変更したファイルを表示',
+  showCommands: '実行したコマンドを表示',
+  model: 'モデル',
+  tools: 'ツール',
+  show: '表示',
+  all: 'すべて',
+  messages: 'メッセージ',
+  toolsFilter: 'ツール',
+  filesFilter: 'ファイル',
+  commandsFilter: 'コマンド',
+  errors: 'エラー',
+  find: 'この実行内を検索',
+  someOf: (n: number, of: number) => `${of}ステップ中${n}ステップ`,
+  noMatch: '一致するステップはありません。',
+  showAll: (n: number) => `${n}行すべて表示`,
+  showLess: '表示を減らす',
+}

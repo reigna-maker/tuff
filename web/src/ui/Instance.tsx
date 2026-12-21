@@ -9,13 +9,19 @@ import { Line } from './WorkspaceSettings.jsx'
 import { MailFields, mailSummary } from './MailSettings.jsx'
 import { draftOf, draftReady, inputOf, type MailDraft, type MailSetup } from '../data/mailSetup.js'
 import { MAIL_SETTINGS as M } from '../words/mailSettings.js'
+import { STAR } from '../words/star.js'
+import { REPO } from '../data/star.js'
+import { Icon } from './glyphs.jsx'
+import { Health } from './InstanceHealth.jsx'
 
 /**
  * Your own server's owner screen, `/:ws/instance`.
  *
- * Four things about the machine and nothing about a workspace: whether
- * anybody may sign up, who owns the server, whether mail leaves it, and
- * which version it runs — with a newer one when there is.
+ * Five things about the machine and nothing about a workspace: whether
+ * anybody may sign up, who owns the server, whether mail leaves it,
+ * whether it is working (`InstanceHealth.tsx`), and which version
+ * it runs — with a newer one when there is. At
+ * its foot, a line asking for a star on GitHub.
  * Drawn only for an owner; every answer behind it is the server's to
  * refuse, and on the service there is no such screen.
  */
@@ -216,7 +222,25 @@ export function Instance({ meId }: { meId: string }) {
         </Panel>
       </section>
 
+      {/* Whether the server is working. */}
+      <Health />
+
       {whole.version && <Version v={whole.version} onDismiss={() => void dismiss()} />}
+
+      {/* Always at the foot, and only a link: nothing asks GitHub anything. */}
+      <p className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm text-ink-3" data-testid="instance-star">
+        <span>{STAR.said}</span>
+        <a
+          data-testid="instance-star-link"
+          href={REPO}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-flex items-center gap-2 font-medium text-ink-2 hover:text-ink"
+        >
+          <Icon name="github" size={16} />
+          {STAR.star}
+        </a>
+      </p>
     </div>
   )
 }

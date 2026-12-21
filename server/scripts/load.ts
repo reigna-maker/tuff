@@ -646,6 +646,9 @@ const budget: [string, number, () => Promise<unknown>][] = [
   ['My tasks: a month of mine by days', 200, asked(`/my/tasks?from=${dayIso(-35)}&to=${dayIso(6)}&limit=500`)],
   ['project screen: its first page of tasks', 200, asked(`/projects/${big}/tasks`)],
   ['project screen: its lists', 200, asked(`/projects/${big}/lists`)],
+  /* A project's home: every card in one read, on ten thousand tasks and a
+     room of a million messages. */
+  ['project home: every card in one read', 200, asked(`/projects/${big}/home`)],
   /* The board reads every page with each card's picture, five hundred at a
      time. */
   ['board: five hundred tasks with their pictures', 200, asked(`/projects/${big}/tasks?pictures=1&limit=500`)],
@@ -719,7 +722,21 @@ const budget: [string, number, () => Promise<unknown>][] = [
   ['a project’s Activity of documents, files only', 200, asked(`/activity?project=${big}&in=files`)],
   ['My tasks: given to me', 200, asked('/my/tasks?tab=assigned')],
   ['My tasks: what I touched', 200, asked('/my/tasks?tab=activity')],
+  /* Reports: the dashboard in one answer — five
+     numbers, a thousand people's work split by when it is due, eight weeks
+     of done and added, five hundred projects' progress and the next two
+     weeks — and the first pages of the lists its numbers open. */
+  ['reports: the dashboard, the whole page in one answer', 200, asked('/overview?view=dashboard')],
   ['overview: overdue across every project', 200, asked('/overview?view=overdue')],
+  ['reports: everything open across every project', 200, asked('/overview?view=open')],
+  ['reports: due this week across every project', 200, asked('/overview?view=week')],
+  ['reports: what is due next across every project', 200, asked('/overview?view=upcoming')],
+  ['reports: what nobody has across every project', 200, asked('/overview?view=unassigned')],
+  ['reports: nobody’s with no due date', 200, asked('/overview?view=undated&who=nobody')],
+  ['reports: done in the last seven days', 200, asked('/overview?view=done')],
+  ['reports: one day of the next two weeks', 200, asked(`/overview?view=day&on=${new Date().toISOString().slice(0, 10)}`)],
+  ['reports: the assign menu’s load', 200, asked('/overview?view=load')],
+  ['reports: one person’s overdue', 200, asked(`/overview?view=overdue&who=${me}`)],
   ['audit log: the newest page', 200, asked('/audit')],
   ['audit log: who was taken out', 200, asked('/audit?type=people')],
   ['audit log: rights, a page deep', 200, asked(`/audit?type=rights&cursor=${encodeURIComponent(`${deep}_00000000-0000-0000-0000-000000000000`)}`)],

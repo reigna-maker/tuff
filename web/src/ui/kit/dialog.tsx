@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { MORE, BAR } from '../../data/words.js'
 import { Icon } from '../glyphs.jsx'
@@ -49,7 +49,14 @@ export function Scrim({ onPress }: { onPress: () => void }) {
  * hold two of them behind tabs (the plus)
  * and each can still stand in a window of its own.
  */
-export type Framed = { title: string; testId: string; body: React.ReactNode; footer: React.ReactNode }
+export type Framed = {
+  title: string
+  testId: string
+  body: React.ReactNode
+  footer: React.ReactNode
+  /** What the window's stage shows beside it — `Dialog`'s `stage`. */
+  stage?: React.ReactNode
+}
 
 export function Dialog({
   title,
@@ -60,11 +67,15 @@ export function Dialog({
   size = 'small',
   head,
   sheet = false,
+  stage,
+  onWork = false,
 }: {
   title: string
   onClose: () => void
   children: React.ReactNode
-  footer: React.ReactNode
+  /** Its actions at the foot; none, and the window has no foot — one that
+      only shows something, shut by its ×, Escape or the scrim. */
+  footer?: React.ReactNode
   testId?: string
   /**
    * Large is a window somebody writes in — a task, made in the shape it is
@@ -80,6 +91,20 @@ export function Dialog({
    * new-task sheet.
    */
   sheet?: boolean
+  /**
+   * A stage over the form: the thing being made, large and alive, in a
+   * band across the window's top while the form is filled in under it.
+   * The window is centred and its height fixed
+   * from the first frame, so nothing the stage or a step holds can move its
+   * edge; on a phone the band is a strip.
+   */
+  stage?: React.ReactNode
+  /**
+   * A window that shows a task rather than asks for one: on the ground an
+   * open task is on inside the app — the work's sheet, `--chrome` — so a
+   * card opened on a shared board reads as the same task does inside.
+   */
+  onWork?: boolean
 }) {
   /* Shut the way it opened — `[data-leaving]` in the theme — and then gone.
      Without motion to wait for, at once. */
@@ -118,6 +143,35 @@ export function Dialog({
   }, [leave])
   const large = size === 'large'
   const phone = usePhone()
+  /*
+   * How much room the head's tabs take: as much as we asked for
+   * where it fits — a word with room either side, the pair set in from the
+   * track — and less, a step at a time, for a language whose words need
+   * it. Centred first: the roomiest step that fits between the close's
+   * room on both sides; only when none does, the roomiest that fits left
+   * of the close alone, so nothing goes under it. Measured before paint,
+   * so nobody sees a step that did not fit.
+   */
+  const headRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = headRef.current
+    const seg = el?.querySelector<HTMLElement>('[data-fluid]')
+    if (!el || !seg) return
+    const LEVELS = ['roomy', 'tight', 'tighter']
+    const fits = (room: number) =>
+      LEVELS.find((level) => {
+        el.dataset.fit = level
+        return seg.offsetWidth <= el.clientWidth - room
+      })
+    const fit = () => {
+      if (!fits(88) && !fits(48)) el.dataset.fit = 'tighter'
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(el)
+    watch.observe(seg)
+    return () => watch.disconnect()
+  })
   if (sheet && large && phone) {
     return createPortal(
       <div
@@ -168,6 +222,89 @@ export function Dialog({
     )
   }
 
+  if (stage !== undefined) {
+    /* One column, in the middle of what can be seen: the stage a band
+       across its top, with the window's title and its close in that band,
+       and the step under it. Its height is fixed from the first frame, so
+       neither the stage nor a step can move an edge. On a phone it hangs
+       from the top instead (`[data-staged-room]` in the theme): the keys
+       coming up shorten it from below, and a centred window would jump. */
+    return createPortal(
+      <div data-leaving={leaving || undefined} className="fixed inset-0 z-50">
+        <Scrim onPress={leave} />
+        <div data-staged-room className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+          {/* Solid, as every window somebody fills in is. */}
+          <div
+            data-dialog-panel
+            data-staged
+            className="pointer-events-auto relative flex w-[min(440px,calc(100vw-16px))] overflow-hidden bg-[var(--staged-ground)]"
+            style={{
+              borderRadius: 16,
+              boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
+              height: 'var(--staged-h)',
+            }}
+          >
+            <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div data-stage-pane className="relative flex shrink-0 flex-col bg-[var(--staged-group)]">
+                {/* The tabs, or the title, in the middle of the band's top,
+                    on the stage's axis; the close on the right, out of it.
+                    The close's room is kept on both sides while the middle
+                    has room for it, and only on its own side when a long
+                    language needs the rest: the side columns share what is
+                    left, the close's never less than its width. */}
+                <div
+                  ref={headRef}
+                  data-stage-head
+                  className="relative grid h-12 shrink-0 grid-cols-[minmax(4px,1fr)_minmax(0,auto)_minmax(44px,1fr)] items-center text-sm"
+                >
+                  <div className="col-start-2 flex min-w-0 justify-center">
+                    {head ?? (
+                      <span className="truncate text-ink-2" style={{ letterSpacing: 'var(--track-body)' }}>
+                        {title}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    data-control
+                    data-testid="dialog-close"
+                    aria-label={BAR.close}
+                    onClick={leave}
+                    className="absolute top-2 right-2 flex size-8 items-center justify-center text-ink-3"
+                    style={{ borderRadius: 'var(--r-row)' }}
+                  >
+                    <Icon name="plus" size={14} style={{ transform: 'rotate(45deg)' }} />
+                  </button>
+                </div>
+                <div data-stage-band className="relative flex h-35 items-start overflow-hidden sm:h-51">
+                  {stage}
+                </div>
+              </div>
+              <div
+                data-staged-body
+                className="min-h-0 flex-1 overflow-y-auto"
+                style={{ scrollbarGutter: 'stable' }}
+                /* On a phone, the field the keys came up for is brought into
+                   view inside the step, once the stage has given up its
+                   room and the window has shrunk to what can be seen. */
+                onFocus={(e) => {
+                  const el = e.target as HTMLElement
+                  if (!matchMedia('(max-width: 639px)').matches || !el.matches('input, textarea, [contenteditable]')) return
+                  setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 320)
+                }}
+              >
+                {children}
+              </div>
+              <div className="flex shrink-0 items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
+                {footer}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+
   return createPortal(
     <div
       data-leaving={leaving || undefined}
@@ -206,7 +343,10 @@ export function Dialog({
                  in it scrolls, and the footer's buttons stay in reach. A
                  window inviting people onto forty projects stood with its
                  Send under the fold. */
-              { maxHeight: 'min(calc(100dvh - 14vh - 16px), calc(var(--app-h) - 14vh - 16px))' }),
+              {
+                maxHeight: 'min(calc(100dvh - 14vh - 16px), calc(var(--app-h) - 14vh - 16px))',
+                ...(onWork ? { background: 'var(--chrome)' } : {}),
+              }),
         }}
       >
         <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} className="flex min-h-0 flex-1 flex-col">
@@ -228,9 +368,11 @@ export function Dialog({
             </button>
           </div>
           {large ? children : <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>}
-          <div className="flex shrink-0 items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
-            {footer}
-          </div>
+          {footer !== undefined && (
+            <div className="flex shrink-0 items-center gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--line)' }}>
+              {footer}
+            </div>
+          )}
         </div>
       </div>
     </div>,

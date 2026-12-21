@@ -126,3 +126,103 @@ test('nothing newer: the version alone, no row, no dot', async ({ page }) => {
   await expect(page.getByTestId('instance-version-current')).toHaveText('Version 1.3.0', { timeout: 15_000 })
   await expect(page.getByTestId('instance-version-latest')).toHaveCount(0)
 })
+
+/*
+ * Whether the server is working. The server's half is given (its own tests are
+ * `server/test/instance.test.ts`); the socket row is real, opened through
+ * the preview to the server as the page's own sockets are.
+ */
+type Health = {
+  worker: { seen_at: string | null; cleared_at: string | null; alive: boolean; clearing: boolean }
+  storage: { kind: 'disk' | 'bucket'; failed: 'write' | 'read' | 'remove' | null }
+  app_url: 'same' | 'other' | 'unset'
+  database: { current: boolean }
+}
+const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString()
+const HEALTHY: Health = {
+  worker: { seen_at: ago(40), cleared_at: ago(1200), alive: true, clearing: true },
+  storage: { kind: 'disk', failed: null },
+  app_url: 'same',
+  database: { current: true },
+}
+
+async function healthSays(page: Page, answers: Health[]): Promise<string[]> {
+  const asked: string[] = []
+  await page.route(
+    (u) => u.pathname === '/api/instance/health',
+    (r) => {
+      asked.push(r.request().url())
+      return r.fulfill({ json: answers[Math.min(asked.length - 1, answers.length - 1)] })
+    },
+  )
+  return asked
+}
+
+async function openServerSettings(page: Page) {
+  await login(page)
+  const face = page.getByTestId('my-presence')
+  await expect(face).toBeVisible({ timeout: 20_000 })
+  await face.click()
+  await page.getByTestId('nav-instance').click()
+  await expect(page.getByTestId('instance-health')).toBeVisible({ timeout: 15_000 })
+}
+
+test('health: five rows, green where it works, and a red one says what to do', async ({ page }) => {
+  await asOwner(page, { current: '1.3.0', commit: 'abc1234', check: true, latest: null })
+  const asked = await healthSays(page, [{ ...HEALTHY, app_url: 'other' }])
+  await openServerSettings(page)
+  const health = page.getByTestId('instance-health')
+  await expect(health.locator('[data-testid^="instance-health-"][data-state]')).toHaveCount(5)
+
+  const row = (id: string) => page.getByTestId(`instance-health-${id}`)
+  await expect(row('worker')).toHaveAttribute('data-state', 'ok')
+  await expect(row('worker')).toContainText('Running. Last seen')
+  await expect(row('storage')).toHaveAttribute('data-state', 'ok')
+  await expect(row('storage')).toContainText('Files can be saved, read and deleted.')
+  await expect(row('database')).toHaveAttribute('data-state', 'ok')
+  /* The socket, for real: through the preview to the server and closed at once. */
+  await expect(row('socket')).toHaveAttribute('data-state', 'ok', { timeout: 10_000 })
+  await expect(row('socket')).toContainText('Connected.')
+  /* The address: red, and the hint names this page's own address. */
+  const origin = new URL(page.url()).origin
+  await expect(row('address')).toHaveAttribute('data-state', 'bad')
+  await expect(row('address')).toContainText(`APP_URL isn’t this address`)
+  await expect(row('address')).toContainText(origin)
+  await expect(row('address').getByRole('img', { name: 'Needs attention' })).toBeVisible()
+  /* The page sent its origin, and nothing else. */
+  expect(asked.length).toBeGreaterThanOrEqual(1)
+  expect(new URL(asked[0]!).searchParams.get('origin')).toBe(origin)
+})
+
+test('health: a stopped worker, storage that will not save and a database behind are red; Check again asks again', async ({ page }) => {
+  await asOwner(page, { current: '1.3.0', commit: 'abc1234', check: true, latest: null })
+  const asked = await healthSays(page, [
+    {
+      worker: { seen_at: ago(3 * 3600), cleared_at: ago(4 * 3600), alive: false, clearing: false },
+      storage: { kind: 'bucket', failed: 'write' },
+      app_url: 'same',
+      database: { current: false },
+    },
+    HEALTHY,
+  ])
+  await openServerSettings(page)
+  const row = (id: string) => page.getByTestId(`instance-health-${id}`)
+  await expect(row('worker')).toHaveAttribute('data-state', 'bad')
+  await expect(row('worker')).toContainText('Not running.')
+  await expect(row('worker')).toContainText('Start the worker.')
+  await expect(row('worker')).toContainText('Last seen 3 hours ago.')
+  await expect(row('storage')).toHaveAttribute('data-state', 'bad')
+  await expect(row('storage')).toContainText('Couldn’t save a test file.')
+  await expect(row('database')).toHaveAttribute('data-state', 'bad')
+  await expect(row('database')).toContainText('Restart the app')
+  await expect(row('address')).toHaveAttribute('data-state', 'ok')
+
+  const again = page.getByTestId('instance-health-again')
+  await expect(again).toBeEnabled({ timeout: 10_000 })
+  const before = asked.length
+  await again.click()
+  await expect(row('worker')).toHaveAttribute('data-state', 'ok')
+  await expect(row('storage')).toHaveAttribute('data-state', 'ok')
+  await expect(row('database')).toHaveAttribute('data-state', 'ok')
+  expect(asked.length).toBe(before + 1)
+})

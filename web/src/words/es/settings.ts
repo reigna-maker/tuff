@@ -19,6 +19,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   themeDark: 'Oscuro',
   notifications: 'Notificaciones',
   notificationsAbout: 'De qué se te notifica, y cuándo.',
+  calendar: 'Calendario',
+  calendarAbout: 'Tus tareas y eventos en Google Calendar, Calendario de Apple u Outlook.',
   security: 'Seguridad',
   securityAbout: 'Autenticación en dos pasos, formas de iniciar sesión y dónde tienes la sesión iniciada.',
   tokens: 'Tokens de API',
@@ -35,6 +37,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   integrationsAbout: 'GitHub, Slack y webhooks.',
   import: 'Importar',
   importAbout: 'Trae proyectos y tareas de otra herramienta.',
+  export: 'Exportar',
+  exportAbout: 'Descarga todo el espacio de trabajo en un solo archivo.',
   audit: 'Registro de auditoría',
   auditAbout: 'Quién hizo qué en este espacio de trabajo.',
 }

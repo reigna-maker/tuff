@@ -49,7 +49,7 @@ export function PhoneTabs({
   const lit =
     view === 'projects'
       ? 1
-      : view === 'members' || view === 'settings' || view === 'admin' || view === 'instance'
+      : view === 'reports' || view === 'members' || view === 'settings' || view === 'admin' || view === 'instance'
         ? 3
         : PLACES_AT.indexOf(view as never)
   const tab = (at: number, icon: IconName, label: string, count = 0, dot = false) => {
@@ -152,6 +152,7 @@ export function PhoneTabs({
 export function MorePage({
   workspace,
   canPeople,
+  canReports = false,
   stopped = false,
   canMakeWorkspace = true,
   runsIt = false,
@@ -162,6 +163,8 @@ export function MorePage({
   workspace: { id: string; name: string } & Omit<WorkspaceLook, 'id' | 'name'>
   /** Whether the Members screen is open to them — `members.read`, */
   canPeople: boolean
+  /** Whether Reports are open to them — the same right. */
+  canReports?: boolean
   /** The workspace's own domain stopped, to whoever may put it right: the
       red dot the bar's gear carries on a wider screen, on Settings. */
   stopped?: boolean
@@ -177,6 +180,10 @@ export function MorePage({
 }) {
   const rows = [
     ...(onMake ? [{ icon: 'compose' as IconName, label: MAKE.newTask, testId: 'more-new-task', go: onMake, away: false }] : []),
+    /* Reports before People & Agents, the order the column keeps them in. */
+    ...(canReports
+      ? [{ icon: 'chart' as IconName, label: PLACES.reports, testId: 'more-reports', go: () => onGo('reports'), away: true }]
+      : []),
     ...(canPeople
       ? [{ icon: 'people' as IconName, label: PLACES.members, testId: 'more-members', go: () => onGo('members'), away: true }]
       : []),

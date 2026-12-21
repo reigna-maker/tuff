@@ -53,6 +53,9 @@ export const RUNS: Words<typeof en.RUNS> = {
     'Une exécution précédente a modifié dans son dossier un fichier qui lance des choses tout seul. Vérifiez-le sur cet ordinateur',
   pushUnlocked:
     'Sa configuration git sur cet ordinateur contourne le verrou de l’exécuteur, l’exécution n’a donc pas démarré. Retirez-y le pushInsteadOf ou le pushurl, ou approuvez le push',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld:
+    'Git sur cet ordinateur est antérieur à la version 2.38, l’exécution n’a donc pas démarré. Mettez git à jour sur cet ordinateur, puis réessayez',
   cliMissing: (cli: string, machine: string | null) => (machine ? `${cli} n’est pas installé sur ${machine}` : `${cli} n’est pas installé`),
   cliBroken: (cli: string, machine: string | null) =>
     machine ? `${cli} est installé sur ${machine} mais ne démarre pas` : `${cli} est installé mais ne démarre pas`,

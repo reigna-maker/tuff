@@ -137,6 +137,7 @@ export function Fact({
   snug = false,
   after,
   keep = false,
+  grow = false,
   children,
 }: {
   icon: IconName
@@ -157,6 +158,10 @@ export function Fact({
   /** The value keeps its width and what is after it gives way — Status
       beside a "Waiting on" mark, in half the screen's width. */
   keep?: boolean
+  /** The value may take more lines than one and the fact grows down for
+      them — labels, three long ones wider than the column, which ran over
+      Priority beside it (issue #34). One line is the 36 it always was. */
+  grow?: boolean
   children: React.ReactNode
 }) {
   if (chip)
@@ -194,11 +199,11 @@ export function Fact({
         </span>
         {label}
       </span>
-      <div className="flex h-9 min-w-px flex-1 items-center gap-3">
+      <div className={`flex ${grow ? 'min-h-9' : 'h-9'} min-w-px flex-1 items-center gap-3`}>
         <span
           data-testid={testId}
           onClick={pressInside}
-          className={`flex h-8 min-w-px cursor-default items-center gap-2 rounded-[var(--r-row)] px-2 text-base transition-colors mouse:hover:bg-[var(--hover)] text-ink ${keep ? 'max-w-full shrink-0' : ''}`}
+          className={`flex ${grow ? 'min-h-8 py-1' : 'h-8'} min-w-px cursor-default items-center gap-2 rounded-[var(--r-row)] px-2 text-base transition-colors mouse:hover:bg-[var(--hover)] text-ink ${keep ? 'max-w-full shrink-0' : ''}`}
         >
           {children}
         </span>

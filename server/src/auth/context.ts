@@ -46,8 +46,14 @@ export type AuthContext = {
    * `ON_A_TRIAL_MAY`, and the gate lets none of its writes by.
    */
   trialRun?: string
-  /** A change GitHub caused, made as the person who linked the repository. */
+  /**
+   * A change a code host caused, made as the person who linked the
+   * repository — GitHub, or GitLab or Gitea (`viaForge` says which):
+   * every rule that holds for GitHub's changes holds for theirs.
+   */
   viaGithub?: boolean
+  /** Which code host, when it is not GitHub. */
+  viaForge?: 'gitlab' | 'gitea'
   /**
    * A task an incoming webhook made, as whoever made the hook
    * — the hook's id. Set only by `hookContext`, which only the
@@ -78,6 +84,8 @@ export type AuthContext = {
   /** And about the Members screen and inviting — null follows the switch. */
   maySeeMembers: boolean | null
   mayInvitePeople: boolean | null
+  /** And about Reports — null follows the Members screen's switch. */
+  maySeeReports: boolean | null
   mayConnectAgents: boolean
   /** An agent, not a person. */
   agent: boolean
@@ -147,6 +155,7 @@ type Row = {
   may_create_channels: boolean | null
   may_see_members: boolean | null
   may_invite_people: boolean | null
+  may_see_reports: boolean | null
   may_connect_agents: boolean | null
   agent: boolean | null
   operator: boolean
@@ -198,6 +207,7 @@ async function load(
     mayCreateChannels: row.may_create_channels !== false,
     maySeeMembers: row.may_see_members ?? null,
     mayInvitePeople: row.may_invite_people ?? null,
+    maySeeReports: row.may_see_reports ?? null,
     mayConnectAgents: row.may_connect_agents === true,
     agent: row.agent === true,
     operator: row.operator === true,
@@ -266,6 +276,16 @@ export async function contextIn(ctx: AuthContext, workspaceId: string): Promise<
      eighth audit). Its own workspace it already is. */
   if (ctx.host) return null
   return load(ctx.actorId, workspaceId, false, [])
+}
+
+/**
+ * The person who started a job, as they stand now — for the worker, asking
+ * again before it builds a workspace's export whether they may still.
+ * Never a token's context: a person's,
+ * in the job's own workspace, or null where they are no longer in it.
+ */
+export async function personIn(actorId: string, workspaceId: string): Promise<AuthContext | null> {
+  return load(actorId, workspaceId, false, [])
 }
 
 /**
@@ -344,6 +364,7 @@ export async function authenticate(header: string | undefined, { here = true }: 
         ...(claims.sid ? { sessionId: claims.sid } : {}),
         ...(claims.host ? { host: claims.host } : {}),
         ...(claims.via === 'github' ? { viaGithub: true } : {}),
+        ...(claims.via === 'gitlab' || claims.via === 'gitea' ? { viaGithub: true, viaForge: claims.via } : {}),
         ...(claims.via === 'import' && claims.imp ? { viaImport: claims.imp } : {}),
         ...(claims.via === 'feedback' ? { feedbackPage: true, feedbackProjectId: feedbackProject! } : {}),
       }
@@ -426,6 +447,11 @@ export const UNPROVED = {
  * Asked here and nowhere else, so every
  * question about a plan goes through the edition once.
  */
+/** The channel a write came through, as `origin_kind` keeps it: a code host by name, a hook, a tool, or the web. */
+export function originOf(ctx: Pick<AuthContext, 'viaGithub' | 'viaForge' | 'viaHook' | 'viaMcp'>): string {
+  return ctx.viaForge ?? (ctx.viaGithub ? 'github' : ctx.viaHook ? 'system' : ctx.viaMcp ? 'mcp' : 'web')
+}
+
 export function planAsked(ctx: Pick<AuthContext, 'plan'>): string | undefined {
   return edition.plans ? ctx.plan : undefined
 }
@@ -451,6 +477,7 @@ export function allow(ctx: AuthContext, action: z.infer<typeof Action>, about: P
     mayCreateChannels: ctx.mayCreateChannels,
     maySeeMembers: ctx.maySeeMembers,
     mayInvitePeople: ctx.mayInvitePeople,
+    maySeeReports: ctx.maySeeReports,
     mayConnectAgents: ctx.mayConnectAgents,
     agent: ctx.agent,
     /* Only where the edition has operators at all: the table is in every

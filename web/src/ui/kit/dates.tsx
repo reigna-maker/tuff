@@ -9,7 +9,7 @@ import { Over, Fluid } from './rows.jsx'
 import { inWindow } from './labels.jsx'
 import type { Repeat, RepeatAt } from '@tracker/shared-schema'
 import { REPEAT, repeatSaid } from '../../words/repeat.js'
-import { RepeatPanel, RepeatMark, PANEL_HEIGHT, PANEL_WIDTH } from './repeat.jsx'
+import { RepeatPanel, RepeatMark, PANEL_WIDTH, panelHeight, type OnDate } from './repeat.jsx'
 
 /**
  * How the date repeats, when the date is a task's due date.
@@ -21,6 +21,8 @@ export type RepeatField = {
   /** The time on it, when the task runs its agent on these days. */
   scheduled?: RepeatAt | null
   onPick: (rule: Repeat | null, due: string | null) => void
+  /** Whether the next one opens on its date — a task's, never an event's. */
+  onDate?: OnDate
 }
 
 /**
@@ -167,7 +169,7 @@ export function CalendarMenu({
      when neither does, which is a phone. */
   const room = window.innerWidth - 8
   const side = left + 264 + 8 + PANEL_WIDTH <= room ? left + 264 + 8 : left - 8 - PANEL_WIDTH >= 8 ? left - 8 - PANEL_WIDTH : left
-  const sideTop = Math.max(8, Math.min(below ? at.y + 8 : at.y - tall - 28, window.innerHeight - PANEL_HEIGHT - 8))
+  const sideTop = Math.max(8, Math.min(below ? at.y + 8 : at.y - tall - 28, window.innerHeight - panelHeight(!!repeat?.onDate) - 8))
 
   /*
    * Out of whatever it was opened in, onto the page.
@@ -326,6 +328,7 @@ export function CalendarMenu({
           anchor={value ?? todayKey}
           said={said}
           at={{ left: side, top: sideTop }}
+          onDate={repeat.onDate}
           onPick={(rule, close) => {
             repeat.onPick(rule, value ? null : todayKey)
             if (close) onClose()
@@ -380,6 +383,8 @@ export function DuePick({
         aria-haspopup="dialog"
         aria-expanded={at !== null}
         disabled={disabled}
+        /* A value somebody may read and not change: drawn whole (`theme.css`). */
+        data-reads={disabled || undefined}
         onClick={(e) => {
           /* The row is a link and this is a control sitting on it: a press
              that goes on opens the task instead of answering. */
@@ -518,6 +523,8 @@ export function DateButton({
         aria-haspopup="dialog"
         aria-expanded={at !== null}
         disabled={disabled}
+        /* A value somebody may read and not change: drawn whole (`theme.css`). */
+        data-reads={disabled || undefined}
         onClick={(e) => {
           e.stopPropagation()
           if (at) return setAt(null)

@@ -52,6 +52,8 @@ export const RUNS: Words<typeof en.RUNS> = {
   folderHeld: 'Предыдущий запуск изменил в его папке файл, который сам что-то запускает. Проверьте его на том компьютере',
   pushUnlocked:
     'Настройки git на том компьютере обходят блокировку push раннера, поэтому запуск не начался. Удалите там pushInsteadOf или pushurl либо одобрите push',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: 'Git на том компьютере старше версии 2.38, поэтому запуск не начался. Обновите там git и попробуйте снова',
   cliMissing: (cli: string, machine: string | null) => (machine ? `${cli} не установлен на компьютере ${machine}` : `${cli} не установлен`),
   cliBroken: (cli: string, machine: string | null) =>
     machine ? `${cli} установлен на компьютере ${machine}, но не запускается` : `${cli} установлен, но не запускается`,

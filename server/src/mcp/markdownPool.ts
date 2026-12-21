@@ -84,7 +84,9 @@ type Slot<I = string, O = Doc> = {
 }
 type Answer<O = Doc> = 'ready' | { ok: true; doc: O } | { ok: false; error: string }
 
-export type Pool<I = string, O = Doc> = { read(input: I, caller?: string): Promise<O>; close(): Promise<void> }
+/* `most`: how many this caller may have waiting or running at once, when
+   it is to be held tighter than `perCaller` — a webhook's sender, say. */
+export type Pool<I = string, O = Doc> = { read(input: I, caller?: string, most?: number): Promise<O>; close(): Promise<void> }
 
 /* What is logged of what was read: its length, never its words — a text's
    characters, a file's bytes (`fileText.ts`). */
@@ -255,7 +257,7 @@ export function createPool<I = string, O = Doc>(options: PoolOptions = {}): Pool
   }
 
   return {
-    read(input: I, caller?: string) {
+    read(input: I, caller?: string, most = perCaller) {
       if (closed) return Promise.reject(new Error('The Markdown pool is closed.'))
       if (!started) {
         started = true
@@ -265,7 +267,8 @@ export function createPool<I = string, O = Doc>(options: PoolOptions = {}): Pool
       /* A queue that is full, or a caller with as many in hand as one may
          have, is told to come back: not lined up for minutes behind it. */
       if (queue.length >= maxQueue) return Promise.reject(new Busy())
-      if (caller !== undefined && (callers.get(caller) ?? 0) >= perCaller) return Promise.reject(new Busy())
+      const cap = Number.isFinite(most) ? Math.min(most, perCaller) : perCaller
+      if (caller !== undefined && (callers.get(caller) ?? 0) >= cap) return Promise.reject(new Busy())
       if (caller !== undefined) callers.set(caller, (callers.get(caller) ?? 0) + 1)
       if (++waiting === 1) hold()
       const done = () => {
@@ -325,11 +328,12 @@ let shared: Pool | null = null
  * Somebody else's Markdown, as the editor's document. Refused with
  * `TooComplex` when a worker could not read it in half a second, or ran
  * out of memory trying; with `Busy` when too much is waiting already, or
- * `caller` — a person, a board — has as much in hand as one may.
+ * `caller` — a person, a board — has as much in hand as one may: four,
+ * or `most` when that is fewer.
  */
-export function readMarkdown(text: string, caller?: string): Promise<Doc> {
+export function readMarkdown(text: string, caller?: string, most?: number): Promise<Doc> {
   shared ??= createPool()
-  return shared.read(text, caller)
+  return shared.read(text, caller, most)
 }
 
 /**

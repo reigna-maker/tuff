@@ -285,6 +285,7 @@ export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings
     agy_path: cli === 'agy' ? cliPath : null,
     grok_path: cli === 'grok' ? cliPath : null,
     cursor_path: cli === 'cursor' ? cliPath : null,
+    opencode_path: cli === 'opencode' ? cliPath : null,
 
     experimental_cursor: cli === 'cursor',
     ...settings,
@@ -300,6 +301,7 @@ export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings
       HOME: tmp(),
       CLAUDE_CONFIG_DIR: '',
       CODEX_HOME: '',
+      XDG_CONFIG_HOME: '',
       TUFF_TOKEN: TOKEN,
       TUFF_RUNNER_NO_SYSTEM_DIRS: '1',
       SHELL: '',

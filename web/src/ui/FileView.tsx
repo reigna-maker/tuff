@@ -20,8 +20,8 @@ import { DOC as W } from '../words/doc.js'
 import { PREVIEW as P } from '../words/preview.js'
 
 /**
- * A file opened over the page — a PDF, a CSV, a Markdown file, a workbook
- * or a Word file — with a way to save it.
+ * A file opened over the page — a PDF, a CSV, a Markdown file, a workbook,
+ * a Word file or plain text — with a way to save it.
  *
  * It opens whole: the file is fetched and read when it is pressed, and the
  * window comes up with it drawn. Only when that takes longer than 400 ms
@@ -125,6 +125,11 @@ function FileView({ name, kind, url, seen, onClose }: Open & { onClose: () => vo
           </div>
         )}
         {seen?.kind === 'word' && <WordPage nodes={seen.nodes} leftOut={seen.leftOut} />}
+        {seen?.kind === 'text' && (
+          <div data-preview-text className="min-h-px flex-1 overflow-auto">
+            <pre className="min-w-max px-8 py-8 font-mono text-sm whitespace-pre text-ink">{seen.text}</pre>
+          </div>
+        )}
         {(seen?.kind === 'tooBig' || seen?.kind === 'failed' || seen?.kind === 'empty') && (
           <div data-preview-none={seen.kind} className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
             <Icon name="doc" size={32} className="text-ink-3" />

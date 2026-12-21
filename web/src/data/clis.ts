@@ -10,6 +10,7 @@ const CLI_NAME: Record<string, string> = {
   gemini: 'Gemini CLI',
   grok: 'Grok Build',
   cursor: 'Cursor',
+  opencode: 'OpenCode',
 }
 export const cliName = (name: string) => CLI_NAME[name] ?? name
 

@@ -32,6 +32,21 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
   copyLabels: (names: string) => `Etiquetas que no se copian: ${names}.`,
   copyUnassigned: (names: string, p: string) => `Sin asignar a ${names}. No están en ${p}.`,
   copyNotCarried: 'Los comentarios, el historial, el tiempo y el sprint se quedan con la original.',
+  copyNotCarriedButComments: 'El historial, el tiempo y el sprint se quedan con la original.',
+  copyComments: 'Copiar también los comentarios',
+  copyCommentsGo: (n: number) =>
+    one(n)
+      ? 'Se copia 1 comentario, con el nombre de su autor. No se notifica a nadie.'
+      : `Se copian ${n} comentarios, con el nombre de sus autores. No se notifica a nadie.`,
+  copyCommentFiles: (n: number) => (one(n) ? 'Se copia 1 archivo de los comentarios.' : `Se copian ${n} archivos de los comentarios.`),
+  copyTooManyComments: 'Hay demasiados comentarios para copiarlos. Copia la tarea sin ellos.',
+  copyCommentsEdited: (n: number) =>
+    one(n)
+      ? '1 comentario editado por otra persona se queda con la original.'
+      : `${n} comentarios editados por otra persona se quedan con la original.`,
+  copyRepeats: 'Se repite como la original. Si la copia la sustituye, cambia la original a «No se repite», o se repetirán las dos.',
+  copyRepeatTime: 'La programación se queda con la original. Vuelve a configurarla en la copia.',
+  copyRepeatDropped: (l: string) => `Llega completada a ${l}, así que no se repetirá.`,
   copyGithubTo: (p: string) => `Se convierte en una issue del repositorio de GitHub de ${p}.`,
   copy: 'Copiar',
   copying: 'Copiando…',

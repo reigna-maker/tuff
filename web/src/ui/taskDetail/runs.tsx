@@ -80,6 +80,7 @@ export function failedSaid(r: Run): string | null {
   if (code === 'cli_not_signed_in') return R.notSignedIn
   if (code === 'folder_held') return R.folderHeld
   if (code === 'push_unlocked') return R.pushUnlocked
+  if (code === 'git_too_old') return R.gitTooOld
   /* A trial. */
   if (code === 'trial_gave_way') return SCHEDULE.trialGaveWay
   if (code === 'trial_unsupported') return SCHEDULE.trialUnsupported

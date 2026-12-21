@@ -51,6 +51,8 @@ export const RUNS: Words<typeof en.RUNS> = {
   folderHeld: 'Նախորդ գործարկումը փոխել է դրա թղթապանակի մի ֆայլ, որն ինքնուրույն բաներ է գործարկում։ Ստուգեք այն այդ համակարգչում',
   pushUnlocked:
     'Այդ համակարգչի git-ի կարգավորումները push են անում՝ շրջանցելով runner-ի արգելքը, ուստի գործարկումը չսկսվեց։ Հեռացրեք այնտեղ pushInsteadOf-ը կամ pushurl-ը, կամ հաստատեք push-ը',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: 'Այդ համակարգչի git-ը 2.38-ից հին է, ուստի գործարկումը չսկսվեց։ Թարմացրեք git-ը այնտեղ, ապա նորից փորձեք',
   cliMissing: (cli: string, machine: string | null) => (machine ? `Տեղադրված չէ՝ ${cli}, սարք՝ ${machine}` : `Տեղադրված չէ՝ ${cli}`),
   cliBroken: (cli: string, machine: string | null) =>
     machine ? `Տեղադրված է, բայց չի գործարկվում՝ ${cli}, սարք՝ ${machine}` : `Տեղադրված է, բայց չի գործարկվում՝ ${cli}`,

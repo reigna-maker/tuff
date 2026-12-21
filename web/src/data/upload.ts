@@ -14,6 +14,8 @@
 import { createContext } from 'react'
 import { stored } from './api.js'
 import { boardSays, boardSecret } from './boardApi.js'
+import { onASharedBoard } from './sharedBoard.js'
+import { TEXT_NAME, headOf } from './pasted.js'
 
 /** A file already sent, waiting to be part of what is written. */
 export type Attached = {
@@ -34,6 +36,8 @@ export type Attached = {
   pixelWidth?: number
   pixelHeight?: number
   blur?: string
+  /** A text file's first lines, for its card. */
+  head?: string
   /** Kept on this machine for the tile it waits on, and never sent: what it
       was called while it went up, and how big it is. */
   key?: string
@@ -50,7 +54,11 @@ export type Attached = {
  * body, on the attachment node, so every reader draws them at once with
  * nothing to ask for: under a kilobyte.
  */
-export type Measured = { pixelWidth?: number; pixelHeight?: number; blur?: string }
+export type Measured = { pixelWidth?: number; pixelHeight?: number; blur?: string; head?: string }
+
+/* The most of a text file read for its first lines: a few lines' worth,
+   never the whole of a big log. */
+const HEAD_BYTES = 4096
 
 export async function measure(file: File): Promise<Measured> {
   const kind = kindOf(file.type)
@@ -63,6 +71,16 @@ export async function measure(file: File): Promise<Measured> {
       return blur ? { ...out, blur } : out
     }
     if (kind === 'video') return await firstFrame(file)
+    /* A text file's first lines travel with it as a picture's glance does,
+       so its card shows its start with nothing to fetch.
+       Not UTF-8, or no words: none. */
+    if (TEXT_NAME.test(file.name)) {
+      const bytes = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer())
+      if (bytes.includes(0)) return {}
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: true })
+      const head = headOf(text)
+      return head ? { head } : {}
+    }
   } catch {
     // A format the browser cannot read here is drawn as it always was.
   }
@@ -172,6 +190,11 @@ export function uploadsTo(home: string): string {
 export const UploadInto = createContext<string | null>(null)
 
 export async function upload(projectId: string, file: File, watch?: Watch): Promise<Attached | null> {
+  /* Nothing is sent from a board read by its link: the visitor's own
+     session, if this browser has one, is not who is looking at it.
+     Uploads go round `api()`, which refuses
+     everything there, so they are refused here too. */
+  if (onASharedBoard()) return null
   const form = new FormData()
   form.append('file', file)
   /* On a board: pictures only, to the board's own route, with its secret. */
@@ -255,6 +278,7 @@ export async function upload(projectId: string, file: File, watch?: Watch): Prom
 const LONGEST = 1600
 
 export function showLater(fileId: string, file: File): void {
+  if (onASharedBoard()) return
   if (kindOf(file.type) !== 'image' || /gif|svg/.test(file.type)) return
   void copyForShowing(file)
     .then((copy) => {

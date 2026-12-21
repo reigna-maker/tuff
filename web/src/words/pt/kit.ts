@@ -1,5 +1,6 @@
 import type * as en from '../kit.js'
 import type { Words } from '../../data/words.js'
+import { count, one } from './grammar.js'
 
 export const KIT: Words<typeof en.KIT> = {
   backlog: 'Backlog',
@@ -48,6 +49,8 @@ export const KIT: Words<typeof en.KIT> = {
   minutes: (n: number) => `${n} min`,
   hours: (h: number, m: number) => (m ? `${h} h ${m} min` : `${h} h`),
   noOne: 'Ninguém',
+  loadOf: (open: number, late: number) =>
+    `${one(open) ? '1 aberta' : `${count(open)} abertas`}${late ? ` · ${one(late) ? '1 atrasada' : `${count(late)} atrasadas`}` : ''}`,
   agent: 'Agente',
   agentAwaySince: (when: string) => `Agente · ausente desde ${when}`,
   agentNotYet: 'Agente · ainda não conectado',
@@ -77,6 +80,9 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${from.slice(8)}/${from.slice(5, 7)}–${to.slice(8)}/${to.slice(5, 7)}`,
   uploading: (name: string) => `Enviando ${name}`,
   removeNamed: (name: string) => `Remover ${name}`,
+  nLines: (n: number) => `${count(n)} ${one(n) ? 'linha' : 'linhas'}`,
+  pasteAsText: 'Colar como texto',
+  pastedText: 'Texto colado',
   couldNotSendCode: 'Não foi possível enviar o código. Tente novamente.',
   sixDigitCode: 'Código de 6 dígitos',
   sendAgain: 'Reenviar',

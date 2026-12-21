@@ -62,7 +62,9 @@ is what fits beside them.
 - The name opens their page (`/members/:actorId`); the bubble, shown on
   hover and to the keyboard, opens a direct conversation with them. Not on
   your own row.
-- Ordered by name. Past eight people a field finds somebody by name or
+- People first, then agents, each ordered by name — on the head's faces
+  and in the list alike (: an agent first read as the team being
+  agents). Past eight people a field finds somebody by name or
   title, focused when the list opens.
 - A popover over the room, not a screen: it is glanced at and shut.
 

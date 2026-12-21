@@ -491,6 +491,27 @@
      rather than as a grey highlight on red words. */
   --danger-wash: color-mix(in srgb, var(--danger) 12%, transparent);
   /*
+   * Reports' charts. Every value here
+   * was run through the data-viz palette validator against the panel and
+   * the surface of both themes, and is held to it: a chart's colour is
+   * computed, not chosen by eye.
+   *
+   * The workload is one bar a person split by when the work is due:
+   * overdue in the danger red, the status it is; this week in the accent,
+   * later a lighter step of the same blue (an order, so one hue lighter);
+   * no date the quiet grey. Finished and new are a pair of columns a
+   * week, the accent and an orange: blue and orange are the pair every
+   * kind of colour vision tells apart, and the grey they were first read
+   * as one series. The next two weeks are columns of the accent alone, a
+   * count a day with no series to tell apart.
+   */
+  --chart-overdue: var(--danger);
+  --chart-week: var(--accent);
+  --chart-later: #73a6ef;
+  --chart-quiet: #aeaeb2;
+  --chart-done: var(--accent);
+  --chart-added: #e08002;
+  /*
    * A pull request's state, in GitHub's own colours.
    * Not the theme's: somebody who works in GitHub all day reads green as
    * open and purple as merged before they read the word, and a product that
@@ -818,7 +839,7 @@
  * The Latin face first, so a name, a number or a handle stays the face the
  * product is drawn in, and then the system's own face for the script, by
  * the page's language: a Han character is drawn differently in simplified
- * Chinese, traditional Chinese and Korean, and a browser left to choose
+ * Chinese, traditional Chinese, Korean and Japanese, and a browser left to choose
  * picks by its own language, not the page's. On a Mac, then Windows, then
  * Linux's Noto or Source Han — nothing downloaded. No tracking: the
  * negative letter-spacing that tightens Latin text crowds ideographs.
@@ -835,9 +856,26 @@ html:lang(ko) {
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic',
     'Noto Sans CJK KR', 'Source Han Sans K', system-ui, 'Segoe UI', sans-serif;
 }
+/*
+ * Hindi, in Devanagari, the same way: the Latin face first, then the
+ * system's Devanagari — Kohinoor Devanagari, which macOS and iOS draw
+ * Hindi in, then Windows's Nirmala UI and Noto on Android and Linux. No
+ * tracking either: letters spaced apart break the headline (शिरोरेखा)
+ * that joins a word's letters into one.
+ */
+html:lang(hi) {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Kohinoor Devanagari',
+    'Devanagari Sangam MN', 'Nirmala UI', 'Noto Sans Devanagari', system-ui, 'Segoe UI', sans-serif;
+}
+html:lang(ja) {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
+    'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Source Han Sans JP', system-ui, 'Segoe UI', sans-serif;
+}
 html:lang(zh-CN),
 html:lang(zh-TW),
-html:lang(ko) {
+html:lang(ko),
+html:lang(hi),
+html:lang(ja) {
   --track-body: 0;
   --track-title: 0;
   --track-display: 0;
@@ -845,6 +883,18 @@ html:lang(ko) {
 /* Korean breaks between words, as English does, not inside one. */
 html:lang(ko) {
   word-break: keep-all;
+}
+/* Japanese has no spaces and breaks between any two characters, as it is
+   written — but by its own rules: never before a small kana, a long-vowel
+   mark or a closing bracket, never after an opening one. */
+html:lang(ja) {
+  line-break: strict;
+}
+/* A headline is broken between phrases, not inside a word: "ひと / つ" read
+   as two words. Chromium finds the phrases; other browsers keep
+   the rule above. */
+html:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
 }
 
 @layer base {
@@ -1229,6 +1279,16 @@ html:lang(ko) {
   button:disabled {
     opacity: 0.5;
     cursor: default;
+  }
+  /*
+   * Except a value's face that the reader may not change — whose it is, its
+   * list, its priority, its labels, its dates, on a card, a row or a task
+   * read without the right to write it, or on a board shared to the web.
+   * That is no control waiting to be usable: it is the answer, and a face
+   * at half strength reads as somebody who is away.
+   */
+  button:disabled[data-reads] {
+    opacity: 1;
   }
   button:disabled:active {
     transform: none;
@@ -1705,6 +1765,10 @@ html:lang(ko) {
   --danger: #ff453a;
   --today: #ff453a;
   --on-today: #ffffff;
+  /* Reports' charts, stepped for the dark: the later blue darker rather
+     than lighter, as an order reads away from the ground here. */
+  --chart-later: #256498;
+  --chart-quiet: #636368;
   --gh-open: #3fb950;
   --gh-merged: #ab7df8;
   --gh-closed: #f85149;
@@ -4178,17 +4242,248 @@ aside[data-moving] > [data-fluid] {
  * picker, and on a task row while it works there (`data-live`). A blink
  * every five seconds, a breath of one unit, the antenna's light. Transform
  * and opacity only, and for anybody who asked for less motion, nothing.
+ *
+ * No disc: the head's own silhouette is the picture, its shadow drawn in
+ * the art, so it is not clipped to a circle and stands on whatever is
+ * under it. Where faces overlap in a stack, the stack gives it a disc of
+ * its own ground (`.af-stack`). It turns (`ui/kit/faceLife.ts`) by moving
+ * its layers' `transform` attributes, which this sheet never animates.
  */
 .af {
   display: inline-block;
   flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
+  position: relative;
 }
 .af svg {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+/* The room the add window is centred in — `Dialog`'s `stage`. On a
+   phone it hangs from where a large window opens, so the keys coming up
+   take room from its foot and never move its top. */
+[data-staged-room] {
+  --staged-h: min(720px, calc(var(--app-h) - var(--keys-dock) - var(--above) - 32px));
+  height: calc(var(--app-h) - var(--keys-dock));
+  padding-top: var(--above);
+  align-items: center;
+}
+/* On a phone it is a sheet as tall as what can be seen — the visual
+   viewport, `--app-h`, which the keys take their share of — standing
+   from where that starts (`--vv-top`), so its foot is always above the
+   keys. With the keys up the stage gives the step its room: the picture
+   goes and the band is only what is typed in on it, the agent's name, so
+   the field being written in and the foot's buttons both stay in sight
+   (the author, on an iPhone). */
+@media (max-width: 639px) {
+  [data-staged-room] {
+    --staged-h: calc(var(--app-h) - var(--keys-dock) - var(--above) - var(--dialog-top) - 16px);
+    top: var(--vv-top, 0px);
+    padding-top: calc(var(--above) + var(--dialog-top));
+    align-items: flex-start;
+  }
+  :root[data-keyboard] [data-stage-band] {
+    height: auto;
+  }
+  :root[data-keyboard] [data-stage-band] :is([data-stage-picture], [data-invite-stage], [data-face-cluster], [data-add-layer][aria-hidden]) {
+    display: none;
+  }
+}
+/* The add window's grounds, as the author drew it: Apple's
+   grouped list — the window on the darkest ground, the stage and every
+   box in it (the ways in, the projects, a field, a token) one step up.
+   In the dark #0d0d0d and #1d1d1d, his values; in the light the grouped
+   grey and white. Inside the body `--sunken` is the box's colour, so
+   everything already drawn cut into a surface is drawn raised on this
+   ground instead, with nothing renamed. */
+/* The stage's easter egg: pressed five times in two seconds,
+   the face's eyes are hearts for a moment and a few hearts float up from
+   it. Transform and opacity, once per streak; with less motion asked for,
+   the eyes still swap and nothing moves. */
+.af .af-eyes-off {
+  opacity: 0;
+  transition:
+    transform 400ms var(--ease-out),
+    opacity 150ms steps(3, end);
+}
+.af .af-eyes-back {
+  transition:
+    transform 400ms var(--ease-out),
+    opacity 150ms steps(3, start);
+}
+/* The screen redraws a row at a time, top to bottom, coming and going. */
+.af-love-row {
+  animation: af-row-on 1ms steps(1, end) var(--on) both;
+}
+.af-love-off .af-love-row {
+  animation: af-row-off 1ms steps(1, end) var(--off) both;
+}
+.af-love-glow {
+  animation: af-row-on 150ms steps(3, end) both;
+}
+.af-love-off .af-love-glow {
+  animation: af-row-off 150ms steps(3, end) both;
+}
+@keyframes af-row-on {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes af-row-off {
+  to {
+    opacity: 0;
+  }
+}
+[data-love-heart] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px var(--eye));
+  animation: af-heart-up 1100ms var(--ease-out) forwards;
+}
+@keyframes af-heart-up {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x0), 0) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x1), var(--y1)) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af .af-eyes-off,
+  .af .af-eyes-back {
+    transition: none;
+  }
+  .af-love-row,
+  .af-love-glow,
+  .af-love-off .af-love-row,
+  .af-love-off .af-love-glow {
+    animation: none;
+  }
+  .af-love-off {
+    display: none;
+  }
+  [data-love-heart] {
+    display: none;
+  }
+}
+/* The pile of faces on the add window's first step: each piece casts a
+   soft shadow on the ones behind it, so the pile reads as one thing in
+   one light. */
+[data-face-cluster] .af-piece {
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.16));
+}
+:root[data-theme='dark'] [data-face-cluster] .af-piece {
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.4));
+}
+/* What is chosen among faces and colours: a ring in the ink and, behind
+   a face, a faint disc of it — the accent is kept for the keyboard's
+   focus ring. */
+:root {
+  --pick-ring: var(--ink);
+  --pick-fill: color-mix(in oklch, var(--ink) 6%, transparent);
+}
+[data-staged] {
+  --staged-ground: var(--n-2);
+  --staged-group: #ffffff;
+}
+/*
+ * A quiet control on the page's own ground rather than on a panel. The
+ * dark ground and the dark control are one #111111, so the audit log's
+ * filters, which stand above its panel, had no shape at all: two words and
+ * two arrows. There they take the panel's grey, a step up from the ground,
+ * as the same control on a panel is a step down from it.
+ */
+:root[data-theme='dark'] [data-on-ground] {
+  --control: var(--card);
+}
+
+:root[data-theme='dark'] [data-staged] {
+  --staged-ground: #0d0d0d;
+  --staged-group: #1d1d1d;
+}
+[data-staged-body] {
+  --sunken: var(--staged-group);
+  --control: var(--staged-group);
+  --picker-ground: var(--staged-ground);
+}
+/* Each tab's glyph took 20 more, and in French, Armenian and Russian
+   the pair ran under the close: the words' sides and the gap to the glyph
+   give the room back, so every language keeps glyph and word — on a
+   phone smaller still. */
+/* The add window's two tabs: a small glyph and room each side of the word,
+   inside each tab; the track keeps its four on every side (the author). A language whose words need the room takes it back a step at
+   a time (`data-fit`, measured in `Dialog`) before anything reaches the
+   close. */
+[data-stage-head] [data-fluid] button {
+  padding-inline: 16px;
+  gap: 8px;
+}
+@media (max-width: 639px) {
+  [data-stage-head] [data-fluid] button {
+    padding-inline: 12px;
+    gap: 4px;
+    font-size: 13px;
+  }
+}
+[data-stage-head][data-fit='tight'] [data-fluid] button {
+  padding-inline: 8px;
+  gap: 4px;
+}
+[data-stage-head][data-fit='tighter'] [data-fluid] button {
+  padding-inline: 4px;
+  gap: 4px;
+}
+/* The name on the add window's stage is a field from the first frame:
+   filled on the band, a line round it under a pointer, the accent's ring
+   while it is typed in. Only colours change — the field never moves. */
+[data-stage-name] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  outline: none;
+  transition: box-shadow 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-stage-name]:hover {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+}
+[data-stage-name]:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* An LED's cells are finer than a pixel under 64: there the eye is lit
+   whole, which is what the cells add up to from far off. */
+.af[data-small] .af-led {
+  opacity: 0;
+}
+.af[data-small] .af-led-base {
+  opacity: 1;
+}
+/* Dozing: its eyes close, slowly, and open again the same way. */
+.af .af-eyes {
+  transition: transform 400ms var(--ease-out);
+}
+.af[data-asleep] .af-eyes {
+  transform: scaleY(0.12);
+}
+.af[data-asleep] .af-hdr {
+  opacity: 0;
+}
+/* In an overlapping stack, a face is set on a disc of the ground it is
+   on, so the one behind does not show through its outline and the ring
+   between them still reads. */
+.af-stack .af {
+  border-radius: 50%;
+  background: var(--af-ground, var(--panel));
 }
 .af .af-body,
 .af .af-eyes,
@@ -4205,9 +4500,14 @@ aside[data-moving] > [data-fluid] {
   transform-box: view-box;
   transform-origin: 24px 24px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .af .af-eyes {
+    transition: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   @media (hover: hover) and (pointer: fine) {
-    .af:hover .af-eyes {
+    .af:not([data-asleep]):hover .af-eyes {
       animation: af-blink 240ms var(--ease-out);
     }
     .af:hover .af-body {

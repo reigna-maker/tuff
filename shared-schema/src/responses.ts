@@ -170,9 +170,18 @@ export const PersonInWorkspace = z.object({
   may_invite_people: z.boolean().nullable().optional(),
   sees_members: z.boolean().optional(),
   invites_people: z.boolean().optional(),
+  /** And about Reports: null follows the person's Members answer.
+      The `may_*` words reach only the owner, who
+      says them; everybody reads the `sees_*` answers. */
+  may_see_reports: z.boolean().nullable().optional(),
+  sees_reports: z.boolean().optional(),
   /** Connecting agents: the owner's word about this person, and the answer. */
   may_connect_agents: z.boolean().optional(),
   connects_agents: z.boolean().optional(),
+  /** A client the team works for, as the owner said: left out of Reports'
+      people, and a member in every other way. Sent to everybody; false for
+      an agent. */
+  client: z.boolean().optional(),
   /** An agent, not a person: drawn apart, takes no seat. */
   agent: z.boolean().optional(),
   /** An agent's last visit, sent for agents only — a task it has in progress shows it working while it keeps coming. */
@@ -275,7 +284,27 @@ export const ProjectInList = Project.partial({
   agent_skills: z
     .array(z.object({ id: Uuid, number: z.number().int().nullable(), name: z.string(), about: z.string().nullable() }))
     .optional(),
+  /** Its board on the web by link, or null when it is not.
+      `token` only to whoever may take it off the web (`project.unshare`),
+      null to everybody else; `password` whether one is asked. Absent from a
+      server before migration 508. */
+  public_board: z
+    .object({ token: z.string().nullable(), password: z.boolean() })
+    .nullable()
+    .optional(),
 })
+
+/**
+ * The 👍 on a task. How many, who in the order they
+ * voted, and their names beside them, as a reaction says its `actors` and
+ * `names`. On every task a list, a write or `GET /api/tasks/:id` answers;
+ * optional, so an answer from a server before migration 486 decodes.
+ */
+const TaskVoteFields = {
+  votes: z.number().int().optional(),
+  voter_ids: z.array(Uuid).optional(),
+  voter_names: z.array(z.string()).optional(),
+}
 
 /** A task as a list answers it: the row, with the names it is read beside. */
 export const TaskInList = Task.partial({
@@ -286,6 +315,7 @@ export const TaskInList = Task.partial({
 }).extend({
   author_name: z.string().optional(),
   author_avatar_url: SignedLink.nullable().optional(),
+  ...TaskVoteFields,
 })
 
 /** A message, with its author's face — `docs/specs/avatar.md`. */
@@ -379,6 +409,12 @@ export const CommentOnObject = Comment.partial({
   /** A note: written for people, or for an agent to read later, it woke no
       agent. Absent from a server from before it. */
   note: z.boolean().optional(),
+  /** Copied with its task from another task:
+      its author's words, said there, fixed. Absent before migration 503. */
+  copied: z.boolean().optional(),
+  /** The handle of the task it was copied from, like `ACM-41` — null for a
+      reader who cannot read that task, and on every comment not copied. */
+  copied_from: z.string().nullable().optional(),
   /** On words in a document: the words as they were when it was said, and
       whether the thread is settled.
       Null on every other comment. */
@@ -779,6 +815,33 @@ export const Instance = z.object({
 })
 export type ServerRelease = z.infer<typeof ServerRelease>
 export type ServerVersion = z.infer<typeof ServerVersion>
+/**
+ * Whether a server of one's own is working, for its owners —
+ * `GET /api/instance/health`.
+ * Booleans, times and words only: never a path, a bucket, an environment
+ * value or an address.
+ */
+export const InstanceHealth = z.object({
+  /** The worker's last beat (once a minute) and its last clear-out (hourly). */
+  worker: z.object({
+    seen_at: z.string().nullable(),
+    cleared_at: z.string().nullable(),
+    /** Seen in the last three minutes, by the database's clock. */
+    alive: z.boolean(),
+    /** Cleared out in the last two hours. */
+    clearing: z.boolean(),
+  }),
+  /** A probe that saves, reads back and deletes a few bytes, and which step failed, if any. */
+  storage: z.object({
+    kind: z.enum(['disk', 'bucket']),
+    failed: z.enum(['write', 'read', 'remove']).nullable(),
+  }),
+  /** `APP_URL` against the origin the page sent in `?origin=`; `unset` only off production. */
+  app_url: z.enum(['same', 'other', 'unset']),
+  /** Whether the newest migration this build carries has run. */
+  database: z.object({ current: z.boolean() }),
+})
+export type InstanceHealth = z.infer<typeof InstanceHealth>
 /** `POST /api/instance/test-letter`: whether the letter left, and whether mail is set up at all. */
 export const InstanceLetter = z.object({ sent: z.boolean(), mail: z.boolean() })
 
@@ -1025,10 +1088,14 @@ export const TaskInProject = z.object({
   waiting_on: z.array(z.string()).optional(),
   /** How it repeats, or null. */
   repeat: Repeat.nullable().optional(),
+  /** Whether the next one opens on its date, and the day it does. */
+  repeat_on_date: z.boolean().optional(),
+  repeat_opens_on: z.string().nullable().optional(),
   /** The time on its repeat, who set it and the next run. */
   repeat_at: RepeatAt.nullable().optional(),
   repeat_by: Uuid.nullable().optional(),
   repeat_run_at: z.string().nullable().optional(),
+  ...TaskVoteFields,
 })
 /** One *blocked by* between two tasks of a project: `task_id` waits on
  *  `blocked_by`. */
@@ -1345,6 +1412,15 @@ export const TaskInDetail = Task.partial({
   /** The sprint it is in. */
   cycle_id: Uuid.nullable().optional(),
   decided_at: z.string().nullable().optional(),
+  ...TaskVoteFields,
+  /** Each emoji on it once, with who put it there and their names in the
+      same order, in the order they first arrived — a comment's reactions,
+      on the task. The plain 👍 among them is its vote, read from the same
+      rows as `votes`. On `GET /api/tasks/:id`; absent from a server before
+      migration 493. */
+  reactions: z
+    .array(z.object({ emoji: z.string(), actors: z.array(z.string()), names: z.array(z.string()).optional() }))
+    .optional(),
 })
 
 /** Time logged on something, with who logged it. */
@@ -1702,6 +1778,8 @@ export const RunnerPresence = z.object({
  */
 export const RunnerHelloAnswer = z.object({
   stop: z.array(Uuid),
+  /* The agent's switch to push, merge and delete branches without asking, as it is now: off, a run started with it on is held again. */
+  git_without_asking: z.boolean().optional(),
   messages: z
     .array(z.object({ id: Uuid, run_id: Uuid, by_name: z.string(), text: z.string(), link: z.string().nullable() }))
     .optional(),
@@ -1767,6 +1845,14 @@ export const RunnerRun = z.object({
    * Absent from a server from before it.
    */
   allowed: z.array(z.string()).optional(),
+  /**
+   * Whether the agent's switch lets this run push, merge pull requests
+   * and delete branches without asking — the runner starts it as one a
+   * person approved all three for. Read from the agent's own row as the
+   * run is taken; false on a trial. Absent from
+   * a server before migration 504.
+   */
+  git_without_asking: z.boolean().optional(),
   /**
    * What the agent is told to read, read when the run is taken:
    * its own
@@ -1883,6 +1969,8 @@ export const TaskRead = z.object({
     .optional(),
   /** The incoming webhook that made it, or null. Absent from a server before migration 454. */
   from_hook: TaskFromHook.nullable().optional(),
+  /** What GitLab or Gitea says about it. Absent from a server before migration 489. */
+  forge: z.object({ changes: z.array(z.lazy(() => ChangeOnTask)) }).optional(),
 })
 
 /** A pull request that names a task, as GitHub last said it stands. */
@@ -1930,6 +2018,33 @@ export const PullOnTask = z.object({
   deploys: z.array(z.lazy(() => PullDeploy)).optional(),
 })
 export type PullOnTask = z.infer<typeof PullOnTask>
+
+/**
+ * A merge request (GitLab) or pull request (Gitea) that names a task, as
+ * the host last said it stands. Its words are
+ * strings, so a host or a state added later decodes.
+ */
+export const ChangeOnTask = z.object({
+  /** `gitlab` or `gitea`. */
+  host: z.string(),
+  /** GitLab's `!7`, Gitea's `#7`: the number, without its mark. */
+  number: z.number().int(),
+  title: z.string(),
+  url: z.string(),
+  /** `open`, `closed` or `merged`. */
+  state: z.string(),
+  draft: z.boolean(),
+  /** `requested`, `approved`, `changes`, or none yet. */
+  review: z.string().nullable(),
+  /** `pending`, `success`, `failure`, or none reported. */
+  checks: z.string().nullable(),
+  author_login: z.string().nullable(),
+  head_ref: z.string().nullable(),
+  /** Whether it says it closes the task — "Fixes RED-12". */
+  closes: z.boolean(),
+  repo_name: z.string(),
+})
+export type ChangeOnTask = z.infer<typeof ChangeOnTask>
 
 /** One environment's latest deploy of a merged pull request. */
 export const PullDeploy = z.object({
@@ -2000,7 +2115,7 @@ export type PullMerged = z.infer<typeof PullMerged>
  */
 export const NotificationInInbox = z.object({
   id: Uuid,
-  /** Why it is here: `mentioned`, `assigned`, `subscribed`, `due`, `replied`, `posted`, `joined`, `added`, `shared`, `reminder`, `unblocked`, `asked`, `unsent`, `deploy_failed`, `signed_in`. */
+  /** Why it is here: `mentioned`, `assigned`, `subscribed`, `due`, `replied`, `posted`, `joined`, `added`, `shared`, `reminder`, `unblocked`, `asked`, `unsent`, `deploy_failed`, `signed_in`, `calendar_link_made`, `calendar_link_stopped`. */
   reason: z.string(),
   object_type: z.string(),
   object_id: Uuid,
@@ -2631,6 +2746,168 @@ export const TimeLogPage = z.object({
 export type TimeLogEntry = z.infer<typeof TimeLogEntry>
 export type TimeLogPage = z.infer<typeof TimeLogPage>
 
+/**
+ * Reports — `GET /api/overview`. The dashboard
+ * (`?view=dashboard`, the default) is one answer for the whole page: the
+ * five numbers, the workload, the weeks, the projects and the next two
+ * weeks. Every other view is a list of tasks, a page at a time.
+ */
+/** Open work split by when it is due, as the workload bar draws it. */
+const ReportLoad = {
+  /** Open and due before the reader's today. */
+  overdue: z.number().int(),
+  /** Due from today to the end of the reader's week (Monday first). */
+  this_week: z.number().int(),
+  /** Due after this week. */
+  later: z.number().int(),
+  /** No due date. */
+  undated: z.number().int(),
+}
+/** One person's open work across every project the reader can see. */
+export const ReportPerson = z.object({
+  actor_id: Uuid,
+  name: z.string(),
+  /** An agent, listed only while it holds open work. */
+  agent: z.boolean(),
+  /** Everything open on them: the four parts below added up. */
+  open: z.number().int(),
+  ...ReportLoad,
+})
+/** One open task in a list. */
+export const ReportTask = z.object({
+  id: Uuid,
+  number: z.number().int(),
+  title: z.string(),
+  /** `YYYY-MM-DD`, or null for undated. */
+  due_on: z.string().nullable(),
+  /** `YYYY-MM-DD` in the reader's zone — only in `done`. */
+  done_on: z.string().nullable().optional(),
+  project_id: Uuid,
+  project_name: z.string(),
+  project_key: z.string(),
+  assignee_ids: z.array(Uuid),
+  /** The mark of the list it is in. */
+  icon: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
+  /** Whether the reader may give it to somebody — editing it, decided in
+      `can()` as `PATCH /tasks/:id` decides it. Reports' queue drags only
+      what this says yes to. */
+  may_assign: z.boolean().optional(),
+})
+/** Who a task in a project on this page may be given to: its people who
+    joined, and the owner, who is on every project — as `PATCH /tasks/:id`
+    asks of an assignee. */
+export const ReportProjectPeople = z.object({
+  project_id: Uuid,
+  actor_ids: z.array(Uuid),
+})
+/** How much is on one person, for the assign menu: open tasks and how many
+    of them are late. Only somebody with anything open is listed. */
+export const ReportLoadOf = z.object({
+  actor_id: Uuid,
+  open: z.number().int(),
+  overdue: z.number().int(),
+})
+/** A week of the last eight: the seven days ending `to`, oldest first. */
+export const ReportWeek = z.object({
+  from: z.string(),
+  to: z.string(),
+  /** Tasks finished in it. */
+  done: z.number().int(),
+  /** Tasks made in it, and still there. */
+  added: z.number().int(),
+})
+/** An active project: how far it has got, and what is late in it. */
+export const ReportProject = z.object({
+  id: Uuid,
+  name: z.string(),
+  key: z.string(),
+  /** Every task in it, finished or not. */
+  total: z.number().int(),
+  done: z.number().int(),
+  /** Open and due before today. */
+  late: z.number().int(),
+})
+/** A deadline in the next two weeks. */
+export const ReportDeadline = z.object({
+  id: Uuid,
+  number: z.number().int(),
+  title: z.string(),
+  project_id: Uuid,
+})
+export const ReportDay = z.object({
+  day: z.string(),
+  /** Every open task due that day; `tasks` names at most eight of them,
+      by project and number — `?view=day&on=` lists them all. */
+  count: z.number().int(),
+  tasks: z.array(ReportDeadline),
+})
+export const ReportDashboard = z.object({
+  /** The reader's today, and the last day of their week. */
+  today: z.string(),
+  week_ends: z.string(),
+  numbers: z.object({
+    open: z.number().int(),
+    overdue: z.number().int(),
+    /** Days since the oldest overdue task was due; null with none. */
+    oldest_overdue_days: z.number().int().nullable(),
+    this_week: z.number().int(),
+    /** Of this week's, the ones nobody is assigned to. */
+    this_week_unassigned: z.number().int(),
+    unassigned: z.number().int(),
+    /** Of the unassigned, the ones with a due date. */
+    unassigned_dated: z.number().int(),
+    /** Finished in the last seven days, today among them. */
+    done: z.number().int(),
+    /** Finished in the seven days before those. */
+    done_before: z.number().int(),
+  }),
+  /** Everybody, the most open work first. */
+  people: z.array(ReportPerson),
+  /** The open work nobody has, split as a person's is. */
+  unassigned: z.object({ open: z.number().int(), ...ReportLoad }),
+  weeks: z.array(ReportWeek),
+  /** `YYYY-MM-DD`, the reader's day the first of the counted tasks was
+      made; null with none. The weeks are drawn from the one it is in. */
+  started_on: z.string().nullable(),
+  /** Active projects with tasks, the most late first, then the most open. */
+  projects: z.array(ReportProject),
+  /** Today and the thirteen days after it. */
+  days: z.array(ReportDay),
+})
+export const REPORT_VIEWS = [
+  'dashboard',
+  'open',
+  'overdue',
+  'week',
+  'later',
+  'undated',
+  'upcoming',
+  'unassigned',
+  'done',
+  'day',
+  'load',
+] as const
+export const Report = z.object({
+  view: z.enum(REPORT_VIEWS),
+  dashboard: ReportDashboard.optional(),
+  tasks: z.array(ReportTask).optional(),
+  /** A list's: who each of its tasks' projects may give them to. */
+  project_people: z.array(ReportProjectPeople).optional(),
+  next_cursor: z.string().nullable().optional(),
+  /** `view=load`: everybody's open work, for the assign menu. */
+  load: z.array(ReportLoadOf).optional(),
+})
+export type ReportPerson = z.infer<typeof ReportPerson>
+export type ReportTask = z.infer<typeof ReportTask>
+export type ReportLoadOf = z.infer<typeof ReportLoadOf>
+export type ReportProjectPeople = z.infer<typeof ReportProjectPeople>
+export type ReportWeek = z.infer<typeof ReportWeek>
+export type ReportProject = z.infer<typeof ReportProject>
+export type ReportDay = z.infer<typeof ReportDay>
+export type ReportDashboard = z.infer<typeof ReportDashboard>
+export type Report = z.infer<typeof Report>
+
 /** AI spend summed by project, person and client — `GET /api/spend`, or one
     project's with `?project=`. */
 export const SpendByPerson = z.object({
@@ -2773,6 +3050,17 @@ export const InviteRow = z.object({
   /** Mailed to the workspace's own domain, which no longer opens it: it can
       be taken nowhere, and must be sent again. */
   send_again: z.boolean().optional(),
+  /** What it says about the person, as the owner says it on their page;
+      null is the workspace's default — `docs/specs/member-rights.md`,
+      "Said on the invitation". */
+  may_create_projects: z.boolean().nullable().optional(),
+  may_create_channels: z.boolean().nullable().optional(),
+  may_see_members: z.boolean().nullable().optional(),
+  may_invite_people: z.boolean().nullable().optional(),
+  may_see_reports: z.boolean().nullable().optional(),
+  may_connect_agents: z.boolean().nullable().optional(),
+  /** True when the person arrives as a client; null says nothing. */
+  client: z.boolean().nullable().optional(),
 })
 export const InviteList = z.object({ invites: z.array(InviteRow) })
 /**
@@ -2837,6 +3125,27 @@ export const GithubLink = z.object({
   stopped_at: z.string().nullable(),
 })
 export const ProjectGithub = z.object({ link: GithubLink.nullable() })
+
+/**
+ * A project's repository on GitLab or Gitea — `GET /api/projects/:id/forge`,
+ * Which host and repository, who connected it, and
+ * when it stopped (its person can no longer act there). Never the token.
+ * `github` is whether the project has a GitHub repository instead.
+ */
+export const ForgeLink = z.object({
+  host: z.string(),
+  base_url: z.string(),
+  repo_name: z.string(),
+  web_url: z.string(),
+  private: z.boolean(),
+  linked_by: Uuid,
+  linked_by_name: z.string(),
+  created_at: z.string(),
+  stopped_at: z.string().nullable(),
+})
+export const ProjectForge = z.object({ link: ForgeLink.nullable(), github: z.boolean() })
+/** `PUT /api/projects/:id/forge` — connected. */
+export const ForgeConnected = z.object({ host: z.string(), repo_name: z.string(), web_url: z.string() })
 
 /**
  * Slack, as the server holds it for this workspace — `GET /api/slack`,
@@ -2924,6 +3233,107 @@ export const ImportRun = WorkspaceImport.extend({
 export const ImportRuns = z.object({ imports: z.array(ImportRun) })
 
 /**
+ * What another Tuff's archive would add, and whom it puts on which project
+ * with which rights — shown before the press.
+ */
+export const TuffPreview = z.object({
+  /** The archive's workspace: its name and the address it had there. */
+  from: z.string(),
+  from_slug: z.string(),
+  exported_at: z.string(),
+  projects: z.array(
+    z.object({
+      ref: z.string(),
+      name: z.string(),
+      /** The address it will have here: its own when it is free, otherwise the one given. */
+      slug: z.string(),
+      tasks: z.number().int(),
+      posts: z.number().int(),
+      docs: z.number().int(),
+      events: z.number().int(),
+      messages: z.number().int(),
+      people: z.array(z.object({ name: z.string(), email: z.string(), rights: z.array(z.string()) })),
+      /** Already here from an import of the same archive: this one adds to it. */
+      exists: z.boolean(),
+    }),
+  ),
+  /** Too much to read through: whom its tasks assign is at least the people listed. */
+  partial: z.boolean(),
+  channels: z.number().int(),
+  /** People of the archive who are in this workspace, by email. */
+  matched: z.number().int(),
+  /** And those who are not, with the projects they were on — at most 500 listed. */
+  absent: z.array(z.object({ name: z.string(), email: z.string(), projects: z.array(z.string()) })),
+  unmatched: z.number().int(),
+  /** What the archive's workspace had that never travels — agents, webhooks, integrations — each a count. */
+  left_behind: z.record(z.string(), z.number().int()),
+})
+/**
+ * One of the person's imports of a Tuff archive — `GET /api/import/tuff`.
+ * Its own door, so `ImportRun`'s sources and states stay what the apps decode.
+ */
+export const TuffImport = z.object({
+  id: Uuid,
+  state: z.enum(['waiting', 'running', 'done', 'failed']),
+  error: z.string().nullable(),
+  created_at: z.string(),
+  finished_at: z.string().nullable(),
+  /** Null until the worker has read the archive through; then what the screen shows before the press. */
+  preview: TuffPreview.nullable(),
+  /** Projects brought whole, of how many. */
+  done: z.number().int(),
+  of: z.number().int(),
+  report: ImportReport,
+  /** People of the archive invited after it came, by the press that does that. */
+  invited: z.number().int(),
+})
+export const TuffImports = z.object({ imports: z.array(TuffImport) })
+/** An archive uploaded and checked, waiting for the worker's reading and then for its press. */
+export const ImportWaiting = z.object({ id: Uuid })
+/** Invitations sent to the archive's people who are not here — `POST /api/import/tuff/:id/invite`. */
+export const TuffInvited = z.object({
+  /** Invited and mailed. */
+  invited: z.number().int(),
+  skipped: z.number().int(),
+  /** Invitations made past what the mail may send now: on the Members screen to send again, not counted as invited. */
+  not_sent: z.number().int(),
+})
+
+/** A file an export could not hold. */
+export const ExportLeftOut = z.object({
+  ref: z.string(),
+  name: z.string(),
+  size: z.number().nullable(),
+  why: z.enum(['too_large', 'missing']),
+})
+/**
+ * One of the owner's exports of the whole workspace — `GET /api/workspace/exports`.
+ * Never the archive's key: a link to it is `POST /api/workspace/exports/:id/link`.
+ */
+export const WorkspaceExport = z.object({
+  id: Uuid,
+  state: z.enum(['running', 'ready', 'failed', 'expired']),
+  size: z.number().nullable(),
+  counts: z.record(z.string(), z.number()),
+  left_out: z.array(ExportLeftOut),
+  error: z.string().nullable(),
+  created_at: z.string(),
+  finished_at: z.string().nullable(),
+  expires_at: z.string().nullable(),
+})
+export const WorkspaceExports = z.object({ exports: z.array(WorkspaceExport) })
+/** What an export would hold, and what the owner proves it with — `POST /api/workspace/export { dry: true }`. */
+export const WorkspaceExportFacts = z.object({
+  projects: z.number().int(),
+  people: z.number().int(),
+  asks: z.enum(['password', 'password_and_code', 'code', 'email']),
+})
+/** A link to an export's archive, good for ten minutes and only for its reader. */
+export const WorkspaceExportLink = z.object({ url: z.string(), expires_in: z.number().int() })
+/** An export or an import started — `202 { id }`. */
+export const MoveStarted = z.object({ id: Uuid })
+
+/**
  * A room's history brought from Slack — `POST /api/conversations/:id/import`,
  * Each message's key and the id it was given.
  */
@@ -2931,6 +3341,15 @@ export const MessagesImported = z.object({ ids: z.record(z.string(), Uuid) })
 /** A file a Slack message carried, fetched and kept — `POST /api/conversations/:id/import/file`. */
 export const FileImported = z.object({ id: Uuid, name: z.string(), content_type: z.string(), size: z.number().int() })
 
+/**
+ * The glazes a premade face can be drawn in.
+ * Twelve, by name; none chosen is the face's own. Kept with the face, and
+ * said in its address: `/faces/<id>-<tint>.png`.
+ */
+export const AgentTint = z.enum([
+  'porcelain', 'graphite', 'red', 'orange', 'yellow', 'green', 'mint', 'teal', 'blue', 'indigo', 'purple', 'pink',
+])
+export type AgentTint = z.infer<typeof AgentTint>
 /**
  * An agent in the workspace — `GET /api/agents`, the agents spec and
  * `agent-page.md`: how it is reached (`mcp`, `webhook` or `runner`), who connected it,
@@ -2942,6 +3361,12 @@ export const AgentRow = z.object({
   actor_id: Uuid,
   name: z.string(),
   ...picture,
+  /** The glaze its premade face wears — one of `AgentTint` — or null for
+      the face's own; also in `avatar_url` (`/faces/<id>-<tint>.png`). A
+      string rather than the enum, so a thirteenth glaze one day does not
+      stop an app built before it from reading the list; optional, so an
+      answer from before it still decodes. */
+  avatar_tint: z.string().nullable().optional(),
   reach: z.string(),
   created_by: Uuid,
   created_by_name: z.string(),
@@ -3011,6 +3436,17 @@ export const AgentRow = z.object({
   /** Its memory on each of its projects, the documents the reader can read.
       Absent from a server before migration 420. */
   memory: z.array(AgentMemoryDoc).optional(),
+  /** Whether it pushes, merges and deletes branches without asking.
+      Read by everybody who reads the agent; changed with
+      `PUT /api/agents/:id/git-without-asking`. Absent from a server before migration
+      504, which is off. */
+  git_without_asking: z.boolean().optional(),
+  /** Whether the reader may turn that on (`agent.git_without_asking`: whoever
+      connected it or the owner, in person; an agent reached by runner) and
+      off (`agent.git_without_asking.off`, which an unproved address and a session on
+      a workspace's own domain may too). Absent is no. */
+  can_git_without_asking: z.boolean().optional(),
+  can_git_without_asking_off: z.boolean().optional(),
 })
 export const AgentList = z.object({ agents: z.array(AgentRow) })
 /** A new token for an agent, the old one ended — `POST /api/agents/:id/token`. Said once. */
@@ -3036,8 +3472,8 @@ export const AgentFace = z.enum([
   'blob-1', 'blob-2', 'blob-3', 'blob-4',
   'geo-1', 'geo-2', 'geo-3', 'geo-4',
 ])
-/** `PUT /api/agents/:id/avatar`: wear one of them. */
-export const AgentFacePick = z.object({ preset: AgentFace })
+/** `PUT /api/agents/:id/avatar`: wear one of them, in its own glaze or one of the twelve. */
+export const AgentFacePick = z.object({ preset: AgentFace, tint: AgentTint.nullish() })
 export type AgentFace = z.infer<typeof AgentFace>
 
 /**
@@ -3062,20 +3498,29 @@ export const WorkspaceErasing = z.object({
  * is the index's predicate; one added here and not there is never shown.
  */
 export const AUDIT_TYPES = {
-  sign_ins: ['login', 'register', 'password_changed', 'password_reset', 'email_changed', 'token_issued', 'token_revoked'],
+  sign_ins: [
+    'login', 'register', 'password_changed', 'password_reset', 'email_changed', 'token_issued', 'token_revoked',
+    /* A calendar link made, replaced or turned off. */
+    'calendar_feed_on', 'calendar_feed_off',
+  ],
   people: [
     'invite_created', 'invite_accepted', 'workspace_created', 'people.remove', 'people.leave',
     'project.member.add', 'project.member.remove', 'project.leave',
   ],
   rights: ['people.rights', 'project.member.rights', 'ownership_transferred'],
-  settings: ['workspace.settings'],
+  /* And a board put on the web, taken off, or its password. */
+  settings: ['workspace.settings', 'project.public.on', 'project.public.off', 'project.public.password'],
   deletions: ['project.delete', 'project.restore', 'project.purged', 'workspace.delete', 'workspace.restore'],
   integrations: [
     'slack.connect', 'slack.disconnect', 'github.install', 'github.remove',
     'agent.connect', 'agent.disconnect', 'webhook.create', 'webhook.remove', 'webhook.update', 'agent.reach',
+    /* An agent's switch to push, merge and delete branches without asking. */
+    'agent.git_without_asking',
     'agent_linked', 'agent_unlinked',
     'import.start', 'import.stop', 'import.end',
   ],
+  /* The whole workspace out, and an archive in. */
+  data: ['workspace.export', 'workspace.export.download', 'workspace.import'],
 } as const satisfies Record<string, readonly string[]>
 export type AuditType = keyof typeof AUDIT_TYPES
 export const AuditTypeKey = z.enum(Object.keys(AUDIT_TYPES) as [AuditType, ...AuditType[]])
@@ -3162,7 +3607,11 @@ export const SessionRow = z.object({
   /** A sign-in on this device was told to the others as new in the last week — `docs/specs/new-sign-in.md`. Drawn first, marked. */
   new_sign_in: z.boolean().optional(),
 })
-export const Sessions = z.object({ sessions: z.array(SessionRow) })
+export const Sessions = z.object({
+  sessions: z.array(SessionRow),
+  /** How many calendar links this person has, in every workspace — what signing the others out ends too, asked first when there are any. */
+  calendar_links: z.number().int().optional(),
+})
 
 /** An agent's token — `GET /api/tokens`. Its value is said once, when it is made. */
 export const TokenRow = z.object({
@@ -3429,6 +3878,15 @@ export const TaskChanged = z.object({
   parts: z.array(TaskInProject).optional(),
 })
 
+/** `PUT` and `DELETE /api/tasks/:id/vote`: the task's 👍 after yours went on
+    or came off, and the task as the project's list draws it. */
+export const TaskVoted = z.object({
+  votes: z.number().int(),
+  voter_ids: z.array(Uuid),
+  voter_names: z.array(z.string()),
+  task: TaskInProject.optional(),
+})
+
 /** `POST /api/tasks/:id/run`: the agents on a task with a time woken now,
     and its next run after. */
 export const TaskRunNow = z.object({ ok: z.literal(true), next_run_at: z.string().nullable() })
@@ -3487,6 +3945,26 @@ export const TaskCopied = z.object({
   files: z.number().int(),
   /** Whether that project keeps its tasks as GitHub issues, so the copy becomes one. */
   github_to: z.boolean(),
+  /** The comments on it and its parts the copy can take with `comments: true` —
+      every one the copier reads but an agent's question or approval, one
+      whose words somebody other than its author changed last, and the
+      replies under those. Absent from a server before migration 503. */
+  comments: z.number().int().optional(),
+  /** Comments it cannot take because somebody other than their author
+      changed their words last: they stay with the original. */
+  comments_edited: z.number().int().optional(),
+  /** Files of the original's own project those comments show beyond the
+      description's, copied with them. */
+  comment_files: z.number().int().optional(),
+  /** How many comments were copied: 0 unless asked, and for `dry`. */
+  comments_copied: z.number().int().optional(),
+  /** The repeat rule the copy carries — the original's — or null. */
+  repeat: Repeat.nullable().optional(),
+  /** The original repeats and the copy will not: it lands finished, in a
+      list that finishes its tasks. */
+  repeat_dropped: z.boolean().optional(),
+  /** The original's repeat has a time (`repeat_at`), which stays with it. */
+  repeat_time_left: z.boolean().optional(),
   /** The copy and its parts as that project's list draws them; absent for
       `dry`. */
   tasks: z.array(TaskInProject).optional(),
@@ -3588,6 +4066,115 @@ export const PublicDocument = z.object({
   brand: Brand.nullable().optional(),
 })
 export type PublicDocument = z.infer<typeof PublicDocument>
+
+/**
+ * A project's board on the web, read with no session —
+ * `GET /api/public/boards/:token`. A card
+ * is what the board draws and nothing that belongs to the people around
+ * it: no comments, votes, time or anybody's email.
+ */
+/** A person and a label by name: no id of anybody's or anything's reaches a stranger. */
+export const PublicBoardPerson = z.object({ name: z.string(), avatar_url: SignedLink.nullable() })
+export const PublicBoardLabel = z.object({ name: z.string(), color: z.string().nullable() })
+/**
+ * What a row draws, a card's or a step's — what the app's List, Board and
+ * Timeline order, group and narrow by (migration 511): its place in its
+ * column (`sort_key`, the cursor's half), its priority and its two dates.
+ */
+const PublicBoardRow = z.object({
+  number: z.number().int(),
+  title: z.string(),
+  list_id: Uuid,
+  sort_key: z.string(),
+  due_on: z.string().nullable(),
+  starts_on: z.string().nullable(),
+  completed_at: z.string().nullable(),
+  priority: z.enum(['urgent', 'high', 'medium', 'low']).nullable(),
+  created_at: z.string(),
+  decided_at: z.string(),
+  labels: z.array(PublicBoardLabel),
+  assignees: z.array(PublicBoardPerson),
+})
+export const PublicBoardCard = PublicBoardRow.extend({
+  /** How many steps it has, and how many of them are done. */
+  steps: z.number().int(),
+  steps_done: z.number().int(),
+})
+/** A card's step as a row of its own, under its card's number — `parent`. */
+export const PublicBoardStep = PublicBoardRow.extend({ parent: z.number().int() })
+/**
+ * A column: a list, how many cards it holds, and where its next page
+ * starts — `sort_key|number`, the card at the cut by its number. The
+ * list's id is kept: it is what the next page is asked by.
+ */
+export const PublicBoardList = z.object({
+  id: Uuid,
+  name: z.string(),
+  icon: z.string().nullable(),
+  color: z.string().nullable(),
+  finishes: z.boolean(),
+  /** Drawn narrowed until somebody opens it — Canceled, in a new project. */
+  narrow: z.boolean(),
+  total: z.number().int(),
+  next_cursor: z.string().nullable(),
+})
+export const PublicBoard = z.object({
+  name: z.string(),
+  /** The project's short name, for a card's handle: `WEB` for `WEB-41`. */
+  key: z.string(),
+  /** The project's week: the ISO day it starts on and its weekend's days. */
+  week: z.object({ starts: z.number().int(), weekend: z.array(z.number().int()) }),
+  /**
+   * The project's mark as the sidebar draws it: its picture as a signed
+   * link, else the glyph and the tint (0–9) it chose or its id works out —
+   * worked out on the server, so the id is never sent.
+   */
+  mark: z.object({ icon: z.string(), tint: z.number().int(), url: SignedLink.nullable() }),
+  lists: z.array(PublicBoardList),
+  /** The first page of every column, in the board's order. */
+  tasks: z.array(PublicBoardCard),
+  /** Those cards' steps. */
+  steps: z.array(PublicBoardStep),
+  /** Everybody on a card or a step of the board, and every label on one — what its filters choose from. */
+  people: z.array(PublicBoardPerson),
+  labels: z.array(PublicBoardLabel),
+  /** The workspace's brand where its plan wears one, else null. */
+  brand: Brand.nullable(),
+})
+/** One column's next page — `?list=<id>&cursor=` and, up to 200, `limit` — with its cards' steps. */
+export const PublicBoardPage = z.object({
+  tasks: z.array(PublicBoardCard),
+  steps: z.array(PublicBoardStep),
+  next_cursor: z.string().nullable(),
+})
+/** A card's window: the card, its description for strangers, its steps, and a link for each picture it names. */
+export const PublicBoardTask = z.object({
+  task: PublicBoardCard.omit({
+    steps: true,
+    steps_done: true,
+    sort_key: true,
+    created_at: true,
+    decided_at: true,
+  }).extend({
+    body: z.record(z.string(), z.unknown()).nullable(),
+    list_name: z.string(),
+    steps: z.array(z.object({ title: z.string(), done: z.boolean() })),
+  }),
+  pictures: z.record(z.string(), z.object({ url: SignedLink, display_url: SignedLink.nullable() })),
+})
+/** `PUT /api/projects/:id/public` and `…/public/password`. */
+export const PublicBoardShared = z.object({ token: z.string().nullable() })
+export const PublicBoardPassword = z.object({ password: z.boolean() })
+export type PublicBoardPerson = z.infer<typeof PublicBoardPerson>
+export type PublicBoardCard = z.infer<typeof PublicBoardCard>
+export type PublicBoardStep = z.infer<typeof PublicBoardStep>
+export type PublicBoardLabel = z.infer<typeof PublicBoardLabel>
+export type PublicBoardList = z.infer<typeof PublicBoardList>
+export type PublicBoard = z.infer<typeof PublicBoard>
+export type PublicBoardPage = z.infer<typeof PublicBoardPage>
+export type PublicBoardTask = z.infer<typeof PublicBoardTask>
+export type PublicBoardShared = z.infer<typeof PublicBoardShared>
+export type PublicBoardPassword = z.infer<typeof PublicBoardPassword>
 
 /**
  * A room's incoming webhook, as its settings list it — never its secret,
@@ -3692,6 +4279,92 @@ export type EventInList = z.infer<typeof EventInList>
 export const EventPage = z.object({ events: z.array(EventInList), next_cursor: z.string().nullable() })
 export type EventPage = z.infer<typeof EventPage>
 
+/* ------------------------------------------------------------ the home
+ * A project's home. */
+
+/** Somebody who did something in the project in the last thirty days. */
+export const HomeFace = z.object({ id: Uuid, name: z.string(), avatar_url: SignedLink.nullable() })
+/** A list on the Tasks card, with how many open top-level tasks are in it. */
+export const HomeList = z.object({
+  id: Uuid,
+  name: z.string(),
+  icon: z.string().nullable(),
+  color: z.string().nullable(),
+  finishes: z.boolean(),
+  tasks: Count,
+})
+/** An open task on the Tasks card. */
+export const HomeTask = z.object({
+  id: Uuid,
+  number: z.number().int().nullable(),
+  title: z.string(),
+  list_id: Uuid.nullable(),
+  due_on: z.string().nullable(),
+  assignee_ids: z.array(Uuid),
+})
+/** A message on the Chat card: who said it and its first words, null when
+    it said none (a picture, a file). */
+export const HomeMessage = z.object({
+  id: Uuid,
+  author_id: Uuid.nullable(),
+  author_name: z.string().nullable(),
+  author_avatar_url: SignedLink.nullable(),
+  excerpt: z.string().nullable(),
+  created_at: z.string(),
+})
+/** A row on the Files card: a folder, a document, an upload or a link. */
+export const HomeFile = z.object({
+  id: Uuid,
+  number: z.number().int().nullable(),
+  name: z.string(),
+  kind: z.string(),
+  content_type: z.string().nullable(),
+  mark_icon: z.string().nullable(),
+  mark_tint: z.number().int().nullable(),
+  updated_at: z.string(),
+  /** A picture's copy for showing, signed for this reader; null for anything else, absent from a server before it. */
+  thumb_url: SignedLink.nullable().optional(),
+})
+/** An announcement on its card: who wrote it, when, and its first words. */
+export const HomePost = z.object({
+  id: Uuid,
+  number: z.number().int().nullable(),
+  title: z.string(),
+  excerpt: z.string().nullable(),
+  author_id: Uuid.nullable(),
+  author_name: z.string().nullable(),
+  author_avatar_url: SignedLink.nullable(),
+  created_at: z.string(),
+})
+/** A day with open tasks due on it, and how many. */
+export const HomeDueDay = z.object({ day: z.string(), tasks: Count })
+
+/**
+ * Everything a project's home draws, in one read —
+ * `GET /api/projects/:id/home?from=&to=`. A part is null when its tool is
+ * off; every part is bounded and read as the reader reads the tool.
+ * `faces` is empty unless the reader may read the project's Activity.
+ */
+/** The Tasks card: its lists and the next open tasks. */
+export const HomeTasks = z.object({ lists: z.array(HomeList), next: z.array(HomeTask) })
+/** The room the Chat card is about, as the reader sees it. */
+export const HomeRoom = z.object({ id: Uuid, name: z.string().nullable() })
+/** The Chat card: the project's own room, null when the reader sees none, and its newest lines. */
+export const HomeChat = z.object({ room: HomeRoom.nullable(), messages: z.array(HomeMessage) })
+/** The Calendar card: the days with open tasks due, and the events on the days asked. */
+export const HomeCalendar = z.object({ due: z.array(HomeDueDay), events: z.array(EventInList) })
+export const ProjectHome = z.object({
+  from: z.string(),
+  to: z.string(),
+  faces: z.array(HomeFace),
+  tasks: HomeTasks.nullable(),
+  messages: HomeChat.nullable(),
+  calendar: HomeCalendar.nullable(),
+  files: z.array(HomeFile).nullable(),
+  posts: z.array(HomePost).nullable(),
+})
+export type ProjectHome = z.infer<typeof ProjectHome>
+
 /** One event whole — `GET /api/events/:id`: its notes and who made it. */
 export const EventInDetail = EventInList.omit({ occurrences: true }).extend({
   body: RichText.nullable(),
@@ -3706,3 +4379,32 @@ export type EventRead = z.infer<typeof EventRead>
 /** A change written — `PATCH /api/events/:id`: the event after it. */
 export const EventChanged = z.object({ ok: z.boolean(), event: EventInDetail })
 export type EventChanged = z.infer<typeof EventChanged>
+
+/**
+ * Your calendar link in this workspace, as Settings › Calendar reads it —
+ * `GET /api/me/calendar-feed`. `feed` is
+ * null while there is none; the link itself is never here — it is shown
+ * once, in `CalendarFeedMade`, and only its hash is kept.
+ */
+export const CalendarFeed = z.object({
+  feed: z
+    .object({
+      created_at: z.string(),
+      /** When a calendar app last read it, to fifteen minutes; null until one has. */
+      last_read_at: z.string().nullable(),
+    })
+    .nullable(),
+})
+export type CalendarFeed = z.infer<typeof CalendarFeed>
+
+/**
+ * A link just made or replaced — `POST /api/me/calendar-feed`. `url` is the
+ * `https` address a calendar app subscribes to; `webcal` the same address
+ * for the button that hands it to the device's own calendar. Shown once.
+ */
+export const CalendarFeedMade = z.object({
+  url: z.string(),
+  webcal: z.string(),
+  created_at: z.string(),
+})
+export type CalendarFeedMade = z.infer<typeof CalendarFeedMade>

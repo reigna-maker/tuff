@@ -94,6 +94,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   weekendHint: 'Hari yang ditampilkan sebagai hari libur di kalender dan linimasa.',
   severalOn: 'Beberapa orang dalam satu tugas',
   severalHint: 'Memungkinkan Anda menugaskan tugas kepada lebih dari satu orang.',
+  homeOn: 'Beranda proyek',
+  homeHint: 'Membuka proyek di halaman dengan kartu untuk setiap alat.',
   makeACopy: 'Buat salinan',
   copy: 'Salin',
   copyOf: (name: string) => `Salinan ${name}`,

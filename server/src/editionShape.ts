@@ -260,6 +260,8 @@ export type Edition = {
    * where there are no plans, and the core's own lines are sent.
    */
   planMail: ((language: Tongue) => { took: (where: string) => string; deletedMine: (place: string) => string }) | null
-  /** The worker's loops of its own; `turned` is when the core's last came round. */
-  jobs(w: { turned: () => number }): Job[]
+  /** The worker's loops of its own; `turned` is when the core's last came
+      round, `cleared` when its clear-out last finished a pass (null before
+      the first). */
+  jobs(w: { turned: () => number; cleared: () => number | null }): Job[]
 }

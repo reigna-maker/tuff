@@ -28,10 +28,12 @@ test('the child’s environment: no runner token, and the agent’s token only f
     {
       PATH: '/bin',
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
-      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_COUNT: '2',
       GIT_CONFIG_KEY_0: 'url.tuff-approval-needed-for-git-push::.pushInsteadOf',
       GIT_CONFIG_VALUE_0: '',
-      GIT_CONFIG_PARAMETERS: "'url.tuff-approval-needed-for-git-push::.pushInsteadOf='",
+      GIT_CONFIG_KEY_1: 'safe.bareRepository',
+      GIT_CONFIG_VALUE_1: 'explicit',
+      GIT_CONFIG_PARAMETERS: "'url.tuff-approval-needed-for-git-push::.pushInsteadOf=' 'safe.bareRepository=explicit'",
     },
     'and no claude.ai connector',
   )
@@ -39,12 +41,22 @@ test('the child’s environment: no runner token, and the agent’s token only f
   assert.deepEqual(childEnv(env, 'codex', 'agent'), {
     PATH: '/bin',
     TUFF_AGENT_TOKEN: 'agent',
-    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_COUNT: '2',
     GIT_CONFIG_KEY_0: 'url.tuff-approval-needed-for-git-push::.pushInsteadOf',
     GIT_CONFIG_VALUE_0: '',
-    GIT_CONFIG_PARAMETERS: "'url.tuff-approval-needed-for-git-push::.pushInsteadOf='",
+    GIT_CONFIG_KEY_1: 'safe.bareRepository',
+    GIT_CONFIG_VALUE_1: 'explicit',
+    GIT_CONFIG_PARAMETERS: "'url.tuff-approval-needed-for-git-push::.pushInsteadOf=' 'safe.bareRepository=explicit'",
   })
-  assert.deepEqual(childEnv(env, 'codex', 'agent', { allowed: ['git.push'] }), { PATH: '/bin', TUFF_AGENT_TOKEN: 'agent' })
+  /* A push approved: no lock, and bare repositories still only when named. */
+  assert.deepEqual(childEnv(env, 'codex', 'agent', { allowed: ['git.push'] }), {
+    PATH: '/bin',
+    TUFF_AGENT_TOKEN: 'agent',
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'safe.bareRepository',
+    GIT_CONFIG_VALUE_0: 'explicit',
+    GIT_CONFIG_PARAMETERS: "'safe.bareRepository=explicit'",
+  })
   assert.equal(env.TUFF_AGENT_TOKEN, 'inherited', 'the environment given is not changed')
 })
 

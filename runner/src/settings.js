@@ -14,7 +14,7 @@
  */
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DEFAULT_SERVER, isLocalHost } from './basics.js'
 
@@ -24,6 +24,9 @@ export { DEFAULT_SERVER }
 export const MAX_DIRS = 10
 
 export const MAX_RUNS = 8
+
+/** Each CLI's own copy, as the file names it: checked here and written by install, one list for both. */
+export const PATH_KEYS = ['claude_path', 'codex_path', 'agy_path', 'grok_path', 'cursor_path', 'opencode_path']
 
 export const configPath = (home = homedir()) => join(home, '.config', 'tuff', 'runner.json')
 
@@ -39,6 +42,7 @@ export const FLAGS = {
   'agy-path': { type: 'string' },
   'grok-path': { type: 'string' },
   'cursor-path': { type: 'string' },
+  'opencode-path': { type: 'string' },
   config: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -74,11 +78,19 @@ export function readFile(path) {
 }
 
 /**
+ * Which settings file: `--config` from where the command was given, `~`
+ * as home, else the default. Alone, so `uninstall` can find its service
+ * without a token or anything else in the file.
+ */
+export const settingsFile = ({ values = {}, home = homedir(), cwd = process.cwd() } = {}) =>
+  values.config ? resolve(cwd, expand(values.config, home)) : configPath(home)
+
+/**
  * The settings a run uses, checked. `values` are the parsed flags; `cwd`
  * is where a folder that is not given defaults to.
  */
 export function load({ values = {}, env = process.env, home = env.HOME || homedir(), cwd = process.cwd() } = {}) {
-  const file = values.config ? resolve(cwd, expand(values.config, home)) : configPath(home)
+  const file = settingsFile({ values, home, cwd })
   const f = readFile(file)
 
   if (values.preset === 'trusted') {
@@ -106,6 +118,7 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
     agy_path: values['agy-path'] ?? f.agy_path ?? null,
     grok_path: values['grok-path'] ?? f.grok_path ?? null,
     cursor_path: values['cursor-path'] ?? f.cursor_path ?? null,
+    opencode_path: values['opencode-path'] ?? f.opencode_path ?? null,
     /* Antigravity runs from its direct launch (`agy -p`) for everybody
        from 0.5.0. Over ACP it is still only for somebody who has said
        `"acp"` in the settings file, never because the server asked: its
@@ -135,8 +148,8 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
   }
   s.token = s.token.trim()
 
-  if (!['claude', 'codex', 'agy', 'grok', 'cursor'].includes(s.cli))
-    throw new SettingsError(`--cli is claude, codex, agy, grok or cursor, not ${s.cli}.`)
+  if (!['claude', 'codex', 'agy', 'grok', 'cursor', 'opencode'].includes(s.cli))
+    throw new SettingsError(`--cli is claude, codex, agy, grok, cursor or opencode, not ${s.cli}.`)
   if (s.preset !== 'careful' && s.preset !== 'trusted') throw new SettingsError(`The preset is careful or trusted, not ${s.preset}.`)
 
   const max = Number(s.max)
@@ -150,10 +163,22 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
   } catch {}
   if (!isDir) throw new SettingsError(`The folder ${s.dir} does not exist.`)
 
-  for (const k of ['claude_path', 'codex_path', 'agy_path', 'grok_path', 'cursor_path']) {
+  for (const k of PATH_KEYS) {
     if (s[k] === null) continue
     if (typeof s[k] !== 'string' || !isAbsolute(expand(s[k], home))) throw new SettingsError(`${k} must be an absolute path.`)
     s[k] = expand(s[k], home)
+    /* Held to the rule a copy found on the path is (`cli.js`): a file any
+       user could have replaced is not the person's to run. One that is not
+       there yet is said as missing once the runner looks. */
+    let real
+    try {
+      real = realpathSync(s[k])
+    } catch {
+      continue
+    }
+    for (const q of new Set([s[k], dirname(s[k]), real, dirname(real)])) {
+      if (openToAll(q)) throw new SettingsError(`${k}: ${q} can be changed by any user on this machine. Use a copy only you can write to.`)
+    }
   }
   return s
 }

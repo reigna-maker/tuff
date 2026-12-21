@@ -10,11 +10,17 @@ act on its own.
 
 | | |
 | --- | --- |
-| `x` | take the row, or put it back — `docs/specs/many-at-once.md` |
+| `x` | take the row, or put it back — `docs/specs/many-at-once.md`; with Shift, the run from the last one taken |
 | `s` | where it is: the same ring and menu the row draws |
 | `p` | how urgent: the same mark and menu |
 | `a` | who has it |
+| `l` | its labels — only while something is taken, the row having no control for them |
 | `Enter` | open it |
+
+**While anything is taken the letters open the selection bar's controls
+instead**, and the pick goes to every task taken rather than to the row the
+cursor is on — `many-at-once.md`, "From the keyboard". They pressed the
+row's, so after `x` they changed only the last task taken.
 
 That each letter opens a menu rather than doing something is the rule, not a
 shortcut taken. A letter that acts on its own is a letter somebody presses by
@@ -34,6 +40,10 @@ tabs are drawn: by default `1` Tasks, `2` Chat, `3` Calendar, `4` Files,
 `2` is whatever is second in *this* project, so a project without a chat
 has no hole in its keyboard and nobody learns a different number per
 project. A project carried into another order has its keys in that order, the moment the drag lets go.
+
+**0 opens the project's home**, while the project has it on:
+the key before the tabs, so turning the home on moves
+none of theirs. With the home off `0` does nothing.
 
 **Inside an open menu the digits pick**, which they have always done. The
 two never meet: the tab shortcut stands down while any row menu is open,
@@ -76,6 +86,11 @@ marks — and it appears under the pointer when nobody is on the task, for the
 same reason the priority mark does: a column of empty circles down a list
 nobody has assigned says nothing about any of it.
 
+On Reports, `a` does the same for a task in the queue of what nobody has
+or in a person's opened row: it opens
+the task's face, the menu that says how much is on each person — the
+keyboard's way to do what the drag does.
+
 ## What has no letter, and why
 
 **Dates.** A date wants a calendar, which is a different kind of control from
@@ -88,10 +103,27 @@ folds the parent the cursor is on, → opens it, and ← on a sub-task moves
 the cursor up to its parent. A folded sub-task is not walked. These keys
 page through tasks only while one is open, so on the list they were free.
 
-**Nothing on the board.** There is no cursor to stand on: the arrow keys walk
-a list, and a board is walked with the eye. A task opened from the board
+**Nothing on the board**, until something is taken. There is no cursor to
+stand on: the arrow keys walk a list, and a board is walked with the eye.
+Cards taken with the pointer are answered by the letters as a list's are. A task opened from the board
 is paged through in the board's order all the same — see "Paging through
 an open task" below.
+
+## Deleting
+
+**⌘⌫ deletes** on a project's task list and board — Ctrl+Backspace off a
+Mac, and Delete as well as Backspace. With tasks taken it is the bar's
+Delete, every one of them; with none, it is the Delete in the row's own
+menu, on the row the cursor is on. Soft either way: the toast's Undo and
+⌘Z put them back, as after a press of either (issue #26 on the public
+repository asked for it).
+
+A chord and never a letter. A letter opens a control and does not act on
+its own, and Backspace alone is the key a hand reaches for when it thinks
+it is in a field. Not while a task is open — the row the cursor stands on
+and the task on the screen can be two tasks, and a delete has to be of the
+one somebody is looking at — nor under a menu or a window, nor in a field,
+where ⌘⌫ takes a line of words out.
 
 ## Escape shuts the task, once nothing nearer wants it
 

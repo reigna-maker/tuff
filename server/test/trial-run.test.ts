@@ -146,6 +146,8 @@ test('Try run: offered only where the runner said it can, pressed only by a pers
 test('a trial goes only to a claim that names its CLI, with a token of its own that only reads and dies with the run', async () => {
   const { yuriT, agent, task } = await setUp()
   const before = await taskRow(task)
+  /* Its switch to push, merge and delete branches on: a trial is handed none of it. */
+  await owner`update agent set git_without_asking = true where actor_id = ${agent.id}`
   assert.equal((await send('POST', `/api/tasks/${task}/try`, yuriT)).status, 200)
 
   /* A runner from before trials is never handed one. */
@@ -158,6 +160,7 @@ test('a trial goes only to a claim that names its CLI, with a token of its own t
   assert.equal(run.trial, true)
   assert.match(run.trial_token as string, /^tok_[A-Za-z0-9_-]{20,200}$/)
   assert.deepEqual(run.allowed, [])
+  assert.equal(run.git_without_asking, false)
   assert.equal(run.session_id, null)
   const tok = run.trial_token as string
 

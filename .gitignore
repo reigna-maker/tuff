@@ -10,6 +10,7 @@ playwright-report/
 # Uploaded files: bytes people put in, not source.
 .storage/
 .storage-test/
+.storage-test-*/
 
 # Dumps the deploy script takes before migrating — data, not code.
 backups/

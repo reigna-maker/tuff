@@ -28,8 +28,12 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   noProjects: '還沒有專案。',
   permissions: '權限',
   permissionsHint: '只有管理這些專案的人，才能授予建立任務和頻道以外的權限。',
+  inTheWorkspace: '在工作區中',
   copy: '複製',
   byHandTitle: '這部伺服器無法寄送電子郵件',
   byHandHint: '請複製每個連結，自己傳給對方。每個連結只能使用一次，只適用於該電子郵件地址，並會在 7 天後過期。',
   copyLinkFor: (email: string) => `複製 ${email} 的連結`,
+  /* The window's stage. */
+  stageNobody: '你邀請的人會顯示在這裡。',
+  stageMany: (n: number) => `${n} 人`,
 }

@@ -15,6 +15,29 @@ const number = (written: string) => written.replace(/,/g, '.')
  */
 export const ERRORS_TR: ErrorWords = {
   exact: {
+    /* A board shared to the web. */
+    'Unarchive this project before sharing its board.': 'Panosunu paylaşmadan önce bu projeyi arşivden çıkarın.',
+    'Turn on Tasks before sharing the board.': 'Panoyu paylaşmadan önce Görevler’i açın.',
+    'Use a password of 8 to 200 characters.': '8 ile 200 karakter arasında bir şifre kullanın.',
+    'Share the board to the web first.': 'Önce panoyu web’de paylaşın.',
+    'This board isn’t shared.': 'Bu pano paylaşılmıyor.',
+    'Enter the password to see this board.': 'Bu panoyu görmek için şifreyi girin.',
+    'Too many tries. Try again later.': 'Çok fazla deneme. Daha sonra tekrar deneyin.',
+    'Wrong password.': 'Şifre yanlış.',
+    /* A whole workspace moved. */
+    'An export is already being made.': 'Zaten bir dışa aktarma hazırlanıyor.',
+    'Choose the .zip Tuff made.': 'Tuff’un oluşturduğu .zip dosyasını seçin.',
+    'Couldn’t read that file. Choose the .zip Tuff made.': 'Bu dosya okunamadı. Tuff’un oluşturduğu .zip dosyasını seçin.',
+    'Only the owner can export the workspace.': 'Çalışma alanını yalnızca sahibi dışa aktarabilir.',
+    'Part of the archive is missing.': 'Arşivin bir kısmı eksik.',
+    'That archive is too large to import here.': 'Bu arşiv buraya içe aktarılamayacak kadar büyük.',
+    'That isn’t a Tuff archive.': 'Bu bir Tuff arşivi değil.',
+    'The file is still being read. Try again in a moment.': 'Dosya hâlâ okunuyor. Birazdan tekrar deneyin.',
+    'There’s nothing in that archive to import.': 'Bu arşivde içe aktarılacak bir şey yok.',
+    'These people were already invited.': 'Bu kişiler zaten davet edildi.',
+    'This archive is from a newer version of Tuff. Update this server and try again.':
+      'Bu arşiv Tuff’un daha yeni bir sürümünden. Bu sunucuyu güncelleyip tekrar deneyin.',
+    'You can export three times a day. Try again tomorrow.': 'Günde üç kez dışa aktarabilirsiniz. Yarın tekrar deneyin.',
     'One to five hundred room ids': '1 ile 500 arasında sohbet kimliği girin.',
     'A schedule’s time is set by a person, in Tuff.': 'Bir zamanlamanın saatini Tuff’ta bir kişi belirler.',
     'Passwords aren’t used here. Sign in with a code sent to your email.':
@@ -127,6 +150,8 @@ export const ERRORS_TR: ErrorWords = {
     'Connected tools can’t join workspaces.': 'Bağlı araçlar çalışma alanlarına katılamaz.',
     'Enter your name.': 'Adınızı girin.',
     'Connected tools can’t change your password.': 'Bağlı araçlar şifrenizi değiştiremez.',
+    'You can only manage your calendar link from Tuff itself, signed in.':
+      'Takvim bağlantınızı yalnızca Tuff’ın kendisinden, oturum açarak yönetebilirsiniz.',
     'Fill in both passwords.': 'İki şifreyi de girin.',
     'Use at least 12 characters.': 'En az 12 karakter kullanın.',
     'Your account doesn’t have a password yet.': 'Hesabınızın henüz şifresi yok.',
@@ -227,6 +252,8 @@ export const ERRORS_TR: ErrorWords = {
       'Bir çalışma alanının tek bir sahibi vardır. Bu kişiyi üye olarak davet edin, ardından çalışma alanını ayarlarından devredin.',
     'Choose at least one project for these permissions.': 'Bu izinler için en az bir proje seçin.',
     'You can only give these permissions on projects you manage.': 'Bu izinleri yalnızca yönettiğiniz projelerde verebilirsiniz.',
+    'Only the owner can set what someone may do in the workspace.':
+      'Birinin çalışma alanında neler yapabileceğini yalnızca sahip belirleyebilir.',
     'Only the owner can hand the workspace over.': 'Çalışma alanını yalnızca sahip devredebilir.',
     'Choose who to hand it to.': 'Kime devredileceğini seçin.',
     'You’re the owner already.': 'Zaten sahipsiniz.',
@@ -323,6 +350,22 @@ export const ERRORS_TR: ErrorWords = {
     'Only whoever installed the app on GitHub can connect it.': 'Uygulamayı yalnızca GitHub’da onu kuran kişi bağlayabilir.',
     'That repository is linked to another project.': 'Bu depo başka bir projeye bağlı.',
     'A sample project can’t be linked to a repository.': 'Örnek proje bir depoya bağlanamaz.',
+    'Choose GitLab or Gitea, and give the repository’s address and an access token.':
+      'GitLab veya Gitea’yı seçin, depo adresini ve bir erişim token’ı girin.',
+    'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
+      'Bu bir depo adresi değil. https://gitlab.com/group/project gibi bir adres kullanın.',
+    'Tuff can’t reach addresses on a private network from here.': 'Tuff buradan özel ağdaki adreslere erişemez.',
+    'Use an https address.': 'https ile başlayan bir adres kullanın.',
+    'Couldn’t reach that server. Check the address and try again.': 'Bu sunucuya ulaşılamadı. Adresi kontrol edip yeniden deneyin.',
+    'That token wasn’t accepted.': 'Bu token kabul edilmedi.',
+    'Couldn’t find that repository with this token.': 'Bu token ile o depo bulunamadı.',
+    'That server didn’t accept the request. Try again.': 'Sunucu isteği kabul etmedi. Yeniden deneyin.',
+    'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
+      'Webhook eklemek için token’ın Maintainer rolüne (Gitea’da yönetici haklarına) sahip olması gerekir.',
+    'This project is linked to a GitHub repository. Unlink it first.': 'Bu proje bir GitHub deposuna bağlı. Önce bağlantısını kaldırın.',
+    'This project already has a repository. Disconnect it first.': 'Bu projenin zaten bir deposu var. Önce bağlantısını kesin.',
+    'This project is linked to a GitLab or Gitea repository. Disconnect it first.':
+      'Bu proje bir GitLab veya Gitea deposuna bağlı. Önce bağlantısını kesin.',
     'Somebody you chose isn’t on this project.': 'Seçtiğiniz biri bu projede değil.',
     'A project needs at least one tool.': 'Bir projenin en az bir aracı olmalıdır.',
     'A link starts with http:// or https://.': 'Bağlantı http:// veya https:// ile başlar.',
@@ -338,6 +381,9 @@ export const ERRORS_TR: ErrorWords = {
     'Not a reminder this event can have.': 'Bu etkinliğin alabileceği bir hatırlatıcı değil.',
     'Not a time zone.': 'Geçerli bir saat dilimi değil.',
     'This event can’t be saved as it is.': 'Bu etkinlik bu haliyle kaydedilemez.',
+    'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
+      'Bu etkinlik siz okuduktan sonra değişti. Yeniden okuyun ve notlarını ya da kişilerini şu anki haline göre yazın.',
+    'You can put up to 20 reactions on a task.': 'Bir göreve en fazla 20 tepki ekleyebilirsiniz.',
     'The end is before the start.': 'Bitiş, başlangıçtan önce.',
     'That sprint belongs to another project.': 'Bu sprint başka bir projeye ait.',
     'A task can’t wait on itself.': 'Bir görev kendini bekleyemez.',
@@ -349,6 +395,9 @@ export const ERRORS_TR: ErrorWords = {
     'Couldn’t move the task there. Try again.': 'Görev oraya taşınamadı. Tekrar deneyin.',
     'Couldn’t put the task there. Try again.': 'Görev oraya konulamadı. Tekrar deneyin.',
     'The end date can’t be before the start date.': 'Bitiş tarihi başlangıç tarihinden önce olamaz.',
+    'A copied comment keeps the words it was copied with.': 'Kopyalanan bir yorum, kopyalandığı sözcükleri korur.',
+    'A task with more than 1,000 comments can’t be copied with them.':
+      '1.000’den fazla yorumu olan bir görev yorumlarıyla birlikte kopyalanamaz.',
     'Choose another list to move the tasks to.': 'Görevlerin taşınacağı başka bir liste seçin.',
     'Choose where to move this list’s tasks.': 'Bu listenin görevlerinin nereye taşınacağını seçin.',
     'Import isn’t available yet.': 'İçe aktarma henüz kullanılamıyor.',
@@ -469,6 +518,10 @@ export const ERRORS_TR: ErrorWords = {
     'a sprint from another project': 'Bu sprint başka bir projeye ait.',
     'a task from another project': 'Bu görev başka bir projeye ait.',
     'a folder from another project': 'Bu klasör başka bir projeye ait.',
+    'Say on: true or false.': 'on: true ya da false olarak belirtin.',
+    'Only an agent with a runner can do this.': 'Bunu yalnızca runner’ı olan bir ajan yapabilir.',
+    'Only whoever connected this agent or the owner can change this.': 'Bunu yalnızca bu ajanı bağlayan kişi ya da sahip değiştirebilir.',
+    'a copied comment keeps the words it was copied with': 'Kopyalanan bir yorum, kopyalandığı sözcükleri korur.',
     'not a folder': 'Bu bir klasör değil.',
     'a deleted folder': 'Bu klasör silindi.',
     'a folder inside itself': 'Bir klasör kendi içine konamaz.',

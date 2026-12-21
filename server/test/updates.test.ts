@@ -204,7 +204,12 @@ test('UPDATE_CHECK=off reads as off; empty or anything else leaves it on', () =>
 test('the job is the community edition’s alone', () => {
   /* `edition` is whichever edition this tree builds, the hosted service's or
      the community's; `community` is always the community edition's. */
-  if (edition.plans) assert.equal(edition.jobs({ turned: () => Date.now() }).includes(releaseCheck), false, 'the service never asks')
-  assert.deepEqual(community.jobs({ turned: () => Date.now() }), [releaseCheck])
+  const w = { turned: () => Date.now(), cleared: () => null }
+  if (edition.plans) assert.equal(edition.jobs(w).includes(releaseCheck), false, 'the service never asks')
+  /* And beside it the worker's beat, once a minute — `instanceHealth.ts`. */
+  const jobs = community.jobs(w)
+  assert.equal(jobs.length, 2)
+  assert.equal(jobs[0], releaseCheck)
+  assert.equal(jobs[1]!.every, 60_000)
   assert.equal(releaseCheck.every, 60 * 60 * 1000, 'hourly, and the database says whether a day has passed')
 })

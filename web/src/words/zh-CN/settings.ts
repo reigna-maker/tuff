@@ -19,6 +19,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   themeDark: '深色',
   notifications: '通知',
   notificationsAbout: '通知你哪些内容，以及何时通知。',
+  calendar: '日历',
+  calendarAbout: '在 Google 日历、Apple 日历或 Outlook 中查看你的任务和日程。',
   security: '安全',
   securityAbout: '双重验证、登录方式和已登录的设备。',
   tokens: 'API 令牌',
@@ -35,6 +37,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   integrationsAbout: 'GitHub、Slack 和 Webhook。',
   import: '导入',
   importAbout: '从其他工具导入项目和任务。',
+  export: '导出',
+  exportAbout: '将整个工作区下载为一个文件。',
   audit: '审计日志',
   auditAbout: '谁在此工作区做了什么。',
 }

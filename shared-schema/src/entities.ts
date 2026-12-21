@@ -103,6 +103,13 @@ export const Project = z.object({
    * keeps its place. Optional, for answers from before it.
    */
   tool_order: z.array(z.string()).nullable().optional(),
+  /**
+   * Whether it opens on its home, a page of cards, one per tool, instead of
+   * its first tool. Off unless turned on, the
+   * same for everybody on it. Beside `tools` for the reason `calendar` is.
+   * Optional, read as off, for answers from before it.
+   */
+  home: z.boolean().optional(),
   archived_at: Timestamp.nullable(),
   /**
    * A sample to look around in, not anybody's work.
@@ -250,6 +257,18 @@ export const Task = z.object({
   repeat: Repeat.nullable().optional(),
   /** The next one this task made when it was finished, while it is kept. */
   repeat_next_id: Uuid.nullable().optional(),
+  /**
+   * Whether the next one opens when its date comes, done or not.
+   * A field beside the rule
+   * rather than a key in it, so an app that rebuilds the rule without
+   * knowing it does not turn it off. Only beside a rule counted from the due
+   * date and with no time on it; false anywhere else.
+   */
+  repeat_on_date: z.boolean().optional(),
+  /** The day the next one opens, at midnight where whoever turned it on is; null when it opens none. */
+  repeat_opens_on: DateOnly.nullable().optional(),
+  /** Who turned it on, and so as whom the next ones are made. */
+  repeat_opens_by: Uuid.nullable().optional(),
   /**
    * The time on its repeat, or nothing.
    * With one, the task stays one task and wakes the agents on it at each

@@ -24,9 +24,11 @@ import {
   deliveryOf,
   fingerprintOf,
   hookSaid,
+  messageOf,
   readDelivery,
   signedRight,
   taskDoc,
+  type Message,
   type Read,
   type TaskSource,
 } from '../hookTasks.js'
@@ -446,35 +448,56 @@ incomingHooks.post('/hooks/tasks/:id/:secret', async (c) => {
   /* Written as whoever made the hook, with their rights read now. */
   const ctx = await hookContext(hook.created_by, hook.workspace_id, id)
   if (!ctx || !allowIn(ctx, 'task.create', hook.project_id)) return say(c, 404, 'no_service')
-  const said = await withActor(hook.created_by, hook.workspace_id, async (tx) => {
+  /* The maker's language, the delivery read, and whether it repeats a task
+     still open — which needs no description, so nothing of it is read. */
+  const { l, read, repeats } = await withActor(hook.created_by, hook.workspace_id, async (tx) => {
     const l = asLanguage(await languageOf(tx, hook.created_by))
     const read = readDelivery(hook.source, payload, header, l)
-    if (read.kind !== 'task') return read
-    return takeTask(tx, ctx, id, hook, read, l)
-  }).catch((e) => {
-    /* Nothing kept, the delivery's mark included: sent again once the
-       hour or the list allows, it is taken. */
-    if (e instanceof Held) return e.said
-    throw e
+    return { l, read, repeats: read.kind === 'task' && (await openTaskOf(tx, ctx, id, fingerprintOf(hook.source, read.key))) !== null }
   })
+  if (read.kind === 'ignored') return say(c, 200, 'ignored')
+  if (read.kind === 'ping') return say(c, 200, 'ok')
+  if (read.kind === 'refused') return say(c, 400, read.said)
+  /* Other's text is Markdown, read by a worker — before the transaction,
+     so no connection is held while it waits for one. It never fails:
+     what cannot be read in time is kept as plain words. */
+  const take = (said: Message | null) =>
+    withActor(hook.created_by, hook.workspace_id, (tx) => takeTask(tx, ctx, id, hashOf(secret), hook, read, l, said)).catch((e) => {
+      /* Nothing kept, the delivery's mark included: sent again once the
+         hour or the list allows, it is taken. */
+      if (e instanceof Held) return e.said
+      throw e
+    })
+  const unread = () => messageOf(hook.source, read.message, `hook:${id}`)
+  let said = await take(repeats ? null : await unread())
+  /* Its task finished or went while it was looked at: a task after all. */
+  if (said === 'unread') said = await take(await unread())
+  if (said === 'stopped' || said === 'unread') return say(c, 404, 'no_service')
   if (said === 'rate') {
     c.header('retry-after', '3600')
     return say(c, 429, 'rate_limited')
   }
   if (said === 'gone') return say(c, 404, 'list_not_found')
   if (said === 'duplicate') return say(c, 200, 'duplicate')
-  if (typeof said === 'object') {
-    if (said.kind === 'ignored') return say(c, 200, 'ignored')
-    if (said.kind === 'ping') return say(c, 200, 'ok')
-    if (said.kind === 'refused') return say(c, 400, said.said)
-  }
   await withoutActor((tx) => tx`select room_hook_used(${id})`).catch(() => {})
   return say(c, 200, 'ok')
 })
 
+/** The open task this hook made for a fingerprint, if there is one. */
+async function openTaskOf(tx: Tx, ctx: AuthContext, hookId: string, fp: string) {
+  const [had] = await tx<{ task_id: string; comment_id: string | null; seen: number; project_id: string }[]>`
+    select h.task_id, h.comment_id, h.seen, t.project_id
+    from hook_task h join task t on t.id = h.task_id
+    where h.workspace_id = ${ctx.workspaceId} and h.hook_id = ${hookId} and h.fingerprint = ${fp}
+      and t.deleted_at is null and t.completed_at is null
+    order by h.made_at desc
+    limit 1`
+  return had ?? null
+}
+
 /** A delivery nothing was made of, thrown so its transaction keeps nothing. */
 class Held extends Error {
-  constructor(readonly said: 'rate' | 'gone') {
+  constructor(readonly said: 'rate' | 'gone' | 'stopped' | 'unread') {
     super(said)
   }
 }
@@ -501,10 +524,25 @@ async function takeTask(
   tx: Tx,
   ctx: AuthContext,
   hookId: string,
+  hash: string,
   hook: TaskHook,
   read: Extract<Read, { kind: 'task' }>,
   l: Language,
+  said: Message | null,
 ): Promise<'made' | 'counted' | 'duplicate'> {
+  /* The hook asked again, now: removed, stopped, its maker's rights gone,
+     its secret, its list, its project or the person it answers for changed
+     while its text was read — it makes nothing (the review of). */
+  const [still] = await tx<{ created_by: string; signing_enc: string | null; list_id: string; project_id: string }[]>`
+    select created_by, signing_enc, list_id, project_id from room_hook_take_task(${hookId}, ${hash})`
+  if (
+    !still ||
+    still.created_by !== hook.created_by ||
+    still.signing_enc !== hook.signing_enc ||
+    still.list_id !== hook.list_id ||
+    still.project_id !== hook.project_id
+  )
+    throw new Held('stopped')
   if (read.once) {
     const [fresh] = await tx<{ ok: boolean }[]>`
       select hook_delivery_new(${hookId}, ${deliveryOf(hook.source, read.once)}) as ok`
@@ -514,13 +552,7 @@ async function takeTask(
   /* Two arrivals of one new error at once make one task: the second waits
      here, then finds the first's row. */
   await tx`select pg_advisory_xact_lock(hashtextextended(${`hook-task:${hookId}:${fp}`}, 0))`
-  const [had] = await tx<{ task_id: string; comment_id: string | null; seen: number; project_id: string }[]>`
-    select h.task_id, h.comment_id, h.seen, t.project_id
-    from hook_task h join task t on t.id = h.task_id
-    where h.workspace_id = ${ctx.workspaceId} and h.hook_id = ${hookId} and h.fingerprint = ${fp}
-      and t.deleted_at is null and t.completed_at is null
-    order by h.made_at desc
-    limit 1`
+  const had = await openTaskOf(tx, ctx, hookId, fp)
   if (had) {
     const now = new Date()
     const seen = had.seen + 1
@@ -554,6 +586,8 @@ async function takeTask(
     return 'counted'
   }
 
+  /* A task to make, and its description not read: read it, and come back. */
+  if (!said) throw new Held('unread')
   /* The list, read as the maker: it may have gone since the hook was found. */
   const [list] = await tx<{ id: string }[]>`
     select id from task_list
@@ -575,7 +609,7 @@ async function takeTask(
   await tx`
     insert into task (id, workspace_id, project_id, author_id, list_id, title, body, sort_key, assignee_ids)
     values (${taskId}, ${ctx.workspaceId}, ${hook.project_id}, ${ctx.actorId}, ${list.id}, ${read.title},
-            ${tx.json(taskDoc(hook.source, hook.name, read, l) as never)},
+            ${tx.json(taskDoc(hook.source, hook.name, read, l, said) as never)},
             ${generateKeyBetween(null, edge?.sort_key ?? null)}, ${taker ? [taker] : []}::uuid[])`
   await tx`
     insert into hook_task (workspace_id, task_id, hook_id, fingerprint, name, source)

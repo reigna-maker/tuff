@@ -156,3 +156,36 @@ export function keepOpen(
     },
   }
 }
+
+/**
+ * Whether a socket reaches the server from this page at all — the owner's
+ * health row. Opened bare on `path` and
+ * closed the moment it opens, before the frame that would sign it in, so
+ * nothing is subscribed and nobody is shown as here. A proxy that does not
+ * pass websockets fails it; `ms` without opening is a no.
+ */
+export function reaches(path: string, ms = 5000): Promise<boolean> {
+  return new Promise((done) => {
+    let ws: WebSocket
+    try {
+      ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}${path}`)
+    } catch {
+      done(false)
+      return
+    }
+    const end = (yes: boolean) => {
+      clearTimeout(timer)
+      ws.onopen = ws.onerror = ws.onclose = null
+      try {
+        ws.close(1000)
+      } catch {
+        // Already going.
+      }
+      done(yes)
+    }
+    const timer = setTimeout(() => end(false), ms)
+    ws.onopen = () => end(true)
+    ws.onerror = () => end(false)
+    ws.onclose = () => end(false)
+  })
+}

@@ -284,3 +284,49 @@ test('a project opened from behind "n more" takes the last place before it, and 
   await page.getByTestId('tools-fold').click()
   for (const id of made) await page.request.post(`/api/projects/${id}/archive`, { headers: h })
 })
+
+test('folded by its edge and brought back, the column has the width it had, after a reload too', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openFirst(page)
+  const column = page.locator('[data-tools-column]')
+  const nav = page.locator('[data-tools-column] nav')
+  const handle = page.locator('[data-tools-column] [data-resizer]')
+  const drag = async (by: number) => {
+    const h = (await handle.boundingBox())!
+    await page.mouse.move(h.x + h.width / 2, h.y + 200)
+    await page.mouse.down()
+    await page.mouse.move(h.x + h.width / 2 + by, h.y + 200, { steps: 12 })
+    await page.mouse.up()
+  }
+
+  // A width somebody chose.
+  await drag(280 - Number(await handle.getAttribute('aria-valuenow')))
+  await expect(handle).toHaveAttribute('aria-valuenow', '280')
+
+  /* Folded by dragging the edge past where its names fit: on the way the
+     hand crosses the narrowest width, and the column's width is not that. */
+  await drag(-200)
+  await expect(column).toHaveAttribute('data-folded', '')
+  expect(await page.evaluate(() => localStorage.getItem('tools-width'))).toBe('280')
+
+  // Brought back by the press, at 280 and not at the narrowest.
+  await page.getByTestId('tools-fold').click()
+  await expect(column).not.toHaveAttribute('data-folded', '')
+  await expect(handle).toHaveAttribute('aria-valuenow', '280')
+  await expect.poll(async () => Math.round((await nav.boundingBox())!.width)).toBe(280)
+
+  /* And after a reload: the app, and the sheet the page draws before the
+     app has loaded (`web/index.html`), which reads the same width. */
+  await page.addInitScript(() => {
+    new MutationObserver((_, o) => {
+      const first = document.getElementById('frame')?.firstElementChild as HTMLElement | null | undefined
+      if (!first) return
+      ;(window as unknown as { framed: string }).framed = first.style.width
+      o.disconnect()
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.reload()
+  await expect(handle).toHaveAttribute('aria-valuenow', '280', { timeout: 30_000 })
+  await expect.poll(async () => Math.round((await nav.boundingBox())!.width)).toBe(280)
+  expect(await page.evaluate(() => (window as unknown as { framed?: string }).framed)).toBe('280px')
+})

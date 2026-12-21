@@ -13,7 +13,7 @@
  * people say when they pick one: Simplified as it is written in mainland
  * China, Traditional as in Taiwan.
  */
-export const TONGUE_CODES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy'] as const
+export const TONGUE_CODES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy', 'pl', 'hi', 'ja'] as const
 export type Tongue = (typeof TONGUE_CODES)[number]
 
 /**
@@ -24,15 +24,18 @@ export type Tongue = (typeof TONGUE_CODES)[number]
  */
 export const UNWRITTEN: readonly Tongue[] = []
 
-/**
- * The languages heard from the browser or the system — answered in, for
- * somebody who never chose. The rest are spoken only to whoever picks them
- * in Account → Language, until a native speaker has read them.
- */
-export const HEARD: readonly Tongue[] = ['en', 'fr', 'es']
-
 /** Whether a language is written, and so offered. */
 export const written = (t: Tongue): boolean => !UNWRITTEN.includes(t)
+
+/**
+ * The languages heard from the browser or the system — answered in, for
+ * somebody who never chose. Every written one, by decision of
+ * 14 December 2026: a team whose phones are in Turkish was reading English
+ * until each of them found the setting. A native speaker's reading improves
+ * a language from then on; it no longer holds it back
+ * (`docs/specs/languages.md`, "Offered, written, heard").
+ */
+export const HEARD: readonly Tongue[] = TONGUE_CODES.filter(written)
 
 /** What each language calls itself, in the order Account → Language offers them. */
 export const SELF_NAMES: Record<Tongue, string> = {
@@ -49,6 +52,9 @@ export const SELF_NAMES: Record<Tongue, string> = {
   'zh-CN': '简体中文',
   'zh-TW': '繁體中文',
   hy: 'Հայերեն',
+  pl: 'Polski',
+  hi: 'हिन्दी',
+  ja: '日本語',
 }
 
 /**
@@ -71,6 +77,9 @@ export const LOCALES: Record<Tongue, string> = {
   'zh-CN': 'zh-CN',
   'zh-TW': 'zh-TW',
   hy: 'hy-AM',
+  pl: 'pl-PL',
+  hi: 'hi-IN',
+  ja: 'ja-JP',
 }
 
 /**

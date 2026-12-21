@@ -16,6 +16,29 @@ const number = (written: string) => {
  */
 export const ERRORS_ES: ErrorWords = {
   exact: {
+    /* A board shared to the web. */
+    'Unarchive this project before sharing its board.': 'Desarchiva este proyecto antes de compartir su tablero.',
+    'Turn on Tasks before sharing the board.': 'Activa Tareas antes de compartir el tablero.',
+    'Use a password of 8 to 200 characters.': 'Usa una contraseña de 8 a 200 caracteres.',
+    'Share the board to the web first.': 'Primero comparte el tablero en la web.',
+    'This board isn’t shared.': 'Este tablero no está compartido.',
+    'Enter the password to see this board.': 'Introduce la contraseña para ver este tablero.',
+    'Too many tries. Try again later.': 'Demasiados intentos. Inténtalo más tarde.',
+    'Wrong password.': 'Contraseña incorrecta.',
+    /* A whole workspace moved. */
+    'An export is already being made.': 'Ya se está creando una exportación.',
+    'Choose the .zip Tuff made.': 'Elige el archivo .zip que creó Tuff.',
+    'Couldn’t read that file. Choose the .zip Tuff made.': 'No se ha podido leer ese archivo. Elige el archivo .zip que creó Tuff.',
+    'Only the owner can export the workspace.': 'Solo el propietario puede exportar el espacio de trabajo.',
+    'Part of the archive is missing.': 'Falta una parte del archivo comprimido.',
+    'That archive is too large to import here.': 'Ese archivo comprimido es demasiado grande para importarlo aquí.',
+    'That isn’t a Tuff archive.': 'No es un archivo comprimido de Tuff.',
+    'The file is still being read. Try again in a moment.': 'Todavía se está leyendo el archivo. Vuelve a intentarlo en un momento.',
+    'There’s nothing in that archive to import.': 'No hay nada que importar en ese archivo comprimido.',
+    'These people were already invited.': 'Ya se ha invitado a estas personas.',
+    'This archive is from a newer version of Tuff. Update this server and try again.':
+      'Este archivo comprimido es de una versión más reciente de Tuff. Actualiza este servidor y vuelve a intentarlo.',
+    'You can export three times a day. Try again tomorrow.': 'Puedes exportar tres veces al día. Vuelve a intentarlo mañana.',
     /* Mark all as read. */
     'One to five hundred room ids': 'Indica de 1 a 500 identificadores de conversación.',
     'A schedule’s time is set by a person, in Tuff.': 'La hora de una programación la fija una persona, en Tuff.',
@@ -146,6 +169,8 @@ export const ERRORS_ES: ErrorWords = {
     /* Account: the name, the password, the address, the second factor, the data. */
     'Enter your name.': 'Escribe tu nombre.',
     'Connected tools can’t change your password.': 'Las herramientas conectadas no pueden cambiar tu contraseña.',
+    'You can only manage your calendar link from Tuff itself, signed in.':
+      'Solo puedes gestionar tu enlace del calendario desde Tuff, con la sesión iniciada.',
     'Fill in both passwords.': 'Escribe las dos contraseñas.',
     'Use at least 12 characters.': 'Usa al menos 12 caracteres.',
     'Your account doesn’t have a password yet.': 'Tu cuenta aún no tiene contraseña.',
@@ -255,6 +280,8 @@ export const ERRORS_ES: ErrorWords = {
       'Un espacio de trabajo tiene un solo propietario. Invita a esta persona como miembro y luego transfiérele el espacio de trabajo en su configuración.',
     'Choose at least one project for these permissions.': 'Elige al menos un proyecto para estos permisos.',
     'You can only give these permissions on projects you manage.': 'Solo puedes dar estos permisos en proyectos que gestionas.',
+    'Only the owner can set what someone may do in the workspace.':
+      'Solo el propietario puede decidir qué puede hacer alguien en el espacio de trabajo.',
     'Only the owner can hand the workspace over.': 'Solo el propietario puede transferir el espacio de trabajo.',
     'Choose who to hand it to.': 'Elige a quién transferirlo.',
     'You’re the owner already.': 'Ya eres el propietario.',
@@ -357,6 +384,24 @@ export const ERRORS_ES: ErrorWords = {
     'Only whoever installed the app on GitHub can connect it.': 'Solo quien instaló la aplicación en GitHub puede conectarla.',
     'That repository is linked to another project.': 'Ese repositorio está vinculado a otro proyecto.',
     'A sample project can’t be linked to a repository.': 'Un proyecto de ejemplo no se puede vincular a un repositorio.',
+    'Choose GitLab or Gitea, and give the repository’s address and an access token.':
+      'Elige GitLab o Gitea e indica la dirección del repositorio y un token de acceso.',
+    'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
+      'Esa no es la dirección de un repositorio. Usa una como https://gitlab.com/group/project.',
+    'Tuff can’t reach addresses on a private network from here.': 'Tuff no puede acceder a direcciones de una red privada desde aquí.',
+    'Use an https address.': 'Usa una dirección https.',
+    'Couldn’t reach that server. Check the address and try again.':
+      'No se pudo conectar con ese servidor. Revisa la dirección e inténtalo de nuevo.',
+    'That token wasn’t accepted.': 'Ese token no se aceptó.',
+    'Couldn’t find that repository with this token.': 'No se encontró ese repositorio con este token.',
+    'That server didn’t accept the request. Try again.': 'Ese servidor no aceptó la solicitud. Inténtalo de nuevo.',
+    'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
+      'El token necesita el rol Maintainer (permisos de administrador en Gitea) para añadir un webhook.',
+    'This project is linked to a GitHub repository. Unlink it first.':
+      'Este proyecto está vinculado a un repositorio de GitHub. Desvincúlalo primero.',
+    'This project already has a repository. Disconnect it first.': 'Este proyecto ya tiene un repositorio. Desconéctalo primero.',
+    'This project is linked to a GitLab or Gitea repository. Disconnect it first.':
+      'Este proyecto está vinculado a un repositorio de GitLab o Gitea. Desconéctalo primero.',
     'Somebody you chose isn’t on this project.': 'Alguien que elegiste no está en este proyecto.',
     'A project needs at least one tool.': 'Un proyecto necesita al menos una herramienta.',
     'A link starts with http:// or https://.': 'Un enlace empieza por http:// o https://.',
@@ -372,6 +417,9 @@ export const ERRORS_ES: ErrorWords = {
     'Not a reminder this event can have.': 'Este evento no admite ese recordatorio.',
     'Not a time zone.': 'Esa no es una zona horaria.',
     'This event can’t be saved as it is.': 'Este evento no se puede guardar tal como está.',
+    'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
+      'Este evento cambió después de que lo leyeras. Vuelve a leerlo y escribe sus notas o sus personas sobre lo que dice ahora.',
+    'You can put up to 20 reactions on a task.': 'Puedes poner hasta 20 reacciones en una tarea.',
     'The end is before the start.': 'El fin es anterior al inicio.',
     'That sprint belongs to another project.': 'Ese sprint pertenece a otro proyecto.',
     'A task can’t wait on itself.': 'Una tarea no puede esperarse a sí misma.',
@@ -383,6 +431,9 @@ export const ERRORS_ES: ErrorWords = {
     'Couldn’t move the task there. Try again.': 'No se pudo mover la tarea ahí. Inténtalo de nuevo.',
     'Couldn’t put the task there. Try again.': 'No se pudo poner la tarea ahí. Inténtalo de nuevo.',
     'The end date can’t be before the start date.': 'La fecha de fin no puede ser anterior a la fecha de inicio.',
+    'A copied comment keeps the words it was copied with.': 'Un comentario copiado conserva las palabras con las que se copió.',
+    'A task with more than 1,000 comments can’t be copied with them.':
+      'Una tarea con más de 1000 comentarios no se puede copiar con ellos.',
     'Choose another list to move the tasks to.': 'Elige otra lista a la que mover las tareas.',
     'Choose where to move this list’s tasks.': 'Elige adónde mover las tareas de esta lista.',
     'Import isn’t available yet.': 'La importación aún no está disponible.',
@@ -533,6 +584,11 @@ export const ERRORS_ES: ErrorWords = {
     'a sprint from another project': 'Ese sprint pertenece a otro proyecto.',
     'a task from another project': 'Esa tarea pertenece a otro proyecto.',
     'a folder from another project': 'Esa carpeta pertenece a otro proyecto.',
+    'Say on: true or false.': 'Indica on: true o false.',
+    'Only an agent with a runner can do this.': 'Solo un agente con runner puede hacer esto.',
+    'Only whoever connected this agent or the owner can change this.':
+      'Solo quien conectó este agente o el propietario puede cambiar esto.',
+    'a copied comment keeps the words it was copied with': 'Un comentario copiado conserva las palabras con las que se copió.',
     /* A tree that would not be one — migration 353. */
     'not a folder': 'Eso no es una carpeta.',
     'a deleted folder': 'Esa carpeta se ha eliminado.',

@@ -293,8 +293,12 @@ export function TaskCard({ id }: { id: string }) {
             {faces.slice(0, 3).map((a, i) => (
               <span
                 key={a.id}
-                className="rounded-full"
-                style={{ marginLeft: i ? -4 : 0, boxShadow: i ? '0 0 0 2px var(--card)' : undefined }}
+                className="af-stack rounded-full"
+                style={{
+                  marginLeft: i ? -4 : 0,
+                  boxShadow: i ? '0 0 0 2px var(--card)' : undefined,
+                  ['--af-ground' as string]: 'var(--card)',
+                }}
               >
                 <Avatar id={a.id} name={a.name} url={a.avatar_url} size={20} />
               </span>

@@ -199,3 +199,27 @@ test('a workspace token cannot pass as a session for nowhere, nor the other way'
   const me = await send('GET', '/api/me', boss.token)
   assert.notEqual(me.body.nowhere, true)
 })
+
+/* Join on No workspaces takes what the invitation says about the person, as
+   every other way in does — `docs/specs/member-rights.md`, "Said on the invitation". */
+test('an invitation joined from no workspace arrives with what it says about the person', async () => {
+  const boss = await makeOwner()
+  const kai = await leftEverything(boss, 'Kai')
+  const left = await send('POST', '/api/me/leave', kai.token)
+  const t = (left.body.session as { access_token: string }).access_token
+  const other = await makeOwner()
+  const made = await send('POST', '/api/invites', other.token, {
+    role: 'member',
+    email: kai.email,
+    rights: [],
+    may_create_projects: true,
+    may_see_reports: false,
+  })
+  assert.ok(made.status < 300, JSON.stringify(made.body))
+  const took = await send('POST', `/api/me/invitations/${made.body.id as string}/accept`, t)
+  assert.equal(took.status, 200, JSON.stringify(took.body))
+  const [m] = await owner<{ may_create_projects: boolean | null; may_see_reports: boolean | null; may_see_members: boolean | null }[]>`
+    select may_create_projects, may_see_reports, may_see_members from membership
+    where workspace_id = ${other.workspaceId} and actor_id = ${kai.actor} and deleted_at is null`
+  assert.deepEqual([m?.may_create_projects, m?.may_see_reports, m?.may_see_members], [true, false, null])
+})

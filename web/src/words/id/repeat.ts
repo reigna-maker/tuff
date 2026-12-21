@@ -18,6 +18,8 @@ export const REPEAT: Words<typeof en.REPEAT> = {
   lastDay: 'Hari terakhir',
   onDate: (date: string) => `Pada ${date}`,
   fromDone: 'Hitung sejak selesai',
+  onItsDate: 'Buat pada tanggalnya',
+  onItsDateSaid: 'Yang berikutnya dibuat pada tanggalnya, meski yang ini belum selesai',
   /* As Google Calendar says it in Indonesian: *Setiap Jumat*, *Setiap 2 minggu pada hari Senin*,
    *Setiap bulan pada tanggal 14*. No plural: the number alone says how many. */
   said: (rule: Repeat, on: RuleWords): string => {

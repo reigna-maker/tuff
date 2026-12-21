@@ -32,9 +32,9 @@ test('the server knows every language the web does, and the column takes them', 
     [...(codes ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]),
     [...TONGUES],
   )
-  /* The newest constraint on the column: 478 took the twelve, 482 Armenian. */
-  const migration = readFileSync(join(here, '../migrations/482_a_person_reads_armenian.sql'), 'utf8')
-  for (const t of TONGUES) assert.ok(migration.includes(`'${t}'`), `${t} in migration 482`)
+  /* The newest constraint on the column: 478 took the twelve, 482 Armenian, 505 Polish, Hindi and Japanese. */
+  const migration = readFileSync(join(here, '../migrations/505_a_person_reads_polish_hindi_and_japanese.sql'), 'utf8')
+  for (const t of TONGUES) assert.ok(migration.includes(`'${t}'`), `${t} in migration 505`)
 })
 
 test('a language the web offers answers errors in its own words', () => {
@@ -87,5 +87,8 @@ test('a header names a language as the web does', () => {
   assert.equal(tongueOf('zh-Hant-TW'), 'zh-TW')
   assert.equal(tongueOf('zh-CN'), 'zh-CN')
   assert.equal(tongueOf('hy-AM'), 'hy')
+  assert.equal(tongueOf('pl-PL'), 'pl')
+  assert.equal(tongueOf('hi-IN'), 'hi')
+  assert.equal(tongueOf('ja-JP'), 'ja')
   assert.equal(tongueOf('de'), null)
 })

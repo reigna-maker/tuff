@@ -64,6 +64,7 @@ type Hit =
 function screenName(v: string): string {
   const said: Record<string, string> = {
     my: PLACES.myTasks,
+    reports: PLACES.reports,
     'projects-all': HEADS.projects,
     notifications: HEADS.notifications,
     members: PLACES.members,
@@ -90,6 +91,7 @@ const GROUP_SAID: Record<string, string> = {
 /* And the glyph the column and the bar draw beside it. */
 const SCREEN_ICON: Record<string, IconName> = {
   my: 'tasks',
+  reports: 'chart',
   'projects-all': 'folder',
   notifications: 'bell',
   members: 'people',

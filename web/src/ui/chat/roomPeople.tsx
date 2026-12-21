@@ -37,8 +37,8 @@ export function RoomPeople({
              and a picture sat on the baseline in a ring stretched into an oval. */
           <span
             key={m.actor_id}
-            className="flex size-6 shrink-0 items-center justify-center"
-            style={{ boxShadow: '0 0 0 2px var(--canvas)', borderRadius: 9999 }}
+            className="af-stack flex size-6 shrink-0 items-center justify-center"
+            style={{ boxShadow: '0 0 0 2px var(--canvas)', borderRadius: 9999, ['--af-ground' as string]: 'var(--canvas)' }}
           >
             <Avatar name={m.name} id={m.actor_id} url={m.avatar_url} size={24} />
           </span>

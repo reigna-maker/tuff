@@ -129,9 +129,11 @@ its menus are placed in.
 **The bar's three controls are the row's three.** List, priority and
 assignee open the same menus a row opens — the assignee was the platform's
 select, a grey box with an ellipsis that looked like nothing else on the
-board. With several tasks there is no one answer, so neither the people nor
-the priority menu ticks a row: passing `null` for "no answer" had ticked
-"Nobody" and "No priority" over tasks that each had one.
+board. With several tasks there is usually no one answer, so neither the
+people nor the priority menu ticks a row then: passing `null` for "no
+answer" had ticked "Nobody" and "No priority" over tasks that each had one.
+When every one of them has the same list, priority or cycle, that is
+ticked — "From the keyboard" below.
 
 **And labels and the cycle.** Labels open the menu a task's own screen
 uses; the ones ticked are the ones every taken task has, a tick adds that
@@ -160,8 +162,68 @@ neighbour now is. Not while typing — a field's own undo is the one meant
 there — and not under a dialog. A drop back where a single card was picked
 up is not a move and is not kept.
 
+Reports hands tasks out by dragging them onto people, and ⌘Z there takes the last hand-out back the same
+way: another `PATCH /tasks/:id`, giving the task to whoever had it. One
+task's writes go one after another, so a drop and its ⌘Z cannot land in
+the other order.
+
 There is no `x` on the board, because there is no cursor to stand on: the
 arrow keys walk a list, and a board is walked with the eye.
+
+## From the keyboard
+
+Asked for on the public tracker: tasks could be taken by key, and
+then `s`, `p` and `a` changed only the last one taken. The letters pressed
+the control on the row the cursor stood on — and after `x` the cursor stands
+on the row just taken — so the menu that opened was that row's, and its pick
+went to that one task. The rest of the selection was left as it was, with
+the bar above it still saying "4 selected".
+
+**While anything is taken, the letters are the bar's.** `s` the list, `p`
+the priority, `a` who has it, `l` the labels: each opens the bar's own
+control, the menu the mouse opens there, and its pick goes to every task
+taken. What is taken, not the row under the cursor: the cursor can stand on
+a row that is not in the selection, and the bar is what says which tasks a
+pick will change. With nothing taken the letters are the row's, as before,
+and `l` finds nothing — a row draws its labels and has no control for them;
+`x` then `l` gives one task its labels the way it gives four. Wherever the
+bar is — the list, and the board, where there is no cursor but cards are
+taken with the pointer.
+
+**Shift and `x`** takes the run from the last one taken to the cursor, as
+Shift and a press does. Ten in a row are `x`, nine steps down, Shift+`x`.
+
+**What a menu shows when the tasks differ.** The list, the priority and the
+cycle tick an answer only when every taken task has it — one task taken
+always has one, so its menu ticks what its row's would. When they differ
+nothing is ticked, and a pick gives every one of them that answer. The
+people menu ticks nothing, ever, with anything taken: a pick there is the
+whole answer, and the person picked has all of them, alone. It was weighed
+to tick who they share and let a press put somebody on or off all of them,
+as a row's does — but then one menu would work one way or the other by an
+agreement nobody can see, which is a rule nobody can predict. Labels as
+above: ticked are the ones every taken task has; one that only some have is
+not ticked, and a press gives it to all of them; a press on a ticked one
+takes it off all of them; every task keeps its other labels.
+
+**From the first key to the last.** In the list, priority and people menus
+the digits pick, as on a row. In the labels menu the hand is in its field:
+a name typed in full and Enter ticks that label or takes it off and clears
+the field for the next, a new name and Enter makes it and gives it to all of
+them, and Escape shuts the menu. The cycle's menu is typed into too, and
+Enter takes the first sprint that matches. Escape shuts a menu and leaves
+the selection; the next one puts it down.
+
+What has no letter. **The cycle**, because `c` makes a task everywhere in
+the product; it and **Delete** are the bar's buttons, reached with Tab.
+Delete especially: a letter opens a control and never acts on its own
+(`keyboard.md`) — Delete has the chord ⌘⌫ instead (`keyboard.md`,
+"Deleting"). **Dates**, for the reason `keyboard.md` gives, and the bar
+has no date to open.
+
+Nothing the letters open is animated, as nothing a key does is: the menu is
+there on the press, and the tasks change under it at the pick, before the
+server answers — one `PATCH` each, the bar's own requests.
 
 ## Delete
 

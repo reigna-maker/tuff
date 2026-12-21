@@ -1191,6 +1191,58 @@ test('Agenda lists the days with something on them from today, a span once with 
   expect(furthest() > reached).toBe(true)
 })
 
+test('a short Agenda still steps: › again and again goes on from where it stands, and ‹ comes back', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  const ws = new URL(page.url()).pathname.split('/')[1]!
+  /* Three days with something on them a week apart: a list that fits its
+     box, which did not scroll, so ‹ › had nowhere to take it. */
+  const made = await page.evaluate(async (n) => {
+    const s = JSON.parse(localStorage.getItem('session') ?? '{}') as { access_token?: string }
+    const h = { authorization: `Bearer ${s.access_token}`, 'x-api-version': '1', 'content-type': 'application/json' }
+    const day = (by: number) => {
+      const d = new Date()
+      d.setDate(d.getDate() + by)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    }
+    const p = (await (
+      await fetch('/api/projects', { method: 'POST', headers: h, body: JSON.stringify({ name: `Short agenda ${n}` }) })
+    ).json()) as { id: string; slug: string }
+    localStorage.setItem(`calendar-show:${p.id}`, 'both')
+    localStorage.setItem(`calendar-scale:${p.id}`, 'agenda')
+    for (const by of [1, 8, 15])
+      await fetch(`/api/projects/${p.id}/tasks`, {
+        method: 'POST',
+        headers: h,
+        body: JSON.stringify({ title: `Due in ${by}`, due_on: day(by) }),
+      })
+    return { slug: p.slug, days: [day(1), day(8), day(15)] }
+  }, Date.now())
+  await page.goto(`/${ws}/${made.slug}/calendar`)
+  const days = page.locator('[data-cal-agenda-days]')
+  await expect(page.locator('[data-cal-agenda-day]')).toHaveCount(3)
+  const topDay = async () =>
+    days.evaluate((box) => {
+      const top = box.getBoundingClientRect().top
+      const el = [...box.querySelectorAll<HTMLElement>('[data-cal-agenda-day]')].find((d) => d.getBoundingClientRect().bottom > top + 1)
+      return el?.dataset.calAgendaDay ?? ''
+    })
+  const [a, b, c] = made.days as [string, string, string]
+  await expect.poll(topDay).toBe(a)
+  await page.getByTestId('calendar-next').click()
+  await expect.poll(topDay).toBe(b)
+  await page.getByTestId('calendar-next').click()
+  await expect.poll(topDay).toBe(c)
+  /* Nothing after the last: it stays, and ‹ still works from there. */
+  await page.getByTestId('calendar-next').click()
+  await page.waitForTimeout(300)
+  expect(await topDay()).toBe(c)
+  await page.getByTestId('calendar-prev').click()
+  await expect.poll(topDay).toBe(b)
+  await page.getByTestId('calendar-prev').click()
+  await expect.poll(topDay).toBe(a)
+})
+
 /** What is wrong with the rows in the grid's view: they must tile it from
     top to foot, each with its days' lines to its bottom. Empty when right. */
 async function untiled(page: Page): Promise<string> {

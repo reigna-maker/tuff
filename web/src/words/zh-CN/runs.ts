@@ -50,6 +50,8 @@ export const RUNS: Words<typeof en.RUNS> = {
   folderHeld: '之前的一次运行更改了其文件夹中会自行执行的文件。请在那台电脑上检查',
   pushUnlocked:
     '它在那台电脑上的 git 设置会绕过 runner 的锁进行推送，因此运行没有开始。请在那里移除 pushInsteadOf 或 pushurl，或批准这次推送',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: '那台电脑上的 git 早于 2.38，因此运行没有开始。请在那里更新 git，然后重试',
   cliMissing: (cli: string, machine: string | null) => (machine ? `${machine} 上未安装 ${cli}` : `未安装 ${cli}`),
   cliBroken: (cli: string, machine: string | null) => (machine ? `${machine} 上已安装 ${cli}，但无法启动` : `已安装 ${cli}，但无法启动`),
   resumeButton: '在终端中继续',

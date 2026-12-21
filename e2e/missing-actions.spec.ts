@@ -63,6 +63,7 @@ test('an agent is renamed on its page and given a new token there, shown once', 
   const asked = page.getByTestId('agent-connect')
   const name = `Typo bot ${Date.now()}`
   await asked.getByTestId('agent-name').fill(name)
+  await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   const first = (await page.getByTestId('agent-made').getByTestId('agent-token').innerText()).trim()

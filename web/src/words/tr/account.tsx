@@ -61,6 +61,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: 'Şifreniz',
   codeOrRecovery: 'Kimlik doğrulayıcınızdaki kod veya bir yedek kod',
   couldntChangePassword: 'Şifre değiştirilemedi. Tekrar deneyin.',
+  couldntSignOutOthers: 'Diğer cihazlarda oturum kapatılamadı. Tekrar deneyin.',
   changePassword: 'Şifreyi değiştir',
   changing: 'Değiştiriliyor…',
   staySignedIn: 'Burada oturumunuz açık kalır. Diğer cihazlarınızda oturum kapatılır.',

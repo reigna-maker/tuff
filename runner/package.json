@@ -1,6 +1,6 @@
 {
   "name": "@usetuff/runner",
-  "version": "0.7.2",
+  "version": "0.9.0",
   "description": "Waits for work given to your Tuff agent and starts a fresh Claude Code, Codex, Grok Build, Cursor or Antigravity process on your machine for each piece.",
   "license": "AGPL-3.0-only",
   "homepage": "https://usetuff.com",

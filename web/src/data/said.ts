@@ -130,6 +130,8 @@ function which(e: Event): string {
     /* Carried into another order. */
     if (Array.isArray(m.tool_order)) return 'reorderedTools'
     if (typeof m.several_assignees === 'boolean') return m.several_assignees ? 'severalOn' : 'severalOff'
+    /* Its home. */
+    if (typeof m.home === 'boolean') return m.home ? 'homeOn' : 'homeOff'
     /* Its week. */
     if (typeof m.week_starts === 'number') return 'changedWeek'
     if (m.described !== undefined) {

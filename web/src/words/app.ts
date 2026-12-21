@@ -97,11 +97,18 @@ export const APP = say('app', 'APP', {
   membersPage: 'People & Agents page',
   canMembers: 'Can open People & Agents, with everyone’s work, weeks and hours.',
   cantMembers: 'Can’t open People & Agents. Can still assign tasks to anyone and add them to projects.',
+  reportsPage: 'Reports page',
+  canReports: 'Can open Reports, with everyone’s open and late work across projects.',
+  cantReports: 'Can’t open Reports.',
   canInvite: 'Can invite people to the workspace.',
   cantInvite: 'Can’t invite people to the workspace.',
   connectAgents: 'Connect agents',
   canAgents: 'Can connect AI agents to their projects.',
   cantAgents: 'Can’t connect AI agents.',
+  /* Somebody the team works for, left out of Reports. */
+  client: 'Client',
+  isClient: 'Not shown in Reports. Can still be assigned tasks.',
+  notClient: 'Shown in Reports with the team.',
   agents: 'Agents',
   agent: 'Agent',
 
@@ -126,6 +133,8 @@ export const APP = say('app', 'APP', {
   /* A sign-in on a new device, told to the others — docs/specs/new-sign-in.md. */
   newSignIn: 'New sign-in',
   newSignInTitle: 'New sign-in to your account',
+  calendarLinkMade: 'Calendar link made',
+  calendarLinkStopped: 'Calendar link stopped',
   notMe: 'This wasn’t me',
   wasMe: 'It was me',
   /* The inbox's two views. */

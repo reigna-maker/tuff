@@ -3,6 +3,7 @@ import { now } from './words.js'
 import { API as W } from '../words/api.js'
 import { forget } from './memory.js'
 import { boardAsProjects, boardPath, boardSecret } from './boardApi.js'
+import { onASharedBoard, SharedRefused, sharedRead } from './sharedBoard.js'
 import { type Ahead, renewAhead, stamped } from './renewAhead.js'
 const BASE = '/api'
 
@@ -511,6 +512,14 @@ async function reach(url: string, init: RequestInit): Promise<Response> {
 }
 
 async function call<T>(path: string, init: RequestInit, raw = false): Promise<T> {
+  /* On a shared board's page, its public reads and nothing else —
+     `data/sharedBoard.ts`. No request is ever sent as somebody there. */
+  if (onASharedBoard()) {
+    return sharedRead(path, (init.method ?? 'GET').toUpperCase()).catch((e: unknown) => {
+      if (e instanceof SharedRefused && e.offline) throw new Unreachable()
+      throw new Refused(e instanceof SharedRefused ? e.status : 404, W.notOnBoard)
+    }) as Promise<T>
+  }
   /* On a board's page, the board's own routes — `data/boardApi.ts`. */
   const secret = boardSecret()
   if (secret) return callBoard<T>(path, init, secret)

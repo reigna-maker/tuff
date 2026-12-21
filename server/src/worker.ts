@@ -12,14 +12,18 @@ import { newestMigration } from './db/migrate.js'
 import { remindChosenDue, remindDue, sendDigests } from './digest.js'
 import { EVENT_REMIND_EVERY_MS, remindEventsDue } from './eventReminders.js'
 import { githubWork } from './githubWork.js'
+import { forgeWork } from './forgeWork.js'
 import { githubOut } from './githubIssues.js'
 import { importWork } from './importWork.js'
+import { exportWork } from './workspaceExport.js'
 import { slackOut, slackUnfurl } from './slackWork.js'
 import { begin, startWatchdog } from './watchdog.js'
 import { sendScheduledDue } from './http/scheduled.js'
 import { publish } from './realtime.js'
 import { schedulePass } from './schedule.js'
+import { openOnDates } from './repeat.js'
 import { releaseSettled } from './settle.js'
+import { sweepCalendarLinks } from './calendarNotice.js'
 
 /**
  * The part of the product that runs when nobody is looking.
@@ -56,6 +60,9 @@ mailFrom()
 let stopping = false
 /* When a delivery pass last came round, whatever it found. */
 let turned = Date.now()
+/* When the clear-out last finished a pass, whatever each part of it found —
+   for a server of one's own to tell its owners. Null until the first. */
+let clearedAt: number | null = null
 
 async function deliver(): Promise<void> {
   try {
@@ -127,11 +134,21 @@ async function purge(): Promise<void> {
   } catch (e) {
     console.error('worker: clearing feedback requests failed', e)
   }
+  /* Calendar links no calendar has read for ninety days, each person told
+     once. */
+  try {
+    const gone = await sweepCalendarLinks()
+    if (gone > 0) console.log(`worker: turned off ${gone} calendar links nothing read for ninety days`)
+  } catch (e) {
+    console.error('worker: turning off unread calendar links failed', e)
+  }
   /* And the two queues, which only ever grew: old notifications, old
      deliveries, spent codes — `124_the_queues_are_cleared_and_claimed.sql`. */
   try {
     const cleared = await asWorker(async (tx) => {
-      const [r] = await tx<{ n: number }[]>`select purge_queues() + github_events_clear() + linear_imports_clear() + slack_clear() as n`
+      const [r] = await tx<
+        { n: number }[]
+      >`select purge_queues() + github_events_clear() + forge_events_clear() + linear_imports_clear() + slack_clear() + workspace_exports_expire() as n`
       return r?.n ?? 0
     })
     if (cleared > 0) console.log(`worker: cleared ${cleared} old notifications and deliveries`)
@@ -249,6 +266,7 @@ async function purge(): Promise<void> {
   } catch (e) {
     console.error('worker: removing files failed', e)
   }
+  clearedAt = Date.now()
 }
 
 /*
@@ -265,6 +283,13 @@ async function github(): Promise<void> {
     if (sent > 0) console.log(`worker: sent ${sent} changes to GitHub`)
   } catch (e) {
     console.error('worker: GitHub events failed', e)
+  }
+  /* And GitLab's and Gitea's, in the same loop. */
+  try {
+    const applied = await forgeWork(20)
+    if (applied > 0) console.log(`worker: applied ${applied} GitLab and Gitea events`)
+  } catch (e) {
+    console.error('worker: GitLab and Gitea events failed', e)
   }
 }
 
@@ -299,6 +324,20 @@ async function linear(): Promise<void> {
     if (pages > 0) console.log(`worker: brought ${pages} pages of an import`)
   } catch (e) {
     console.error('worker: an import failed', e)
+  }
+}
+
+/*
+ * A whole workspace into one archive.
+ * One at a time, on a loop of its own: a large one is minutes of reading
+ * and writing, and nothing else waits behind it.
+ */
+async function exports(): Promise<void> {
+  try {
+    const built = await exportWork()
+    if (built > 0) console.log('worker: built a workspace export')
+  } catch (e) {
+    console.error('worker: an export failed', e)
   }
 }
 
@@ -414,8 +453,9 @@ async function hookedRuns(): Promise<void> {
 /*
  * Tasks with a time on their repeat, whose time has come: the agents on
  * them woken as whoever set it. Every
- * thirty seconds, so 09:00 is 09:00 to within half a minute; and the
- * scheduled runs nobody's runner took in time, ended as missed.
+ * thirty seconds, so 09:00 is 09:00 to within half a minute; the
+ * scheduled runs nobody's runner took in time, ended as missed; and the
+ * next ones of repeating tasks that open on their dates.
  */
 async function schedules(): Promise<void> {
   try {
@@ -425,6 +465,14 @@ async function schedules(): Promise<void> {
     if (woke > 0) console.log(`worker: woke ${woke} agents on their schedules`)
   } catch (e) {
     console.error('worker: schedules failed', e)
+  }
+  /* And the repeating tasks whose next one opens on its date, when the
+     date has come. */
+  try {
+    const opened = await openOnDates()
+    if (opened > 0) console.log(`worker: opened ${opened} repeating tasks on their dates`)
+  } catch (e) {
+    console.error('worker: opening repeating tasks on their dates failed', e)
   }
 }
 
@@ -522,6 +570,7 @@ await Promise.all([
   every(DELIVER_EVERY_MS, pushes),
   every(DELIVER_EVERY_MS, github),
   every(5_000, linear),
+  every(10_000, exports),
   every(1_500, slackLoop),
   every(PURGE_EVERY_MS, purge),
   every(5 * 60_000, clock),
@@ -533,6 +582,6 @@ await Promise.all([
   every(30_000, schedules),
   every(5_000, settled),
   /* And the edition's own loops, if it has any. `edition.ts`. */
-  ...edition.jobs({ turned: () => turned }).map((j) => every(j.every, j.run)),
+  ...edition.jobs({ turned: () => turned, cleared: () => clearedAt }).map((j) => every(j.every, j.run)),
 ])
 await closeDb()

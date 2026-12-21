@@ -2,7 +2,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer, type AddressInfo } from 'node:net'
 import type { LookupAddress } from 'node:dns'
-import { guardedLookup, outward, privateAddress, publicHttps, pushService, type Resolve } from '../src/outbound.js'
+import {
+  guardedLookup,
+  hostAddressAllowed,
+  mailAddressAllowed,
+  neverAsked,
+  outward,
+  privateAddress,
+  publicHttps,
+  pushService,
+  type Resolve,
+} from '../src/outbound.js'
 
 /*
  * DNS rebinding. A name whose server
@@ -110,4 +120,43 @@ test('a webhook or a push endpoint cannot point the server inside its own networ
   assert.equal(pushService('https://web.push.apple.com/abc'), true)
   assert.equal(pushService('https://evil.example/fcm.googleapis.com'), false)
   assert.equal(pushService('http://fcm.googleapis.com/x'), false)
+})
+
+/* `neverAsked`: what a machine that allows its own network still never asks.
+   An IPv4 address carried inside an IPv6 one — mapped, compatible, NAT64's
+   well-known prefix, 6to4 — is judged as the address it carries. */
+test('the metadata address is never asked, whatever IPv6 form carries it', () => {
+  for (const ip of [
+    '169.254.169.254',
+    '::ffff:169.254.169.254',
+    '::ffff:a9fe:a9fe',
+    '::a9fe:a9fe',
+    '64:ff9b::a9fe:a9fe',
+    '64:ff9b::169.254.169.254',
+    '2002:a9fe:a9fe::',
+    '2002:a9fe:a9fe:1::1',
+    '64:ff9b::6464:64c8',
+    '2002:6464:64c8::1',
+    '64:ff9b::e000:1',
+    '2002:0:0::1',
+    'fd00:ec2::254',
+    'fe80::1',
+    '::',
+  ]) {
+    assert.equal(neverAsked(ip), true, ip)
+    assert.equal(mailAddressAllowed(ip, true), false, ip)
+    assert.equal(hostAddressAllowed(ip, true, false), false, ip)
+  }
+  // Private ones carried the same way are the machine's to allow, and only then.
+  for (const ip of ['64:ff9b::a00:5', '2002:a00:5::1', '64:ff9b::7f00:1', '::1']) {
+    assert.equal(neverAsked(ip), false, ip)
+    assert.equal(hostAddressAllowed(ip, true, false), true, ip)
+    assert.equal(hostAddressAllowed(ip, false, false), false, ip)
+  }
+  // `::1` is loopback, not the compatible `0.0.0.1`; a mail relay there is allowed where the machine says so.
+  assert.equal(mailAddressAllowed('::1', true), true)
+  assert.equal(mailAddressAllowed('::1', false), false)
+  assert.equal(privateAddress('::1'), true)
+  assert.equal(neverAsked('64:ff9b::808:808'), false)
+  assert.equal(neverAsked('2002:808:808::1'), false)
 })

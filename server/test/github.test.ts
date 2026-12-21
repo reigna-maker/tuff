@@ -1746,6 +1746,34 @@ test('a comment of their own, sent after they were taken off the project, goes a
   assert.equal(await linkedGithub(person.actorId), 1, 'still in the workspace: their GitHub stays')
 })
 
+test('comments a copy carries into a linked project stay off GitHub; what is said on the copy after goes', async () => {
+  const { ctx, workspaceId, owner, project } = await linked()
+  const elsewhere = await H.makeProject(ctx, workspaceId, 'Elsewhere')
+  const t = await api('POST', `/api/projects/${elsewhere}/tasks`, owner, { title: 'Talked about elsewhere' })
+  assert.equal(t.status, 201)
+  // Said after the link was made, so its moment alone would let it through.
+  assert.equal((await api('POST', `/api/tasks/${t.body.id}/comments`, owner, { body: doc('said elsewhere') })).status, 201)
+  sent.length = 0
+  const copy = await api('POST', `/api/tasks/${t.body.id}/copy`, owner, { project_id: project, comments: true })
+  assert.equal(copy.status, 201, JSON.stringify(copy.body))
+  assert.equal(copy.body.comments_copied, 1)
+  await drain()
+  assert.ok(
+    sent.some((s) => s.method === 'POST' && /\/issues$/.test(s.path)),
+    'the copy itself becomes an issue',
+  )
+  assert.equal(comments().length, 0, 'nothing of the copied comment is sent')
+  const [queued] = await H.asTableOwner()<{ n: number }[]>`
+    select count(*)::int as n from github_comment g join comment c on c.id = g.comment_id where c.object_id = ${copy.body.id}`
+  assert.equal(queued!.n, 0)
+  // Something said on the copy now is the copy's own, and goes.
+  assert.equal((await api('POST', `/api/tasks/${copy.body.id}/comments`, owner, { body: doc('said here') })).status, 201)
+  await drain()
+  const posted = comments().filter((s) => s.method === 'POST')
+  assert.equal(posted.length, 1)
+  assert.match(String(posted[0]!.body?.body), /said here/)
+})
+
 test('leaving the last workspace drops a linked GitHub', async () => {
   const { workspaceId, person } = await linked()
   const [r] = await H.inWorkspace(person.actorId, workspaceId, (tx) => tx<{ ok: boolean }[]>`select leave_workspace() as ok`)

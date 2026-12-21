@@ -5,6 +5,7 @@ import { Icon } from './glyphs.jsx'
 import { BAR, MORE } from '../data/words.js'
 import { CodeTools, InlineFormula, ReadCode } from './code.jsx'
 import { fileLine } from '../data/bytes.js'
+import { HEAD_CHARS, HEAD_LINES } from '../data/pasted.js'
 import { fileLinks, knownLinks, sizeOf, type Links } from '../data/files.js'
 import { previewOf } from '../data/sending.js'
 import { DocName, TaskName } from './TaskCard.jsx'
@@ -630,12 +631,15 @@ function Attachment({
   pixels,
   size,
   blur,
+  head,
 }: {
   id: string
   name: string
   kind: string
   /** A blurred glance at it, for its room while it loads. */
   blur?: string | null
+  /** A text file's first lines, written by whoever sent it. */
+  head?: string | null
   /** Bytes, when the editor recorded them. */
   size?: number | null
   /** As narrow as it was dragged to in the editor; none is its own size. */
@@ -859,7 +863,7 @@ function Attachment({
     <div
       data-attachment={id}
       data-file-card
-      className="flex w-full items-center gap-3 py-3 pr-2 pl-4 bg-sunken"
+      className={`flex w-full gap-3 py-3 pr-2 pl-4 bg-sunken ${head ? 'items-start' : 'items-center'}`}
       style={{
         borderRadius: 'var(--r-card)',
         boxShadow: 'inset 0 0 0 1px var(--line)',
@@ -882,6 +886,17 @@ function Attachment({
       >
         <span className="truncate text-md text-ink">{name}</span>
         <span className="text-sm tabular-nums text-ink-3">{fileLine(name, size ?? sizeOf(id))}</span>
+        {/* Its first lines, as written, from the body itself: the card's
+            height is known before anything loads. `long-paste.md`. */}
+        {head && (
+          <span
+            data-file-head
+            className="mt-2 block overflow-hidden font-mono text-xs whitespace-pre text-ink-2"
+            style={{ lineHeight: '16px', maxHeight: 16 * HEAD_LINES }}
+          >
+            {head}
+          </span>
+        )}
       </a>
       {url && (
         <a
@@ -1012,6 +1027,7 @@ function render(node: Node, key: string): React.ReactNode {
               : null
           }
           blur={typeof node.attrs?.blur === 'string' ? node.attrs.blur : null}
+          head={headIn(node)}
         />
       </div>
     )
@@ -1160,6 +1176,7 @@ function DocBody({ body, className }: { body: unknown; className: string }) {
                 name={String(f.attrs?.name ?? W.file)}
                 kind="file"
                 size={typeof f.attrs?.size === 'number' ? f.attrs.size : null}
+                head={headIn(f)}
               />
             ))}
           </div>
@@ -1173,6 +1190,10 @@ function DocBody({ body, className }: { body: unknown; className: string }) {
 
 const isMedia = (n: Node) =>
   n.type === 'attachment' && (n.attrs?.kind === 'image' || n.attrs?.kind === 'video') && typeof n.attrs?.fileId === 'string'
+
+/* A text file's start, as the body carries it: words, and only so many. */
+const headIn = (n: Node): string | null =>
+  typeof n.attrs?.head === 'string' && n.attrs.head.trim() ? n.attrs.head.slice(0, HEAD_CHARS) : null
 
 const isFile = (n: Node) => n.type === 'attachment' && n.attrs?.kind === 'file' && typeof n.attrs?.fileId === 'string'
 

@@ -1,0 +1,32 @@
+import type * as en from '../newWorkspace.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW_WORKSPACE: Words<typeof en.NEW_WORKSPACE> = {
+  addressTaken: 'そのアドレスはたった今使用されました。',
+  couldntCreate: 'ワークスペースを作成できませんでした。もう一度お試しください。',
+  onlyOwners: 'ワークスペースを作成できるのは、このサーバーのオーナーだけです。',
+  newWorkspace: '新しいワークスペース',
+  creating: '作成中…',
+  create: 'ワークスペースを作成',
+  name: '名前',
+  address: 'アドレス',
+  icon: 'アイコン',
+  removePicture: '画像を外す',
+  symbol: '記号',
+  firstLetter: '頭文字',
+  colour: '色',
+  uploadPicture: '画像をアップロード',
+  available: '使用可能',
+  shape: '英小文字、数字、ハイフンを3〜40文字で入力してください。',
+  taken: '使用済みです。',
+  isAvailable: (slug: string) => `${slug}は使用できます`,
+  goToWorkspace: 'ワークスペースへ移動',
+  skip: 'スキップ',
+  sending: '送信中…',
+  sendMany: (n: number) => `招待を${n}件送信`,
+  sendOne: '招待を送信',
+  isReady: (name: string) => `${name}の準備ができました。誰を招待しますか？`,
+  peopleHint: 'アドレスごとに、7日間有効な招待メールが届きます。',
+  notSentOne: 'この招待は送信されませんでした。',
+  notSentMany: (n: number) => `${n}件の招待が送信されませんでした。`,
+}

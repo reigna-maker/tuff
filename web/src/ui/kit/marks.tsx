@@ -1,7 +1,8 @@
 import { KIT as W } from '../../words/kit.js'
-import { type AgentFace } from '@tracker/shared-schema'
+import { type AgentFace, type AgentTint } from '@tracker/shared-schema'
 import { agentFaceSvg } from '../../data/agentFaces.js'
-import { Fragment } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
+import { bringToLife, hdrGlow, heartEyes, type Mood, type Moment } from './faceLife.js'
 import { Icon, type IconName } from '../glyphs.jsx'
 
 /**
@@ -384,35 +385,149 @@ export function markColor(icon: string | null, color?: string | null | undefined
   return (color ? TINT.get(color) : undefined) ?? (mark.lit ? 'var(--accent)' : 'var(--n-6)')
 }
 
+/** A moment asked of a face, played again whenever `at` changes. */
+export type FaceMoment = { name: Moment; at: number }
+
 /**
  * One of the premade faces an agent can wear.
  * The art is a constant of this product, never anything a person typed, so
- * it is set as markup; `theme.css` (`.af`) says when its parts move.
+ * it is set as markup; `theme.css` (`.af`) says when its parts move, and
+ * `faceLife.ts` turns it. Still by default: under a mouse it turns toward
+ * it, which costs nothing until the mouse comes. `full` for the one face a
+ * screen is about — it glances, hops while it works, dozes while it is
+ * paused, and plays the `moment` it is given.
  */
+/**
+ * Copies a face's colours from its drawing in another glaze onto the one
+ * on screen: the same elements in the same order, so each attribute that
+ * differs is set where it is. `transform` is left alone — it is where the
+ * face is turned to (`faceLife.ts`), not what colour it is.
+ */
+function repaint(live: Element, html: string) {
+  const next = new DOMParser().parseFromString(html, 'image/svg+xml').documentElement
+  const walk = (a: Element, b: Element) => {
+    for (const { name, value } of b.attributes) if (name !== 'transform' && a.getAttribute(name) !== value) a.setAttribute(name, value)
+    const n = Math.min(a.children.length, b.children.length)
+    for (let i = 0; i < n; i++) walk(a.children[i]!, b.children[i]!)
+  }
+  walk(live, next)
+}
+
 export function AgentFaceMark({
   id,
+  tint,
   size,
   live = false,
+  full = false,
+  mood: moodGiven,
+  moment,
   title,
   at = 0,
+  love = false,
 }: {
   id: AgentFace
+  /** A glaze of its own, or its default. */
+  tint?: AgentTint | null | undefined
   size: number
   live?: boolean
+  full?: boolean
+  mood?: Mood | undefined
+  moment?: FaceMoment | null | undefined
   title?: string
   /** Seconds into its loop it starts, so faces side by side are not in step. */
   at?: number
+  /** Hearts for eyes, a moment — the stage's easter egg. */
+  love?: boolean
 }) {
+  /* Its gradients under ids of its own, so twenty on a screen — or one in
+     a hidden panel ahead of the rest — never paint each other. */
+  const uid = useId()
+  const svg = useMemo(() => agentFaceSvg(id, 'aria-hidden="true" focusable="false"', uid, tint), [id, uid, tint])
+  /*
+   * The markup React owns is drawn again for a new face, never for a new
+   * glaze. A glaze is a repaint: every face is the same tree in every
+   * glaze, so its colours are copied onto the drawing already there, in
+   * place. Handing React the new string instead swapped the whole SVG,
+   * and with it went the turn in progress, where it was looking, the
+   * blink's place in its loop and the HDR glow's canvas — we saw
+   * the face jump at every colour.
+   */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new glaze is painted onto this drawing, not drawn anew
+  const drawing = useMemo(() => svg, [id, uid])
+  const root = useRef<HTMLSpanElement>(null)
+  /* What the drawing on screen is painted in, so a face that keeps its
+     glaze — a thousand in a list — never parses anything. */
+  const painted = useRef({ drawing, svg })
+  useLayoutEffect(() => {
+    const was = painted.current
+    painted.current = { drawing, svg }
+    if (was.drawing !== drawing || was.svg === svg) return
+    const el = root.current?.firstElementChild
+    if (el) repaint(el, svg)
+  }, [drawing, svg])
+  const life = useRef<ReturnType<typeof bringToLife> | null>(null)
+  const mood = moodGiven ?? 'idle'
+  const moodNow = useRef(mood)
+  moodNow.current = mood
+  /* A new drawing is new parts to move: what held the old ones lets go. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the drawing is what is brought to life, and it changes with `svg`
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el || !full) return
+    const l = bringToLife(el, true)
+    l.mood(moodNow.current)
+    life.current = l
+    /* Brighter than white, where the display can show it — big faces only. */
+    const unglow = size >= 96 ? hdrGlow(el) : () => {}
+    return () => {
+      unglow()
+      l.stop()
+      life.current = null
+    }
+  }, [drawing, full, size])
+  useEffect(() => {
+    life.current?.mood(mood)
+  }, [mood])
+  useEffect(() => {
+    if (moment) life.current?.play(moment.name)
+  }, [moment])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new drawing has its eyes where the hearts go again
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!love || !el) return
+    return heartEyes(el, id, tint)
+  }, [love, drawing, id, tint])
+  /* A still one is woken by the first mouse over it, and let go with it. */
+  const wake = () => {
+    if (full || life.current || !root.current) return
+    life.current = bringToLife(root.current, false)
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new drawing lets the old parts go
+  useEffect(
+    () => () => {
+      if (!full) {
+        life.current?.stop()
+        life.current = null
+      }
+    },
+    [drawing, full],
+  )
   return (
     <span
+      ref={root}
       data-agent-face={id}
+      data-agent-tint={tint ?? undefined}
       data-live={live ? '' : undefined}
+      data-full={full ? '' : undefined}
+      data-small={size < 64 ? '' : undefined}
+      data-love={love ? '' : undefined}
       role="img"
       aria-label={title}
       title={title}
       className="af"
+      onPointerEnter={full ? undefined : wake}
       style={{ width: size, height: size, ['--af-at' as string]: `${-at}s` }}
-      dangerouslySetInnerHTML={{ __html: agentFaceSvg(id, 'aria-hidden="true" focusable="false"') }}
+      dangerouslySetInnerHTML={{ __html: drawing }}
     />
   )
 }

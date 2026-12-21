@@ -73,6 +73,10 @@ export function addressAt(text: string, at = 0): Address | null {
   }
   run = run.slice(0, end)
   if (!HOST.test(run)) return null
+  /* A name or a password before the host is no address to link:
+     `https://good.example@evil.example` reads as good.example and goes to
+     evil.example. Left as words. */
+  if (run.replace(/^https?:\/\//i, '').split(/[/?#]/, 1)[0]!.includes('@')) return null
   return { index: at, text: run, href: /^www\./i.test(run) ? `https://${run}` : run }
 }
 

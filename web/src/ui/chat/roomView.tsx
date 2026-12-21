@@ -424,7 +424,7 @@ export function roomView({
                             void send(doc, text)
                           }}
                           onGif={(g, q) => sharedGif(g.slug, q)}
-                          onPaste={(data) => attach.take(data)}
+                          onPaste={(data, back) => attach.take(data, back)}
                           onTyping={() => sayTyping(null)}
                           onEditLast={() => editLastIn(sheet.current, () => field.current?.focus())}
                           onSchedule={scheduleFrom({ roomId, parentId: null, attach, field })}

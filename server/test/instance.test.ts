@@ -1549,3 +1549,108 @@ test('on your own server nothing names or holds to a plan: many workspaces a day
     if (made.length) await owner`update workspace set deleted_at = now() where slug = any(${made})`
   }
 })
+
+/* ---------------------------------------------- health */
+
+const { sameAddress, workerBeat } = await import('../src/instanceHealth.js')
+const { addPerson } = await import('./helpers.js')
+const { readdir } = await import('node:fs/promises')
+const { resolve } = await import('node:path')
+
+test('APP_URL is compared with the page by origin alone, and an empty one is unset', () => {
+  assert.equal(sameAddress('https://tuff.example.com', 'https://tuff.example.com'), 'same')
+  assert.equal(sameAddress('https://tuff.example.com/', 'https://tuff.example.com'), 'same')
+  assert.equal(sameAddress('https://tuff.example.com', 'https://tuff.example.com:443'), 'same')
+  assert.equal(sameAddress('https://tuff.example.com', 'http://tuff.example.com'), 'other')
+  assert.equal(sameAddress('https://tuff.example.com', 'https://old.example.com'), 'other')
+  assert.equal(sameAddress('https://tuff.example.com', undefined), 'other')
+  assert.equal(sameAddress('https://tuff.example.com', 'not a url'), 'other')
+  assert.equal(sameAddress('', 'https://tuff.example.com'), 'unset')
+})
+
+test('owners read whether the server is working; a member, another workspace and a token get 404, nobody signed in is stopped; nothing secret, no file left', async () => {
+  asCommunity()
+  await owner`update instance_setting set community = true, worker_seen_at = null, worker_cleared_at = null`
+  const mine = await script()
+  await owner`insert into instance_owner (actor_id) values (${mine.actor_id}) on conflict do nothing`
+  const ws = await firstWorkspace(mine.actor_id)
+  assert.ok(ws)
+  const token = await bearerFor(mine.actor_id, ws)
+  const other = await script()
+  const ctx = await authenticate(`Bearer ${token}`)
+  assert.ok(ctx)
+  const member = await addPerson(ctx, ws, 'member')
+  const memberToken = await bearerFor(member.actorId, ws)
+  const root = resolve(process.env.STORAGE_DIR ?? '.storage')
+  const probes = async () => (await readdir(root).catch(() => [] as string[])).filter((n) => n.startsWith('health-'))
+  try {
+    /* A worker never seen: red, and no times. */
+    let read = await call('/api/instance/health?origin=http://localhost:5180', { token })
+    assert.equal(read.status, 200, JSON.stringify(read.body))
+    assert.deepEqual(read.body.worker, { seen_at: null, cleared_at: null, alive: false, clearing: false })
+    assert.equal(read.body.storage.failed, null, 'the probe saved, read and deleted')
+    assert.ok(['disk', 'bucket'].includes(read.body.storage.kind))
+    assert.ok(['same', 'other', 'unset'].includes(read.body.app_url))
+    assert.equal(read.body.database.current, true, 'this test migrated its database')
+    assert.deepEqual(Object.keys(read.body).sort(), ['app_url', 'database', 'storage', 'worker'])
+    assert.deepEqual(await probes(), [], 'the probe leaves no file behind')
+
+    /* Nothing secret in it: no path, no environment value, no address. */
+    const text = JSON.stringify(read.body)
+    for (const secret of [root, process.env.DATABASE_URL, process.env.JWT_SECRET, process.env.DATABASE_URL_WORKER, 'localhost:5180']) {
+      if (secret) assert.equal(text.includes(secret), false, 'the answer names nothing of the server’s')
+    }
+
+    /* The worker's beat, as the community edition's job sends it — only
+       while its loop comes round, and the clear-out as seconds ago. */
+    const stuck = workerBeat({ turned: () => Date.now() - 6 * 60_000, cleared: () => Date.now() })
+    await stuck.run()
+    assert.equal((await call('/api/instance/health', { token })).body.worker.alive, false, 'a stuck worker says nothing')
+    const beat = workerBeat({ turned: () => Date.now(), cleared: () => null })
+    await beat.run()
+    read = await call('/api/instance/health', { token })
+    assert.equal(read.body.worker.alive, true)
+    assert.ok(read.body.worker.seen_at)
+    assert.equal(read.body.worker.clearing, false, 'no clear-out yet')
+    await workerBeat({ turned: () => Date.now(), cleared: () => Date.now() - 30_000 }).run()
+    read = await call('/api/instance/health', { token })
+    assert.equal(read.body.worker.clearing, true)
+    const ago = Date.now() - Date.parse(read.body.worker.cleared_at)
+    assert.ok(ago > 20_000 && ago < 60_000, `cleared about thirty seconds ago: ${ago}`)
+
+    /* Gone quiet: seen four minutes ago is not alive; cleared three hours ago is late. */
+    await owner`update instance_setting set worker_seen_at = now() - interval '4 minutes', worker_cleared_at = now() - interval '3 hours'`
+    read = await call('/api/instance/health', { token })
+    assert.equal(read.body.worker.alive, false)
+    assert.equal(read.body.worker.clearing, false)
+
+    /* The beat is the worker's alone; the application role cannot write it. */
+    await assert.rejects(
+      withActor(mine.actor_id, (tx) => tx`select instance_worker_beat(0)`),
+      /permission denied/,
+    )
+    /* And the database answers nobody but an owner, whoever asks it. */
+    const [asOther] = await withActor(other.actor_id, (tx) => tx<{ h: unknown }[]>`select instance_health() as h`)
+    assert.equal(asOther!.h, null)
+
+    /* Everybody else: a wrong address. */
+    assert.equal((await call('/api/instance/health', { token: memberToken })).status, 404, 'a member of the owner’s workspace')
+    assert.equal((await call('/api/instance/health', { token: other.access_token })).status, 404, 'another workspace')
+    /* Nobody signed in is stopped before the route, as at every /api path
+       — the same answer an address that does not exist gets. */
+    const anonymous = await call('/api/instance/health')
+    assert.equal(anonymous.status, (await call('/api/instance/no-such-thing')).status)
+    assert.equal('worker' in anonymous.body, false)
+    await owner`update workspace set plan = 'unlimited' where id = ${ws}`
+    const agent = await issueApiToken(mine.actor_id, ws, 'agent')
+    assert.equal((await call('/api/instance/health', { token: agent })).status, 404, 'not through a token, even the owner’s own')
+
+    /* On the service: nothing, even for somebody in the table. */
+    Object.assign(edition, service)
+    assert.equal((await call('/api/instance/health', { token })).status, 404)
+    assert.deepEqual(await probes(), [])
+  } finally {
+    asCommunity()
+    await owner`delete from instance_owner where actor_id = ${mine.actor_id}`.catch(() => {})
+  }
+})

@@ -7,6 +7,7 @@ export const TOOLS: Words<typeof en.TOOLS> = {
   posts: '公告',
   messages: '聊天',
   files: '文件',
+  home: '主页',
   activity: '动态',
   settings: '设置',
 }

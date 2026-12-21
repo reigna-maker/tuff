@@ -9,6 +9,7 @@ import { Glass } from '../Glass.jsx'
 import { Avatar, agentLabel } from './avatar.jsx'
 import { useWorkingOn } from '../../data/working.js'
 import { useSeveral } from '../../data/several.js'
+import { readLoad, useLoad } from '../../data/load.js'
 import { Over, Fluid } from './rows.jsx'
 import { inWindow } from './labels.jsx'
 import { Hairline } from './page.jsx'
@@ -167,7 +168,12 @@ export function WhoPick({
   /* Wider where there are agents, so *Claude Code is on it too* fits under
      a name — and by whether there are any, never by what is picked, so the
      menu does not change size under the pointer. */
-  const wide = people.some((p) => p.agent) ? 260 : 220
+  /* How much is on each of them, for whoever may open Reports: "10 open ·
+     2 late" beside the name, from what was last read, never waited on —
+     `data/load.ts`. Wider for it, by whether the reader reads it at all,
+     so the figures arriving move nothing. */
+  const load = useLoad()
+  const wide = (people.some((p) => p.agent) ? 240 : 200) + (load ? 80 : 0)
 
   useEffect(() => {
     if (!at) return
@@ -196,8 +202,11 @@ export function WhoPick({
         aria-haspopup="menu"
         aria-expanded={at !== null}
         disabled={disabled}
+        /* A value somebody may read and not change: drawn whole (`theme.css`). */
+        data-reads={disabled || undefined}
         onClick={() => {
           if (at) return setAt(null)
+          readLoad()
           const box = face.current?.getBoundingClientRect()
           if (box) setAt({ x: box.left, y: box.bottom, r: box.right })
         }}
@@ -359,6 +368,11 @@ export function WhoPick({
                               </span>
                             ))}
                         </span>
+                        {p && load && (
+                          <span data-who-load className="shrink-0 text-sm text-ink-3 tabular-nums">
+                            {W.loadOf(load.get(p.actor_id)?.open ?? 0, load.get(p.actor_id)?.overdue ?? 0)}
+                          </span>
+                        )}
                         {(p ? on.includes(p.actor_id) : !one && on.length === 0) && <Icon name="tasks" size={14} className="text-ink-2" />}
                         {/* The digits are the shortcut for the list as it stands, so
                   they go while it is being narrowed. */}
@@ -391,11 +405,15 @@ export function ProjectPick({
   value,
   onPick,
   testId,
+  any,
 }: {
   projects: Marked[]
   value: string
   onPick: (id: string) => void
   testId?: string
+  /** A filter's, not a choice's: the row at the top that means every
+      project — picked, the value is ''. Reports' queue. */
+  any?: string
 }) {
   const [at, setAt] = useState<{ x: number; y: number; r: number } | null>(null)
   const [typed, setTyped] = useState('')
@@ -442,7 +460,7 @@ export function ProjectPick({
         }}
       >
         {here && <Mark {...markOf(here)} size={20} />}
-        <span className="truncate">{here?.name ?? W.chooseAProject}</span>
+        <span className="truncate">{here?.name ?? any ?? W.chooseAProject}</span>
         <Icon name="updown" size={12} className="text-ink-3" style={{ flexShrink: 0 }} />
       </button>
       {at && <Over onClose={() => setAt(null)} />}
@@ -478,6 +496,24 @@ export function ProjectPick({
             )}
             <div className="relative max-h-[288px] overflow-y-auto py-1" data-fluid data-menu data-reads-down>
               <Fluid />
+              {any && !q && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-row
+                  data-project-option=""
+                  onClick={() => {
+                    setAt(null)
+                    onPick('')
+                  }}
+                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                  style={{ height: 'var(--row-h)' }}
+                >
+                  <Icon name="folder" size={16} className="text-ink-2" style={{ width: 20, flexShrink: 0 }} />
+                  <span className="min-w-px flex-1 truncate">{any}</span>
+                  {value === '' && <Icon name="tasks" size={14} className="text-ink-2" />}
+                </button>
+              )}
               {rows.map((p) => (
                 <button
                   key={p.id}

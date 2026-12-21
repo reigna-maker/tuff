@@ -33,6 +33,17 @@ export const RIGHT_HINT: Readonly<Record<string, string>> = {
   'task.delete': W.deleteTasksHint,
 }
 
+/* What each one lets somebody do, in a line under its name where it is a
+   switch with room for one — the invitation's rows (`ui/InviteDialog.tsx`). */
+export const RIGHT_LINE: Readonly<Record<string, string>> = {
+  'task.create': W.createTasksLine,
+  'task.delete': W.deleteTasksLine,
+  'channel.create': W.createChannelsLine,
+  'channel.delete': W.deleteChannelsLine,
+  'edit.any': W.editOthersLine,
+  manage: W.changeSettingsLine,
+}
+
 /*
  * What an agent can hold on a project, and so all its row offers: making
  * tasks and changing anybody's. The server is what holds it — the ceiling

@@ -8,6 +8,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   /* A comment is masculine. */
   edited: 'изменён',
   note: 'Заметка · не будит агентов',
+  copied: 'Скопирован',
+  copiedFrom: (handle: string) => `Скопирован из ${handle}`,
   more: 'Ещё',
   remove: 'Убрать',
   deleted: 'Комментарий удалён',

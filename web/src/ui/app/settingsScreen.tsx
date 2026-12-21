@@ -20,6 +20,7 @@ import { TOP_BAR } from '../../words/topBar.js'
 import { ACCOUNT as A } from '../../words/account.jsx'
 import { GITHUB } from '../../words/github.js'
 import { IMPORT_FROM } from '../../words/importFrom.js'
+import { WORKSPACE_EXPORT } from '../../words/workspaceMove.js'
 import { WORKSPACE_SETTINGS as WS } from '../../words/workspaceSettings.js'
 import { api } from '../../data/api.js'
 import { Empty, Fluid, Hairline, PageTitle, Panel, SectionHeadsShown, findField } from '../kit.jsx'
@@ -29,12 +30,15 @@ import { AUDIT_PEOPLE, AuditLog, auditPath } from '../AuditLog.jsx'
 import { GithubAccount, GithubSection } from '../Github.jsx'
 import { SlackSection } from '../Slack.jsx'
 import { ImportFrom } from '../ImportFrom.jsx'
+import { WorkspaceExport } from '../WorkspaceExport.jsx'
 import { Identity, Switches, Handover, DeleteWorkspace } from '../WorkspaceSettings.jsx'
 import { Face, Notifications, SecondFactor, YourData, Sessions, Tokens, Tongue, pushKnown, warmPush } from '../Account.jsx'
 import { LeaveWorkspace } from '../Leaving.jsx'
 import { WaysIn } from '../WaysIn.jsx'
 import { HostSecurity } from './hostSignIn.jsx'
 import { ThemeChoice } from '../account/theme.jsx'
+import { CalendarLink, CalendarLinkInSecurity } from '../account/calendarLink.jsx'
+import { CALENDAR_FEED } from '../../words/calendarFeed.js'
 import { type AppState } from './useAppState.js'
 
 /**
@@ -53,6 +57,7 @@ const ICON: Record<SettingsSection, IconName> = {
   profile: 'person',
   preferences: 'sliders',
   notifications: 'bell',
+  calendar: 'calendar',
   security: 'lock',
   tokens: 'prompt',
   leave: 'away',
@@ -61,6 +66,7 @@ const ICON: Record<SettingsSection, IconName> = {
   permissions: 'people',
   integrations: 'link',
   import: 'download',
+  export: 'upload',
   audit: 'history',
 }
 
@@ -78,6 +84,8 @@ const finds = (s: SettingsSection): string[] => {
       return [MORE.language, A.interfaceLanguage, S.appearance, S.theme, S.themeLight, S.themeDark]
     case 'notifications':
       return [A.chat, A.emailDigest, A.sound, A.quietHours, A.timeZone]
+    case 'calendar':
+      return [CALENDAR_FEED.head, 'Google Calendar', 'Apple Calendar', 'Outlook', 'iCal', '.ics']
     case 'security':
       return [MORE.twoFactor, A.waysIn, HEADS.signedIn]
     case 'tokens':
@@ -91,7 +99,9 @@ const finds = (s: SettingsSection): string[] => {
     case 'integrations':
       return ['GitHub', 'Slack', HEADS.webhooks]
     case 'import':
-      return [IMPORT_FROM.head, 'Linear', 'Jira', 'Asana', 'ClickUp', 'Trello', 'Plane']
+      return [IMPORT_FROM.head, 'Linear', 'Jira', 'Asana', 'ClickUp', 'Trello', 'Plane', 'Tuff']
+    case 'export':
+      return [WORKSPACE_EXPORT.line, '.zip']
     case 'audit':
       return [HEADS.securityLog]
     default:
@@ -103,7 +113,16 @@ const finds = (s: SettingsSection): string[] => {
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /* A section that is one part says its name once, over the page. */
-const ONE_PART: ReadonlySet<SettingsSection> = new Set(['notifications', 'tokens', 'plan', 'permissions', 'import', 'audit'])
+const ONE_PART: ReadonlySet<SettingsSection> = new Set([
+  'notifications',
+  'calendar',
+  'tokens',
+  'plan',
+  'permissions',
+  'import',
+  'export',
+  'audit',
+])
 
 type Settings = Extract<Route, { view: 'settings' }>
 
@@ -442,6 +461,9 @@ function Body({
       )
     case 'notifications':
       return <Notifications />
+    case 'calendar':
+      /* Your calendar by link. */
+      return <CalendarLink />
     case 'security':
       /* On a workspace's own domain, what belongs to the account is changed
          at usetuff.com. */
@@ -453,6 +475,8 @@ function Body({
           {/* What else signs this account in. */}
           <WaysIn />
           <Sessions />
+          {/* A link reading your work, beside who is signed in. */}
+          {can.includes('calendar.feed') && <CalendarLinkInSecurity onOpen={() => navigate({ view: 'settings', section: 'calendar' })} />}
         </>
       )
     case 'tokens':
@@ -519,6 +543,9 @@ function Body({
          The import from Basecamp, Asana or Trello's own exports is not
          offered: it has failed on every file. */
       return <ImportFrom onChanged={load} />
+    case 'export':
+      /* The whole workspace as one file, for another server. */
+      return <WorkspaceExport />
     case 'audit':
       /* Who did what. Its filters are in the
          address and replace it: back leaves the log rather than undoing a

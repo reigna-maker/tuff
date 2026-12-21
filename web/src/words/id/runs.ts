@@ -51,6 +51,8 @@ export const RUNS: Words<typeof en.RUNS> = {
   folderHeld: 'Run sebelumnya mengubah file di foldernya yang menjalankan sesuatu dengan sendirinya. Periksa di komputer itu',
   pushUnlocked:
     'Konfigurasi git-nya di komputer itu melakukan push melewati kunci runner, jadi run tidak dimulai. Hapus pushInsteadOf atau pushurl di sana, atau setujui push-nya',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: 'Git di komputer itu lebih lama dari 2.38, jadi run tidak dimulai. Perbarui git di sana, lalu coba lagi',
   cliMissing: (cli: string, machine: string | null) => (machine ? `${cli} tidak terpasang di ${machine}` : `${cli} tidak terpasang`),
   cliBroken: (cli: string, machine: string | null) =>
     machine ? `${cli} terpasang di ${machine} tetapi tidak mau berjalan` : `${cli} terpasang tetapi tidak mau berjalan`,

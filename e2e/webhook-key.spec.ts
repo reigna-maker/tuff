@@ -16,8 +16,9 @@ test('an agent’s Authorization header is set, replaced and removed on its page
   const name = `Grok ${Date.now()}`
   await asked.locator('[data-agent-reach="webhook"]').click()
   await asked.getByTestId('agent-name').fill(name)
-  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-url').fill('https://example.com/grok')
+  await asked.getByTestId('agent-connect-next').click()
+  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   await page.getByTestId('agent-made').getByRole('button', { name: 'Done' }).click()
   const open = page.locator('[data-agent-open]')
@@ -65,13 +66,14 @@ test('an agent is connected as a Claude Code routine with its URL and token, whi
   // Whose rights it works with, said before it is connected.
   await expect(asked.getByTestId('agent-routine-rights')).toContainText('sign in as this agent')
   await asked.getByTestId('agent-name').fill(name)
-  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   // Only Anthropic's address, and only with a token.
   await asked.getByTestId('agent-url').fill('https://example.com/fire')
   await asked.getByTestId('agent-key-value').fill('Bearer sk-ant-token')
-  await expect(asked.getByTestId('agent-connect-go')).toBeDisabled()
+  await expect(asked.getByTestId('agent-connect-next')).toBeDisabled()
   await asked.getByTestId('agent-url').fill('https://api.anthropic.com/v1/claude_code/routines/trig_e2e/fire')
-  await expect(asked.getByTestId('agent-connect-go')).toBeEnabled()
+  await expect(asked.getByTestId('agent-connect-next')).toBeEnabled()
+  await asked.getByTestId('agent-connect-next').click()
+  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   await expect(page.getByTestId('agent-made').getByTestId('agent-secret')).toHaveCount(0)
   await page.getByTestId('agent-made').getByRole('button', { name: 'Done' }).click()
@@ -89,7 +91,7 @@ test('the connect window keeps its height while the way it is reached is chosen'
   await login(page)
   const asked = await openConnect(page)
   await expect(asked.locator('[data-agent-reach-picker] [role="radio"]')).toHaveCount(4)
-  // Two by two since the runner, one height, each its own glyph.
+  // Two by two, one height, each its own glyph.
   const boxes = await asked.locator('[data-agent-reach]').evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect()
@@ -99,10 +101,12 @@ test('the connect window keeps its height while the way it is reached is chosen'
   expect(new Set(boxes.map((b) => b.top)).size).toBe(2)
   expect(new Set(boxes.map((b) => b.height)).size).toBe(1)
   expect(new Set(boxes.map((b) => b.glyph)).size).toBe(4)
-  // A name and one line each, none cut short.
+  // A name and a line each, none cut short.
   const cut = await asked
     .locator('[data-reach-name], [data-reach-line]')
-    .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))
+    .evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent),
+    )
   expect(cut, `cut short: ${cut.join(', ')}`).toEqual([])
   const heights = await drawnWhole(page, '[data-dialog-panel]', async () => {
     for (const r of ['webhook', 'routine', 'mcp', 'runner', 'routine', 'webhook']) {
@@ -124,9 +128,10 @@ test('an agent’s reach is changed on its page: a new address clears its key, a
   const name = `Mover ${Date.now()}`
   await asked.locator('[data-agent-reach="webhook"]').click()
   await asked.getByTestId('agent-name').fill(name)
-  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-url').fill('https://93.184.215.14/first')
   await asked.getByTestId('agent-key-value').fill('Bearer first-key')
+  await asked.getByTestId('agent-connect-next').click()
+  await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   await page.getByTestId('agent-made').getByRole('button', { name: 'Done' }).click()
   const open = page.locator('[data-agent-open]')

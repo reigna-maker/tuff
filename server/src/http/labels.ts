@@ -29,7 +29,7 @@ const Name = z.string().trim().min(1).max(40)
  * Null is the ordinary state and means the chip works it out from the id, as
  * every label did before this existed.
  */
-const Colour = z.enum(['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink', 'grey'])
+export const Colour = z.enum(['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink', 'grey'])
 
 labels.get('/labels', async (c) => {
   const ctx = c.get('ctx')

@@ -1,10 +1,11 @@
-import { createHmac, randomUUID } from 'node:crypto'
-import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises'
-import { createReadStream } from 'node:fs'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { copyFile, mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises'
+import { createReadStream, createWriteStream } from 'node:fs'
 import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { dirname, join, resolve } from 'node:path'
 import { keyFor, legacyKey, mac, same } from './auth/keys.js'
-import { configured, send } from './s3.js'
+import { configured, send, sendFile } from './s3.js'
 import { secureAttr } from './tryLocalhost.js'
 
 /**
@@ -70,6 +71,41 @@ export async function put(workspaceId: string, body: Uint8Array, contentType: st
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, body)
   return { key, size: body.byteLength, contentType }
+}
+
+/**
+ * A file on this machine's disk into storage, never read whole — a
+ * workspace's archive. The same key a
+ * `put` makes, under the workspace's own prefix.
+ */
+export async function putFile(workspaceId: string, path: string, contentType: string): Promise<StoredObject> {
+  const key = `${workspaceId}/${randomUUID()}`
+  const { size } = await stat(path)
+  if (bucket) {
+    const r = await sendFile(bucket, key, path, size, contentType)
+    if (!r.ok) throw new Error(`storage: PUT ${r.status} ${r.text}`)
+    return { key, size, contentType }
+  }
+  const to = join(root, key)
+  await mkdir(dirname(to), { recursive: true })
+  await copyFile(path, to)
+  return { key, size, contentType }
+}
+
+/** An object onto this machine's disk, as it streams; false if it is not there. */
+export async function download(key: string, path: string): Promise<boolean> {
+  const opened = await open(key)
+  if (!opened) return false
+  await pipeline(Readable.fromWeb(opened.body as never), createWriteStream(path))
+  return true
+}
+
+/** How large an object is, asked for its first byte only; null if it is not there. */
+export async function sizeOf(key: string): Promise<number | null> {
+  const opened = await open(key, { start: 0, end: 0 })
+  if (!opened) return null
+  await opened.body.cancel().catch(() => {})
+  return opened.size
 }
 
 export async function get(key: string): Promise<Uint8Array | null> {
@@ -266,6 +302,68 @@ export function cookieHeader(value: string | null, path: (typeof COOKIE_PATHS)[n
 /** Every `Set-Cookie` the pass takes — one a path. */
 export const cookieHeaders = (value: string | null): string[] => COOKIE_PATHS.map((p) => cookieHeader(value, p))
 
+/** Which step of the probe failed, or null when it saved, read and deleted. */
+export type ProbeFailed = 'write' | 'read' | 'remove' | null
+
+/**
+ * Whether bytes can be stored here, read back and deleted — the owner's
+ * health row. Sixteen random bytes
+ * under `health-<uuid>`, at the root of the folder or the bucket: never in
+ * a workspace's prefix, never named in the database, so nothing else can
+ * reach them and the clear-out never sees them. The delete is tried
+ * whatever happened before it, so a write that half-succeeded is not left
+ * behind. Each step has `ms` to answer — `send` has no deadline of its own.
+ */
+export async function probe(ms = 10_000): Promise<ProbeFailed> {
+  const key = `health-${randomUUID()}`
+  const bytes = new Uint8Array(randomBytes(16))
+  const within = <T>(work: Promise<T>): Promise<T> =>
+    Promise.race([
+      work,
+      new Promise<never>((_, no) => {
+        setTimeout(() => no(new Error('storage: no answer')), ms).unref()
+      }),
+    ])
+  let failed: ProbeFailed = null
+  /* The write itself, kept: a deadline stops the waiting and not the work,
+     and a write that lands after the delete would leave the file behind. */
+  const writing: Promise<unknown> = bucket
+    ? send(bucket, 'PUT', key, bytes, { 'content-type': 'application/octet-stream' }).then((r) => {
+        if (!r.ok) throw new Error('storage: write refused')
+      })
+    : mkdir(root, { recursive: true }).then(() => writeFile(join(root, key), bytes))
+  try {
+    await within(writing)
+  } catch {
+    failed = 'write'
+  }
+  if (!failed) {
+    try {
+      const back = await within(get(key))
+      if (!back || Buffer.compare(Buffer.from(back), Buffer.from(bytes)) !== 0) failed = 'read'
+    } catch {
+      failed = 'read'
+    }
+  }
+  /* A write that ran out of time may still land: give it as long again to
+     settle before deleting, so the delete comes after it. */
+  if (failed === 'write') await within(writing).catch(() => {})
+  try {
+    await within(remove(key))
+    /* Gone, as asked — and gone for certain on the disk, where `remove`
+       takes a missing file as done. */
+    if (!bucket && (await stat(join(root, key)).catch(() => null))) failed ??= 'remove'
+  } catch {
+    failed ??= 'remove'
+  }
+  return failed
+}
+
+/** Where bytes are kept, by kind and never by name. */
+export function storageKind(): 'disk' | 'bucket' {
+  return bucket ? 'bucket' : 'disk'
+}
+
 /** Where readers get bytes from, for the line `/health` says. */
 export function whereLinksGo(): 'edge' | 'server' {
   return bucket && process.env.FILES_URL && process.env.FILES_SECRET ? 'edge' : 'server'
@@ -295,16 +393,40 @@ function signedFor(with_: Buffer, key: string, token: string, legacyShaped: bool
 
 /**
  * A premade face an agent wears. Held in
- * `avatar_key` as `preset:<id>`, never a storage key, so it has no bytes to
- * sign and none to free (`picture_bytes_go_with_it`, migration 189): its
- * picture is the product's own still at `/faces/<id>.png`, the same for
- * everybody, which any client that draws an `avatar_url` draws as it is.
+ * `avatar_key` as `preset:<id>`, or `preset:<id>:<tint>` in a glaze of its
+ * own choosing, never a storage key, so it has no bytes to sign and none
+ * to free (`picture_bytes_go_with_it`, migration 189): its picture is the
+ * product's own still at `/faces/<id>.png` or `/faces/<id>-<tint>.png`,
+ * the same for everybody, which any client that draws an `avatar_url`
+ * draws as it is.
+ *
+ * The tint is in the key rather than a column beside it so that every
+ * read that already turns a key into a link — some twenty of them, people,
+ * chat, the inbox, tasks — hands out the tinted still with nothing changed.
  */
 export const PRESET = 'preset:'
 
+/** A preset's key: the face, and its tint when one was chosen. */
+export function presetKey(face: string, tint?: string | null): string {
+  return PRESET + face + (tint ? `:${tint}` : '')
+}
+
+/** The face and tint a preset's key holds, or null for a picture's. */
+export function presetOf(key: string | null | undefined): { face: string; tint: string | null } | null {
+  if (!key?.startsWith(PRESET)) return null
+  /* Only the face and the tint are read: anything after them (a material,
+     tried in a preview and taken out) is passed over, and an empty
+     tint is the face's own. */
+  const [face = '', tint] = key.slice(PRESET.length).split(':')
+  return { face, tint: tint || null }
+}
+
 /** A face's key as the link a reader gets: a preset's still, or the bytes signed. */
 export function faceLink(key: string): string {
-  return key.startsWith(PRESET) ? `/faces/${encodeURIComponent(key.slice(PRESET.length))}.png` : linkFor(key)
+  const preset = presetOf(key)
+  if (!preset) return linkFor(key)
+  const tint = preset.tint ? `-${encodeURIComponent(preset.tint)}` : ''
+  return `/faces/${encodeURIComponent(preset.face)}${tint}.png`
 }
 
 /**

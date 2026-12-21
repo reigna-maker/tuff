@@ -8,6 +8,8 @@ import { sniff } from '../src/http/files.js'
 // @ts-expect-error — plain JavaScript, deployed to Cloudflare on its own.
 import { sniff as edgeSniff } from '../../cdn/worker.js'
 import { fromSlack } from '../src/slackIn.js'
+import { asReport, plainMessage } from '../src/hookTasks.js'
+import type { Doc } from '../src/mcp/markdownPool.js'
 import { amplifier, attacks, N, worstSlack } from '../test/hostile.js'
 import { took } from './time.js'
 
@@ -123,5 +125,24 @@ test('the worst a webhook can send costs a few milliseconds', () => {
     /* The best of three. Each measured alone is under 8 ms. */
     const ms = took(() => fromSlack(payload), 3)
     assert.ok(ms < 30, `${JSON.stringify(payload).slice(0, 30)}… took ${Math.round(ms)} ms`)
+  }
+})
+
+/* A hook's report (`hookTasks.ts`): what the pool read is made fit
+   for a task on the server's one thread, after the worker's half second.
+   Widened afresh from every formula, `$a$-` over and over took 23 s. */
+test('a hook’s report of formulas, links and marks is made in a moment', () => {
+  for (const text of [
+    '$a$-'.repeat(16_384),
+    '$a$ '.repeat(16_384),
+    `**${'$a$ $a$ '.repeat(8_192)}**`,
+    '[w](https://a.example/x) '.repeat(2_600),
+  ]) {
+    const read = fromMarkdown(text) as Doc
+    const ms = took(() => {
+      asReport(read)
+      plainMessage(text)
+    })
+    assert.ok(ms < 1000, `${text.slice(0, 12)}…: ${Math.round(ms)} ms`)
   }
 })

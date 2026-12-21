@@ -34,7 +34,7 @@ test('a feedback page is turned on in a project’s settings, and somebody with 
     await on.click()
     await expect(on).not.toBeChecked()
   }
-  await expect(page.getByTestId('feedback-slug-said')).toHaveText('')
+  await expect(page.getByTestId('feedback-slug-said')).toHaveCount(0)
   if (!hadTriage) await expect(page.getByText('Turning this on adds a Triage list where requests arrive.')).toBeVisible()
   await on.click()
   await expect(on).toBeChecked()

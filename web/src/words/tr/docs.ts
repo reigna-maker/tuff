@@ -23,7 +23,7 @@ export const DOCS: Words<typeof en.DOCS> = {
   uploadToName: (name: string) => `Yükle: ${name}`,
   movedTo: (name: string) => `Taşındı: ${name}`,
   dragToMove: 'Taşımak için sürükleyin',
-  recentlyDeleted: 'Son Silinenler',
+  recentlyDeleted: 'Son silinenler',
   binEmpty: (n: number) => `Son ${count(n)} günde hiçbir şey silinmedi.`,
   binHint: (n: number) => `Silinen dosyalar burada ${count(n)} gün kalır, sonra kalıcı olarak silinir.`,
   deletedBy: (name: string) => `Silen: ${name}`,

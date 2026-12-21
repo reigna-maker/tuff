@@ -268,7 +268,7 @@ runner.post('/runner/hello', async (c) => {
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   const b = body.data
   const site = origin(c)
-  const { stop, messages } = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+  const { stop, messages, gitWithoutAsking } = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     await tx`
       insert into agent_runner (agent_id, workspace_id, machine, version, clis, skills, mcp, hello_at)
       values (${ctx.actorId}, ${ctx.workspaceId}, ${b.machine}, ${b.version}, ${tx.json(b.clis as never)},
@@ -311,10 +311,14 @@ runner.post('/runner/hello', async (c) => {
         and ((state = 'running' and stop_asked_at is not null)
              or (id = any(${b.running}::uuid[]) and state <> 'running'))
       order by queued_at`
-    return { stop, messages: await waiting(tx, ctx) }
+    /* The agent's switch as it is now: a run that started with it on is held again once it is off. */
+    const [me] = await tx<{ on: boolean }[]>`
+      select git_without_asking as on from agent where actor_id = ${ctx.actorId} and workspace_id = ${ctx.workspaceId} and deleted_at is null`
+    return { stop, messages: await waiting(tx, ctx), gitWithoutAsking: me?.on === true }
   })
   return c.json({
     stop: stop.map((r) => r.id),
+    git_without_asking: gitWithoutAsking,
     messages: messages.map((m) => ({
       id: m.id,
       run_id: m.run_id,
@@ -376,6 +380,9 @@ type Taken = {
   agent_thinking: string | null
   /* What a person's approval opens for this run. */
   allowed: string[]
+  /* Whether its switch lets it push, merge and delete branches without
+     asking. Never on a trial. */
+  git_without_asking: boolean
   /* Messages waiting for this run. */
   messages: { id: string; by_name: string | null; text: string | null; path: string | null; restart: boolean }[]
   /* The incoming webhook that made its task. */
@@ -431,7 +438,7 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
     await tx`select pg_advisory_xact_lock(hashtextextended(${`agent_claim:${ctx.actorId}`}, 0))`
     const [r] = await tx<Taken[]>`
       with me as (
-        select g.cli, g.model, g.thinking, g.concurrency from agent g
+        select g.cli, g.model, g.thinking, g.concurrency, g.git_without_asking from agent g
         where g.actor_id = ${ctx.actorId} and g.workspace_id = ${ctx.workspaceId} and g.deleted_at is null
       ),
       picked as (
@@ -482,6 +489,9 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
               order by p.finished_at desc nulls last
               limit 1) as session_id,
              (select cli from me) as agent_cli, (select model from me) as agent_model, (select thinking from me) as agent_thinking,
+             /* Its own row's switch, read as the run is taken — never
+                another agent's. */
+             coalesce((select git_without_asking from me), false) as git_without_asking,
              /* Where its work is from, for the clock its prompt says:
                 a scheduled run's own zone, or
                 the account's of whoever woke it, read as a colleague's
@@ -496,6 +506,7 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
        record aside. Its token is made once this is committed (`take`). */
     if (r.trial) {
       r.allowed = []
+      r.git_without_asking = false
       r.messages = []
       r.from_hook = r.object_type === 'task' ? await fromHookOf(tx, ctx.workspaceId, r.object_id) : null
       await told(tx, r)
@@ -665,6 +676,9 @@ runner.post('/runner/claim', async (c) => {
                maps itself, never a flag. */
             agent: { cli: r.agent_cli, model: r.agent_model, thinking: r.agent_thinking },
             allowed: r.allowed,
+            /* Its switch to push, merge and delete branches without
+               asking: the runner starts the run as one allowed all three. */
+            git_without_asking: r.git_without_asking === true && !r.trial,
             /* The incoming webhook that made its task, or null. */
             from_hook: r.from_hook ?? null,
             /* A trial, and the token its CLI holds instead of the agent's.
@@ -917,6 +931,7 @@ const CLIENT: Record<RunnerCliName, string> = {
   gemini: 'Gemini CLI',
   grok: 'Grok Build',
   cursor: 'Cursor',
+  opencode: 'OpenCode',
 }
 
 /**

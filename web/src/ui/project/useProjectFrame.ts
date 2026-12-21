@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
-import { useWidth, useWide, usePhone } from '../kit.jsx'
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
+import { useWidth, useWide, usePhone, COLUMN_MS } from '../kit.jsx'
 import { carried, tabs, toolsOf, useToolOrder } from '../../data/tools.js'
 import { useLift } from '../useLift.js'
 import { saveOrder, useOrderUndo } from './toolOrder.js'
@@ -7,7 +7,9 @@ import { warmRoom } from '../../data/warm.js'
 import { digit } from '../../data/keys.js'
 import { roomCount } from '../Sidebar.jsx'
 import { recall } from '../../data/memory.js'
-import { type Post, firstTool, type ProjectProps } from '../Project.jsx'
+import { fold, lastByKey, rest, useFold } from './fold.js'
+import { settledTab } from '../../data/home.js'
+import { type Post, type ProjectProps } from '../Project.jsx'
 
 /**
  * The frame of an open project: which tool is shown, how wide its columns
@@ -60,7 +62,34 @@ export function useProjectFrame({
   /* State and not a ref: the portal has to render again once the node is
      there, and a ref changing does not say so. */
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  const { width: toolsWidth, set: setToolsWidth, initial: toolsInitial } = useWidth('tools-width', 256, 168, 320)
+  const { width: toolsWidth, set: setToolsWidth, keep: keepToolsWidth, initial: toolsInitial } = useWidth('tools-width', 256, 168, 320)
+  /*
+   * Folded by its edge, the column comes back at the width it had before
+   * the hand took the edge.
+   *
+   * The drag that folds it crosses the narrowest width on the way to 120,
+   * and every step under 168 was the width 168, kept — so it came back
+   * cut, the project's name and "Announcements" each ending in an ellipsis.
+   * What somebody chose is the width at the start of the gesture: kept at
+   * once, and given back to the column once it has gone, so the sheet
+   * folding away is drawn at its own width throughout.
+   */
+  const toolsGrabbed = useRef(toolsWidth)
+  const toolsBack = useRef<number | null>(null)
+  const grabToolsEdge = useCallback(() => {
+    toolsGrabbed.current = toolsWidth
+  }, [toolsWidth])
+  const foldByEdge = useCallback(() => {
+    toolsBack.current = toolsGrabbed.current
+    keepToolsWidth(toolsGrabbed.current)
+    fold(true)
+  }, [keepToolsWidth])
+  const { folded: toolsFolded, moving: toolsMoving } = useFold()
+  useLayoutEffect(() => {
+    if (toolsBack.current === null || (toolsFolded && toolsMoving)) return
+    setToolsWidth(toolsBack.current)
+    toolsBack.current = null
+  }, [toolsFolded, toolsMoving, setToolsWidth])
   const wide = useWide()
   const phone = usePhone()
   /** The scrolling tab row, which says it scrolls. */
@@ -98,16 +127,50 @@ export function useProjectFrame({
     void saveOrder(project.id, carried(order, arranged, id, to), order, onChanged)
   })
   useOrderUndo()
-  const has = (t: string) => five.includes(t)
+  /* Its home, a page of cards, when the project has it on. */
+  const home = project.home === true
   /* The Calendar is a tab of a project with tasks — the work seen by date,
      its events among it — and an event's address opens it with the event's
-     window over it: `events` is a word in the address, not a tab. */
-  const shown =
-    (tool === 'events' || tool === 'calendar') && has('calendar')
-      ? 'calendar'
-      : tool && ((tool === 'settings' && canSettings) || tool === 'activity' || has(tool))
-        ? tool
-        : firstTool(five)
+     window over it: `events` is a word in the address, not a tab.
+     A project opened on
+     no tab, or on one it lacks, is drawn on its home when that is on and
+     on its first tool when it is not (`data/home.ts`). */
+  const shown = settledTab(tool, { tools: five, home, canSettings })
+
+  /*
+   * The home puts the project's tools away: its cards are the doors to
+   * them, and the column beside the cards said the same five things a
+   * second time. In the column and folded under the project's row alike,
+   * one rule.
+   *
+   * The column goes and comes back on the fold's own movement, and only
+   * when the person moved between the home and a tool of this project with
+   * a pointer: another project is a new screen, drawn at once, and a key's
+   * answer is never animated. Worked out while drawing, not after, so the
+   * width that changes and the transition that eases it land in the same
+   * frame.
+   */
+  const resting = shown === 'home'
+  const [was, setWas] = useState({ project: project.id, resting })
+  /* Counted rather than a flag, so a second move inside the first one's
+     travel waits out its own. */
+  const [travels, setTravels] = useState(0)
+  if (was.project !== project.id || was.resting !== resting) {
+    setWas({ project: project.id, resting })
+    setTravels(was.project === project.id && !lastByKey() ? travels + 1 : 0)
+  }
+  useEffect(() => {
+    if (travels === 0) return
+    const t = setTimeout(() => setTravels(0), COLUMN_MS + 40)
+    return () => clearTimeout(t)
+  }, [travels])
+  const restMoving = travels > 0
+  /* Said to the bar's and the row's fold press, which have nothing to fold
+     while the tools are put away. */
+  useLayoutEffect(() => {
+    rest(resting)
+  }, [resting])
+  useLayoutEffect(() => () => rest(false), [])
 
   /*
    * 1…7 open the tabs, in the order they are drawn.
@@ -127,17 +190,22 @@ export function useProjectFrame({
   /* The tabs in the project's order as drawn now, a drag's included. */
   const keyed = useRef<string[]>([])
   keyed.current = tabs(five, canReadActivity, canSettings)
+  /* And `0` the home, while it is on: the key before the tabs, so turning
+     it on moves none of theirs. */
+  const homeKeyed = useRef(home)
+  homeKeyed.current = home
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
-      const n = digit(e)
+      const zero = e.code === 'Digit0' || e.code === 'Numpad0' || (e.key === '0' && !/^(?:Digit|Numpad)/.test(e.code))
+      const n = zero ? 0 : digit(e)
       if (n === null) return
       const el = e.target as HTMLElement | null
       if (el?.isContentEditable) return
       if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
       if (document.querySelector('[role="dialog"], [data-testid="palette-input"]')) return
       if (document.querySelector('[data-status-menu],[data-priority-menu],[data-who-menu]')) return
-      const where = keyed.current[n - 1]
+      const where = n === 0 ? (homeKeyed.current ? 'home' : undefined) : keyed.current[n - 1]
       if (!where) return
       e.preventDefault()
       onNavigate({ tool: where, objectId: null })
@@ -178,7 +246,12 @@ export function useProjectFrame({
      window's edge rather than in the middle of the screen; what scrolls in
      it is held to the measure by `.reads`, padding rather than a width. A
      room centres itself. */
-  const held = shown === 'messages' ? 'max-w-[calc(824px+var(--thread-w,360px)+2*var(--gutter))]' : ''
+  /* The home's cards run three across, held to 1200 as the reading tools
+     are — the cards and the bar over them alike, so the name sits over the
+     cards. The bar alone was held once, and on a wide window the cards ran
+     the whole width under a name standing in from their edge. */
+  const homeHeld = 'max-w-[calc(1200px+2*var(--gutter))]'
+  const held = shown === 'messages' ? 'max-w-[calc(824px+var(--thread-w,360px)+2*var(--gutter))]' : shown === 'home' ? homeHeld : ''
   /* A thread open beside the room widens the room's column, and the bar
      over it with it, over the same fast ease — `docs/specs/chat-threads.md`. */
   const [threadWide, setThreadWide] = useState(false)
@@ -194,9 +267,11 @@ export function useProjectFrame({
   const barHeld =
     shown === 'tasks' || shown === 'calendar' || objectHead || roomBar
       ? ''
-      : shown === 'messages'
-        ? `thread-ease ${threadWide ? 'max-w-[calc(824px+var(--thread-w,360px)+2*var(--gutter))]' : measure}`
-        : measure
+      : shown === 'home'
+        ? homeHeld
+        : shown === 'messages'
+          ? `thread-ease ${threadWide ? 'max-w-[calc(824px+var(--thread-w,360px)+2*var(--gutter))]' : measure}`
+          : measure
 
   /*
    * What is waiting behind each tab.
@@ -233,18 +308,26 @@ export function useProjectFrame({
     idle(warmRooms)
   }, [warmRooms, shown])
 
-  const available = [...five].sort().join(',')
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a project opened without a tab, or on one it no longer has, goes to its first: asked when the project, its tools or the tab change
+  const available = `${[...five].sort().join(',')}${home ? '+home' : ''}`
+  /* Where this frame settled the address itself, and from what. A window
+     opens on the project as it was last kept, and the server's answer can
+     say otherwise a moment later — the home turned on since, a tool
+     turned off — so a tab this frame chose is chosen again from what the
+     address first said; a tab somebody chose is left alone. */
+  const settledHere = useRef<{ project: string; from: string | null | undefined; to: string } | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a project opened without a tab, or on one it no longer has, goes to its home or its first: asked when the project, its tools, its home or the tab change
   useEffect(() => {
-    if (
-      tool &&
-      ((tool === 'settings' && canSettings) ||
-        tool === 'activity' ||
-        has(tool) ||
-        ((tool === 'events' || tool === 'calendar') && has('calendar')))
-    )
+    const mine = settledHere.current
+    const ours = mine && mine.project === project.id && mine.to === tool
+    const want = ours ? settledTab(mine.from, { tools: five, home, canSettings }) : shown
+    if (want === tool || (tool === 'events' && want === 'calendar')) {
+      if (!ours) settledHere.current = null
       return
-    onNavigate({ tool: firstTool(five) })
+    }
+    settledHere.current = { project: project.id, from: ours ? mine.from : tool, to: want }
+    /* Settled, not a step: back leaves the project rather than walking
+       through the app deciding what it meant. */
+    onNavigate({ tool: want }, 'settle')
   }, [project.id, available, tool])
 
   /*
@@ -271,9 +354,13 @@ export function useProjectFrame({
     toolsWidth,
     setToolsWidth,
     toolsInitial,
+    grabToolsEdge,
+    foldByEdge,
     wide,
     phone,
     shown,
+    resting,
+    restMoving,
     held,
     setThreadWide,
     objectHead,

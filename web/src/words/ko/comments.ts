@@ -7,6 +7,8 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: '답글 남기기…',
   edited: '편집됨',
   note: '메모 · 에이전트를 깨우지 않음',
+  copied: '복사됨',
+  copiedFrom: (handle: string) => `${handle}에서 복사됨`,
   more: '더 보기',
   remove: '제거',
   deleted: '댓글을 삭제했어요',

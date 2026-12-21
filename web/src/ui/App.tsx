@@ -4,7 +4,8 @@ import { HostSignIn } from './app/hostSignIn.jsx'
 import { UndoToast } from './UndoToast.jsx'
 import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
-import { membersDoor } from '../data/doors.js'
+import { membersDoor, reportsDoor } from '../data/doors.js'
+import { mayReadLoad } from '../data/load.js'
 import { PLACES } from '../data/words.js'
 import { APP as W } from '../words/app.js'
 import { api, AFTER_SIGN_IN, signOut, stored } from '../data/api.js'
@@ -17,6 +18,7 @@ import { Palette } from './Palette.jsx'
 import { NewDialog } from './New.jsx'
 import { roomCount } from './Sidebar.jsx'
 import { MyTasks, myTab } from './MyTasks.jsx'
+import { Reports } from './Reports.jsx'
 import { FirstProject } from './FirstProject.jsx'
 import { Projects } from './Projects.jsx'
 import { AddMembers } from './AddMembers.jsx'
@@ -81,6 +83,7 @@ export function App() {
     beneath,
     view,
     instanceWhole,
+    reportsWhole,
     rooms,
     setRooms,
     roomsNow,
@@ -229,6 +232,13 @@ export function App() {
    * some, their screen comes first. A session in no workspace asks on its
    * own screen (`Nowhere.tsx`).
    */
+  /* How much is on each person, for every assign menu — `data/load.ts`.
+     Read when the workspace opens, for whoever may open Reports. */
+  const loadsFor = me && reportsDoor(me.can) ? me.workspace.id : null
+  useEffect(() => {
+    mayReadLoad(loadsFor !== null, loadsFor ?? '')
+  }, [loadsFor])
+
   const [unanswered, setUnanswered] = useState<Unanswered[]>([])
   useEffect(() => {
     if (!signedIn || stored()?.workspace_id == null) return
@@ -631,6 +641,10 @@ export function App() {
                     lookAtNewSignIns()
                     return replace({ view: 'settings', section: 'security' })
                   }
+                  /* A calendar link made or stopped opens where it is turned
+                     off or made again. */
+                  if (n.reason === 'calendar_link_made' || n.reason === 'calendar_link_stopped')
+                    return replace({ view: 'settings', section: 'calendar' })
                   if (n.object_type === 'actor') {
                     if (canMembers) return replace({ view: 'members', actorId: n.object_id })
                     replace(under.current)
@@ -756,6 +770,7 @@ export function App() {
                   <MorePage
                     workspace={me.workspace}
                     canPeople={membersDoor(me.can)}
+                    canReports={reportsDoor(me.can)}
                     stopped={Boolean(me.workspace.domain_stopped && me.can.includes('workspace.domain'))}
                     canMakeWorkspace={me.can.includes('workspace.create')}
                     runsIt={edition.admin?.may(me.can) === true}
@@ -829,6 +844,40 @@ export function App() {
                     onOpen={(projectId, taskId) => navigate({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}
                   />
                 )}
+
+                {view === 'reports' &&
+                  (reportsDoor(me.can) ? (
+                    /* Everybody's work on one page, and the list a press opened.
+                       Drawn when its answers are in, so it
+                       opens whole. */
+                    reportsWhole &&
+                    beneath.view === 'reports' && (
+                      <Reports
+                        lens={beneath.lens}
+                        who={beneath.who}
+                        on={beneath.on}
+                        person={beneath.person}
+                        people={people}
+                        projects={projects}
+                        everywhere={me.role === 'owner'}
+                        onLens={(lens, who, on) =>
+                          navigate({ view: 'reports', ...(lens ? { lens } : {}), ...(who ? { who } : {}), ...(on ? { on } : {}) })
+                        }
+                        /* A row opened or closed is the same screen: `replace`, so
+                           Back leaves Reports rather than walking the rows. */
+                        onPersonOpen={(person) => replace({ view: 'reports', ...(person ? { person } : {}) })}
+                        onPerson={(actorId) => navigate({ view: 'members', actorId })}
+                        onTask={(projectId, taskId) => navigate({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}
+                        onProject={(projectId) => navigate({ view: 'projects', projectId, tool: 'tasks' })}
+                      />
+                    )
+                  ) : (
+                    /* Without the Members screen's right: the same nothing a
+                       wrong address gets, and no row to have come from. */
+                    <div data-reports-closed className="px-[var(--gutter)] py-6 text-ink-3">
+                      {W.nothingHere}
+                    </div>
+                  ))}
 
                 {view === 'chat' &&
                   (room ? (
@@ -950,6 +999,9 @@ export function App() {
                     owner={me.role === 'owner'}
                     mayInvite={mayInvite}
                     mayConnect={mayConnect}
+                    /* What one person may is the owner's to say, on an
+                       invitation as on their page — `docs/specs/member-rights.md`. */
+                    sayAbout={me.can.includes('people.role') ? me.settings : null}
                     {...(agentsHeld ? { locked: agentsHeld } : {})}
                     start={adding}
                     onClose={() => setAdding(null)}

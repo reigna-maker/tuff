@@ -190,7 +190,9 @@ export function membersScreen({
                   <span className="ml-auto shrink-0 text-badge text-ink-3">
                     {/* Only what sets somebody apart — with one owner and
                         everybody else a member, "member" said nothing. */}
-                    {p.agent ? W.agent : p.role !== 'member' && W.role(p.role)}
+                    {/* And a client, whom the owner marked as somebody the
+                        team works for. */}
+                    {p.agent ? W.agent : p.role !== 'member' ? W.role(p.role) : p.client && W.client}
                   </span>
                 </button>
               )

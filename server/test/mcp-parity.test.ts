@@ -2,7 +2,7 @@ import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { app } from '../src/http/routes.js'
 import { issueApiToken } from '../src/auth/flows.js'
-import { ABOUT } from '../src/mcp/tools.js'
+import { ABOUT, siteOf } from '../src/mcp/tools.js'
 import { PARITY_ABOUT } from '../src/mcp/parity.js'
 import { addManager, addPerson, asTableOwner, bearerFor, closeDb, makeOwner } from './helpers.js'
 
@@ -709,4 +709,29 @@ test('repeat_at through MCP: the tool takes it, setting one is refused by name a
   /* Taking it off is anybody's who may edit the task, and leaves the days. */
   await ok(token, 'update_task', { task_id: id, repeat_at: null })
   assert.deepEqual({ ...(await row()) }, { repeat: { every: 'day' }, repeat_at: null })
+})
+
+test('update_task takes a due date off with null, as it does a start', async () => {
+  const { token, project } = await world()
+  const made = await ok(token, 'create_task', { project_id: project, title: 'Ship it', due_on: '2026-12-20' })
+  const due = async () =>
+    (await db<{ due_on: string | null }[]>`select due_on::text as due_on from task where id = ${made.id as string}`)[0]!.due_on
+  assert.equal(await due(), '2026-12-20')
+  await ok(token, 'update_task', { task_id: made.id, due_on: '2026-12-24' })
+  assert.equal(await due(), '2026-12-24')
+  /* Absent leaves it; null takes it off. */
+  await ok(token, 'update_task', { task_id: made.id, title: 'Ship it soon' })
+  assert.equal(await due(), '2026-12-24')
+  const read = async () => ((await ok(token, 'read_task', { task: made.id })) as { task: { due_on?: string | null } }).task.due_on ?? null
+  assert.equal(await read(), '2026-12-24')
+  await ok(token, 'update_task', { task_id: made.id, due_on: null })
+  assert.equal(await due(), null)
+  assert.equal(await read(), null)
+})
+
+test('the local server’s address loses every slash at its end, and nothing else', () => {
+  assert.equal(siteOf('https://x.example'), 'https://x.example')
+  assert.equal(siteOf('https://x.example/'), 'https://x.example')
+  assert.equal(siteOf('https://x.example//'), 'https://x.example')
+  assert.equal(siteOf('https://x.example/tuff/'), 'https://x.example/tuff')
 })

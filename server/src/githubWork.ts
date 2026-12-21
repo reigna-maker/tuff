@@ -1,9 +1,7 @@
 import { v7 as uuidv7 } from 'uuid'
 import { asWorker, withActor, withoutActor, type Tx } from './db.js'
-import { issueAccessToken } from './auth/tokens.js'
-import { app } from './http/routes.js'
-import { fromInside } from './http/limits.js'
-import { asInstallation, forwardTo, GithubRefused, handlesIn } from './github.js'
+import { asInstallation, GithubRefused, handlesIn } from './github.js'
+import { Later, moveForward } from './forgeWork.js'
 import { fromComment, fromIssue, fromSubIssue, Later as IssuesLater, linkerCan } from './githubIssues.js'
 import { publish, publishTo } from './realtime.js'
 import { deployFailed, environmentOf } from './githubDeploys.js'
@@ -27,9 +25,6 @@ type Route = {
   project_key: string | null
   linked_by: string | null
 }
-
-/** Something GitHub said that cannot be applied now but may be later. */
-class Later extends Error {}
 
 export async function githubWork(n = 20, wait = '3 seconds'): Promise<number> {
   const events = await asWorker((tx) => tx<Event[]>`select * from github_events_claim(${n}, ${wait}::interval)`)
@@ -258,32 +253,11 @@ async function numbered(r: Linked, numbers: number[]): Promise<string[]> {
 }
 
 /**
- * Moving tasks forward, through `PATCH /api/tasks/:id` as the person who
- * linked the repository, with a token that says GitHub caused it. Refused —
- * that person has left, or may no longer change tasks there — and the move
- * is not made; nobody else's rights are borrowed.
+ * Moving tasks forward as the person who linked the repository, with a
+ * token that says GitHub caused it — every host's way (`forgeWork.ts`).
  */
 async function move(r: Linked, ids: string[], wants: string[]): Promise<void> {
-  if (!ids.length) return
-  const { lists, tasks } = await asLinker(r, async (tx) => ({
-    lists: await tx<{ id: string; icon: string | null }[]>`
-      select id, icon from task_list where project_id = ${r.project_id} and deleted_at is null order by sort_key`,
-    tasks: await tx<{ id: string; icon: string | null; parent_id: string | null }[]>`
-      select t.id, l.icon, t.parent_id from task t left join task_list l on l.id = t.list_id
-      where t.id = any(${ids}::uuid[]) and t.deleted_at is null`,
-  }))
-  const token = await issueAccessToken({ sub: r.linked_by, workspace_id: r.workspace_id, via: 'github' })
-  for (const t of tasks) {
-    const to = forwardTo(lists, t, wants)
-    if (!to) continue
-    const res = await app.request(`/api/tasks/${t.id}`, {
-      method: 'PATCH',
-      headers: { ...fromInside(), 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ list_id: to }),
-    })
-    if (res.status >= 500) throw new Later(`moving ${t.id} → ${res.status}`)
-    if (!res.ok) console.log(`github: ${t.id} not moved, ${res.status}`)
-  }
+  await moveForward(r, ids, wants, 'github')
 }
 
 /* ------------------------------------------------------- after the merge */

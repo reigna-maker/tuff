@@ -91,4 +91,11 @@ export const TASKS: Words<typeof en.TASKS> = {
   listStopped: (made: number, n: number) => `${n}개 중 ${made}개를 만든 후 멈췄어요. 나머지는 만들지 않았어요.`,
   pasteAsOne: '작업 하나로 붙여 넣기',
   cancel: '취소',
+  sortVotes: '투표 수',
+  votesWord: '투표',
+  voteFor: (title: string) => `${title}에 투표`,
+  unvoteFor: (title: string) => `${title} 투표 취소`,
+  nVotes: (n: number) => `${n}표`,
+  noVotes: '투표 없음',
+  voted: (_you: boolean, _many: boolean) => ' 투표함',
 }

@@ -41,7 +41,16 @@ export function Origin({
       </>
     )
   }
-  const said = origin === 'mcp' ? SAID.viaAgent : origin === 'github' ? SAID.viaGithub : null
+  const said =
+    origin === 'mcp'
+      ? SAID.viaAgent
+      : origin === 'github'
+        ? SAID.viaGithub
+        : origin === 'gitlab'
+          ? SAID.viaGitlab
+          : origin === 'gitea'
+            ? SAID.viaGitea
+            : null
   if (!said) return null
   return (
     <span data-origin={origin} className="text-accent">

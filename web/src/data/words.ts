@@ -284,6 +284,9 @@ const LANGUAGES: Record<Exclude<Tongue, 'en'>, () => Promise<Chunk>> = {
   'zh-CN': () => import('../words/zh-CN/index.js'),
   'zh-TW': () => import('../words/zh-TW/index.js'),
   hy: () => import('../words/hy/index.js'),
+  pl: () => import('../words/pl/index.js'),
+  hi: () => import('../words/hi/index.js'),
+  ja: () => import('../words/ja/index.js'),
 }
 
 /**
@@ -380,6 +383,8 @@ export const BAR = say('common', 'BAR', {
 /** The column down the side, and the screens it reaches. */
 export const PLACES = say('common', 'PLACES', {
   myTasks: 'My Tasks',
+  /* The open work of everybody, by person and by date. */
+  reports: 'Reports',
   members: 'People & Agents',
   project: 'Project',
   startAConversation: 'Start a conversation',

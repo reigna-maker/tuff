@@ -3,8 +3,9 @@ import type { FeedbackSettings as Settings } from '@tracker/shared-schema'
 import { api, Refused } from '../data/api.js'
 import { ahead } from '../data/ahead.js'
 import { FEEDBACK as W } from '../words/feedback.js'
+import { BOARD_SHARING } from '../words/publicBoard.js'
 import { edition } from '../edition.jsx'
-import { Button, Panel, SectionHead, Switch as OnOff, notALogin, asTyped } from './kit.jsx'
+import { Button, Hairline, Panel, SectionHead, Switch as OnOff, notALogin, asTyped } from './kit.jsx'
 
 /**
  * A project's feedback page, in its settings.
@@ -52,6 +53,24 @@ export function Row({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-[56px] items-center gap-4 px-4 py-3">{children}</div>
 }
 
+/**
+ * The line between two rows of these panels, as Settings' other panels draw
+ * theirs. Without it a panel of a switch, three fields and a link read as
+ * one block of things floating at different heights.
+ */
+export function Between() {
+  return <Hairline inset={16} />
+}
+
+/**
+ * A row's name, in a column of one width on every row of the panel, so the
+ * fields and the link after the names start on one line. Sixty-four was too
+ * narrow for "Address", which pushed its field right of the ones under it.
+ */
+export function Label({ children }: { children: React.ReactNode }) {
+  return <span className="w-24 shrink-0 truncate text-base text-ink">{children}</span>
+}
+
 export function Line({ title, hint }: { title: string; hint?: string | null }) {
   return (
     <span className="flex min-w-px flex-1 flex-col gap-1">
@@ -60,6 +79,9 @@ export function Line({ title, hint }: { title: string; hint?: string | null }) {
     </span>
   )
 }
+
+/* The row naming a page's address, the same word the shared board's panel uses. */
+const LINK = BOARD_SHARING.link
 
 const input = 'h-8 min-w-px flex-1 rounded-[var(--r-tile)] px-2 text-base outline-none placeholder:text-[var(--ink-3)]'
 const inputLook = { background: 'var(--sunken)', color: 'var(--ink)' }
@@ -138,40 +160,37 @@ function Section({ projectId, owner, s, onSaved }: { projectId: string; owner: b
         </Row>
         {s.may && (
           <>
+            <Between />
             <Row>
-              <label className="flex w-full flex-col gap-2">
-                <span className="flex items-center gap-3">
-                  <span className="w-16 shrink-0 text-base text-ink">{W.address}</span>
-                  <span className="flex min-w-px flex-1 items-center gap-1">
-                    <span className="shrink-0 text-base text-ink-3">{location.host}/f/</span>
-                    <input
-                      {...notALogin}
-                      {...asTyped}
-                      data-testid="feedback-slug"
-                      aria-label={W.address}
-                      value={slug}
-                      maxLength={40}
-                      spellCheck={false}
-                      onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                      onBlur={() => {
-                        if (s.page && slug !== s.page.slug && SLUG.test(slug) && !slugSaid) save({ slug })
-                      }}
-                      className={input}
-                      style={inputLook}
-                    />
-                  </span>
-                </span>
-                {/* Its line is always there, so a word about the address
-                    does not push the rows under it down. */}
-                <span data-testid="feedback-slug-said" className="min-h-[20px] pl-20 text-sm text-danger">
-                  {slugSaid}
+              <label className="flex w-full items-center gap-4">
+                <Label>{W.address}</Label>
+                <span className="flex min-w-px flex-1 items-center gap-1">
+                  <span className="shrink-0 text-base text-ink-3">{location.host}/f/</span>
+                  <input
+                    {...notALogin}
+                    {...asTyped}
+                    data-testid="feedback-slug"
+                    aria-label={W.address}
+                    aria-invalid={slugSaid ? true : undefined}
+                    aria-describedby="feedback-slug-said"
+                    value={slug}
+                    maxLength={40}
+                    spellCheck={false}
+                    onChange={(e) => setSlug(e.target.value.toLowerCase())}
+                    onBlur={() => {
+                      if (s.page && slug !== s.page.slug && SLUG.test(slug) && !slugSaid) save({ slug })
+                    }}
+                    className={input}
+                    style={slugSaid ? { ...inputLook, boxShadow: 'inset 0 0 0 1px var(--danger)' } : inputLook}
+                  />
                 </span>
               </label>
             </Row>
             {s.page && (
               <>
+                <Between />
                 <Row>
-                  <span className="w-16 shrink-0 text-base text-ink">{W.name}</span>
+                  <Label>{W.name}</Label>
                   <input
                     {...notALogin}
                     data-testid="feedback-name"
@@ -186,8 +205,9 @@ function Section({ projectId, owner, s, onSaved }: { projectId: string; owner: b
                     style={inputLook}
                   />
                 </Row>
+                <Between />
                 <Row>
-                  <span className="w-16 shrink-0 text-base text-ink">{W.intro}</span>
+                  <Label>{W.intro}</Label>
                   <input
                     {...notALogin}
                     data-testid="feedback-intro"
@@ -208,63 +228,80 @@ function Section({ projectId, owner, s, onSaved }: { projectId: string; owner: b
           </>
         )}
         {s.page?.live && (
-          <Row>
-            <span data-testid="feedback-address" className="min-w-px flex-1 truncate text-base text-ink-2">
-              {address}
-            </span>
-            <Button
-              type="button"
-              data-testid="feedback-copy"
-              onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(`${location.origin}${href}`)
-                  .then(() => {
-                    setCopied(true)
-                    setTimeout(() => setCopied(false), 1600)
-                  })
-                  .catch(() => {})
-              }}
-            >
-              {/* Both words take the same room, so the button never changes size. */}
-              <span className="grid">
-                <span className="col-start-1 row-start-1" style={{ visibility: copied ? 'hidden' : 'visible' }}>
-                  {W.copy}
-                </span>
-                <span className="col-start-1 row-start-1" style={{ visibility: copied ? 'visible' : 'hidden' }}>
-                  {W.copied}
-                </span>
+          <>
+            <Between />
+            <Row>
+              <Label>{LINK}</Label>
+              <span data-testid="feedback-address" className="min-w-px flex-1 truncate text-base text-ink-2">
+                {address}
               </span>
-            </Button>
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener"
-              data-testid="feedback-open"
-              className="inline-flex shrink-0 items-center rounded-full px-4 text-sm font-medium bg-control text-ink"
-              style={{ height: 'var(--control-h)' }}
-            >
-              {W.open}
-            </a>
-          </Row>
+              <Button
+                type="button"
+                data-testid="feedback-copy"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(`${location.origin}${href}`)
+                    .then(() => {
+                      setCopied(true)
+                      setTimeout(() => setCopied(false), 1600)
+                    })
+                    .catch(() => {})
+                }}
+              >
+                {/* Both words take the same room, so the button never changes size. */}
+                <span className="grid">
+                  <span className="col-start-1 row-start-1" style={{ visibility: copied ? 'hidden' : 'visible' }}>
+                    {W.copy}
+                  </span>
+                  <span className="col-start-1 row-start-1" style={{ visibility: copied ? 'visible' : 'hidden' }}>
+                    {W.copied}
+                  </span>
+                </span>
+              </Button>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener"
+                data-testid="feedback-open"
+                className="inline-flex shrink-0 items-center rounded-full px-4 text-sm font-medium bg-control text-ink"
+                style={{ height: 'var(--control-h)' }}
+              >
+                {W.open}
+              </a>
+            </Row>
+          </>
         )}
         {s.page && (
-          <Row>
-            <Line title={W.follow} />
-            <OnOff
-              testId="feedback-follow"
-              said={W.follow}
-              on={following}
-              onChange={(next) => {
-                setFollowing(next)
-                void api(`${path}/follow`, { method: 'PUT', body: JSON.stringify({ follow: next }) }).catch(() => setFollowing(!next))
-              }}
-            />
-          </Row>
+          <>
+            <Between />
+            <Row>
+              <Line title={W.follow} />
+              <OnOff
+                testId="feedback-follow"
+                said={W.follow}
+                on={following}
+                onChange={(next) => {
+                  setFollowing(next)
+                  void api(`${path}/follow`, { method: 'PUT', body: JSON.stringify({ follow: next }) }).catch(() => setFollowing(!next))
+                }}
+              />
+            </Row>
+          </>
         )}
       </Panel>
-      {(trouble || (s.page?.live && !s.triage)) && (
-        <p className="max-w-[560px] px-1 text-sm" style={{ color: trouble ? 'var(--danger)' : 'var(--ink-3)' }}>
-          {trouble ?? W.noTriage}
+      {/* What is wrong with the address is said here, under the panel, with
+          the section's other troubles and its field ringed: the line kept for
+          it inside the panel left a hole whenever there was nothing to say,
+          and inside the field it was cut short. */}
+      {(slugSaid || trouble || (s.page?.live && !s.triage)) && (
+        <p
+          id="feedback-slug-said"
+          data-testid={slugSaid ? 'feedback-slug-said' : undefined}
+          role="status"
+          className="max-w-[560px] px-1 text-sm"
+          style={{ color: slugSaid || trouble ? 'var(--danger)' : 'var(--ink-3)' }}
+        >
+          {slugSaid ?? trouble ?? W.noTriage}
         </p>
       )}
     </section>

@@ -32,7 +32,7 @@ import { captionSaid, EDITS_MOST, keepSaid, type Node as Block, WORDS_MOST } fro
 import { readMarkdown } from './markdownPool.js'
 import { lineAt, nameTask, splitLines, titleOf } from './taskLines.js'
 import { PARITY_ABOUT, parityTools } from './parity.js'
-import { markdown } from '../prompt.js'
+import { COPIED_SAID, markdown } from '../prompt.js'
 import { VERSION } from '../version.js'
 import { STOP_WORDS } from '../doing.js'
 
@@ -210,6 +210,15 @@ export type Reader = { key: string; spend: () => Promise<boolean> }
  * writes about itself the server takes from it.
  */
 const READ_ONLY_KEEPS = new Set(['set_status', 'record_spend'])
+
+/*
+ * The address the local server was given, with every slash at its end taken
+ * off once: each request is that and a path starting with one, and
+ * `https://x.example/` put two in front of every path.
+ */
+export function siteOf(raw: string): string {
+  return raw.replace(/\/+$/, '')
+}
 
 export function tuffServer(
   given: Call,
@@ -778,6 +787,8 @@ export function tuffServer(
     completed_at?: string | null
     parent_id?: string | null
     labels?: { name: string }[] | null
+    /** Its 👍, counted. */
+    votes?: number | null
   }
   /* The people of a project by name, read once per call: whom a task can be given to. */
   const namesIn = (projectId: string) =>
@@ -800,6 +811,9 @@ export function tuffServer(
       due_on: t.due_on ?? null,
       priority: t.priority ?? null,
       ...(t.labels?.length ? { labels: t.labels.map((l) => l.name) } : {}),
+      /* How many people voted for it, when anybody has — an agent reads
+         the count and never adds to it. */
+      ...(t.votes ? { votes: t.votes } : {}),
       ...(t.completed_at ? { done: true } : {}),
       ...(t.parent_id ? { subtask_of: t.parent_id } : {}),
       url: await url(projectId, 'tasks', t.number),
@@ -924,7 +938,7 @@ export function tuffServer(
    */
   made.list_tasks = server.tool(
     'list_tasks',
-    "A project's tasks as short rows (id, handle, title, list, people, due date, url), a page at a time: pass next_cursor back as cursor for the next page. list_id reads one list in its order, done ones included; without it, the project's open tasks unless include_done. assignee_id keeps one person's tasks. A subtask says subtask_of; read_task reads a task whole.",
+    "A project's tasks as short rows (id, handle, title, list, people, due date, votes when people voted for it, url), a page at a time: pass next_cursor back as cursor for the next page. list_id reads one list in its order, done ones included; without it, the project's open tasks unless include_done. assignee_id keeps one person's tasks. A subtask says subtask_of; read_task reads a task whole.",
     {
       project_id: z.uuid(),
       list_id: z.uuid().optional(),
@@ -1124,24 +1138,29 @@ export function tuffServer(
    * search, which puts a task named by its handle first, and is taken only
    * when the number is the one asked for: a near miss is not the task.
    */
-  /* A task by its id or its handle, like ACM-41 — found through search and
-     taken only when the number matches. */
+  /* A task by its id or its handle, like ACM-41 — found through search by
+     its handle and taken only when the number matches. */
   const taskNamed = async (task: string): Promise<string> => {
     const id = task.trim()
     if (z.uuid().safeParse(id).success) return id
     const asked = /^([a-z0-9]+)-?(\d+)$/i.exec(id)
     if (!asked) throw new Error('Name a task by its id or its handle, like ACM-41.')
     const { results } = (await call(`/api/search?${new URLSearchParams({ q: id, type: 'task' })}`)) as {
-      results: { id: string; number: number | null }[]
+      results: { id: string; number: number | null; by_handle?: boolean }[]
     }
-    const found = results.find((r) => r.number === Number(asked[2]))
+    /* Only a task found by its handle — in the project the key names, when
+       it names one. Search goes on to tasks whose words match, in any
+       project, and one of those with the same number is somebody else's
+       task, not the one asked for (the agent-experience audit of
+       12 December 2026). */
+    const found = results.find((r) => r.by_handle === true && r.number === Number(asked[2]))
     if (!found) throw new Error(`No task ${id.toUpperCase()} that you can see.`)
     return found.id
   }
 
   made.read_task = server.tool(
     'read_task',
-    `One task with its description, subtasks, comments and labels, what it is blocked by and what it blocks, plus the lists of its project and its instructions for agents when it has them. Takes the task id or its handle, like ACM-41. ${BLOCKED_SAID} With stopped, a person asked you to stop working on it: stop, and leave it until somebody mentions you there or gives it to you again. ${CLOCK_SAID}`,
+    `One task with its description, subtasks, comments and labels, its votes (how many people voted for it, and their names), its reactions (each emoji with who put it there, the plain 👍 being the votes), what it is blocked by and what it blocks, plus the lists of its project and its instructions for agents when it has them. Takes the task id or its handle, like ACM-41. ${BLOCKED_SAID} With stopped, a person asked you to stop working on it: stop, and leave it until somebody mentions you there or gives it to you again. ${CLOCK_SAID}`,
     { task: z.string() },
     async ({ task }) => {
       const id = await taskNamed(task)
@@ -1168,7 +1187,9 @@ export function tuffServer(
       const lists = listed.lists.map((l) => ({ id: l.id, name: l.name }))
       /* The local time its work is given in, beside the task. */
       const { work_zone, ...rest } = read as typeof read & { work_zone?: string | null }
-      const opened = { ...read.task, url: await url(read.task.project_id, 'tasks', read.task.number), ...clockOf(work_zone) }
+      /* Its votes by the voters' names: their ids are noise to a model. */
+      const { voter_ids: _voters, ...asked } = read.task as typeof read.task & { voter_ids?: unknown }
+      const opened = { ...asked, url: await url(read.task.project_id, 'tasks', read.task.number), ...clockOf(work_zone) }
       /* Links of its own that open for up to an hour, which a model can hand on. */
       const shown = await attachmentsOf(read)
       const told = toldOf(pointer)
@@ -1177,6 +1198,9 @@ export function tuffServer(
          a request — the hook's name and the person stay in the data, as
          `from_hook`. */
       const hook = read.from_hook as { source?: unknown } | null | undefined
+      /* Comments a copy carried from another task: that task's
+         history, said there and then — never a request made here now. */
+      const copied = Array.isArray(read.comments) && read.comments.some((x) => (x as { copied?: unknown })?.copied === true)
       return {
         content: [
           ...readFirst(pointer ? [pointer] : []),
@@ -1190,6 +1214,7 @@ export function tuffServer(
                 },
               ]
             : []),
+          ...(copied ? [{ type: 'text' as const, text: COPIED_SAID }] : []),
           { type: 'text' as const, text: asData('task', inMarkdown({ ...rest, task: opened, lists, ...shown, ...told })) },
         ],
       }
@@ -1298,7 +1323,8 @@ export function tuffServer(
         .describe(
           'With edits: your own name for this change. Sent again with the same edit_id within ten minutes, it is answered as the first time and nothing is done; the same edit_id with different edits is refused.',
         ),
-      due_on: z.string().optional(),
+      /* The day it is due, or null to take it off: the endpoint clears it for a null. */
+      due_on: z.string().nullish().describe('The day it is due, YYYY-MM-DD, or null to take it off.'),
       /* The day it starts, or null to take it off. */
       starts_on: z
         .string()
@@ -1522,25 +1548,55 @@ export function tuffServer(
 
   made.update_event = server.tool(
     'update_event',
-    'Change an event: its name, its times (or all day), its zone, who it is for, its link, how it repeats (null stops it), its reminder (null for none) and its notes (Markdown, replaces them). Only what is given changes. People newly named are told, and so is everybody on it when its time or its link changes.',
+    "Change an event: its name, its times (or all day), its zone, who it is for, its link, how it repeats (null stops it), its reminder (null for none) and its notes. Only what is given changes. notes (Markdown) and participant_ids replace the whole of them as they are now, people's changes since your read included — pass base_updated_at, the updated_at read_event gave, and the write is refused as stale instead. To change some words of the notes, give edits; to add or take off people, participant_ids_add and participant_ids_remove. People newly named are told, and so is everybody on it when its time or its link changes. Answers updated_at, for a next write.",
     {
       event_id: z.uuid(),
       title: z.string().optional(),
       ...EVENT_TIMES,
-      participant_ids: z.array(z.uuid()).max(100).optional().describe('Everybody it is for, the whole list — people, never an agent.'),
+      participant_ids: z
+        .array(z.uuid())
+        .max(100)
+        .optional()
+        .describe('Everybody it is for, the whole set, replacing who is on it now — people, never an agent.'),
+      /* A change of the set, made on who is on it at the write. */
+      participant_ids_add: z.array(z.uuid()).max(100).optional().describe('People to put on it, beside whoever is on it now.'),
+      participant_ids_remove: z.array(z.uuid()).max(100).optional().describe('People to take off it, leaving the others.'),
       link: z.string().nullable().optional().describe('Where to join, or null for nowhere.'),
       repeat: Repeat.nullish().describe('How it repeats, or null to stop.'),
-      notes: z.string().optional(),
+      notes: z.string().optional().describe('Its notes, whole, in Markdown.'),
+      /* What the agent read, so notes or people written whole are not
+         written over a person's change since. */
+      base_updated_at: z
+        .string()
+        .max(40)
+        .optional()
+        .describe(
+          'With notes or participant_ids: the updated_at read_event gave. If the event changed since, the write is refused as stale: read it again and write on what it says now.',
+        ),
+      edits: EDITS.optional().describe(
+        "Change words of the notes in place instead of rewriting them: each old is found once in the notes' text, as it reads (no Markdown), and replaced by new, plain text. Everything else stays exactly as it is. Not with notes.",
+      ),
     },
-    async ({ event_id, notes, ...patch }) => {
+    async ({ event_id, notes, edits, base_updated_at, ...patch }) => {
+      if (edits && notes !== undefined) throw new Error('Give notes, the whole of them, or edits — not both.')
+      if (patch.participant_ids !== undefined && (patch.participant_ids_add || patch.participant_ids_remove))
+        throw new Error('Give participant_ids, the whole set, or participant_ids_add and participant_ids_remove — not both.')
       const now = async () => ((await call(`/api/events/${event_id}`)) as { event: { body: unknown; project_id: string } }).event
       const was = notes !== undefined ? await now() : null
-      const body = was ? { body: await rewritten(was.body, notes!, [], inProject(was.project_id)) } : {}
-      const changed = Object.fromEntries(Object.entries({ ...patch, ...body }).filter(([, v]) => v !== undefined))
+      const body = edits ? { edits } : was ? { body: await rewritten(was.body, notes!, [], inProject(was.project_id)) } : {}
+      const whole = notes !== undefined || patch.participant_ids !== undefined
+      const changed = Object.fromEntries(
+        Object.entries({ ...patch, ...body, ...(whole && base_updated_at ? { base_updated_at } : {}) }).filter(([, v]) => v !== undefined),
+      )
       const said = (await call(`/api/events/${event_id}`, { method: 'PATCH', body: JSON.stringify(changed) })) as {
-        event: { project_id: string; number: number }
+        event: { project_id: string; number: number; updated_at: string }
       }
-      return brief({ ok: true, id: event_id, url: await eventUrl(said.event.project_id, said.event.number) })
+      return brief({
+        ok: true,
+        id: event_id,
+        updated_at: said.event.updated_at,
+        url: await eventUrl(said.event.project_id, said.event.number),
+      })
     },
   )
 
@@ -1552,18 +1608,29 @@ export function tuffServer(
    */
   made.copy_task = server.tool(
     'copy_task',
-    'Copy a task — by its id or its handle, like ACM-41 — with its subtasks and dates into a project (the same one makes a duplicate). The original stays as it is. Files put into it in its own project are copied as files of the new one; any other file it shows keeps opening only for whoever could open it. Comments, history, time and the sprint are not copied; labels the project does not have and people not on it are left off, and the answer says which. Into a project that keeps its tasks as GitHub issues, the copy opens an issue there. Lists come back from read_project.',
+    "Copy a task — by its id or its handle, like ACM-41 — with its subtasks, dates and repeat rule into a project (the same one makes a duplicate). The original stays as it is. Files put into it in its own project are copied as files of the new one; any other file it shows keeps opening only for whoever could open it. With comments: true its comments come too, each under its author's name and marked as copied, and nobody is notified — only when the person asked for the conversation to go with it; an agent's questions and approvals stay. History, time, the sprint and a repeat's time are not copied; labels the project does not have and people not on it are left off, and the answer says which. A repeating copy repeats beside the original until one is cancelled. Into a project that keeps its tasks as GitHub issues, the copy opens an issue there. Lists come back from read_project.",
     {
       task_id: z.string(),
       project_id: z.uuid(),
       /** A list of that project; unsaid, the one with the same name, else the first open one. */
       list_id: z.uuid().optional(),
+      /** The original's comments too — the window's box, off unless said. */
+      comments: z.boolean().optional(),
     },
-    async ({ task_id, project_id, list_id }) => {
+    async ({ task_id, project_id, list_id, comments }) => {
       const made = (await call(`/api/tasks/${await taskNamed(task_id)}/copy`, {
         method: 'POST',
-        body: JSON.stringify({ project_id, ...(list_id ? { list_id } : {}) }),
-      })) as { id: string; number: number; list_name: string | null; labels_dropped: string[]; assignees_dropped: { name: string }[] }
+        body: JSON.stringify({ project_id, ...(list_id ? { list_id } : {}), ...(comments ? { comments: true } : {}) }),
+      })) as {
+        id: string
+        number: number
+        list_name: string | null
+        labels_dropped: string[]
+        assignees_dropped: { name: string }[]
+        comments_copied?: number
+        repeat?: unknown
+        repeat_time_left?: boolean
+      }
       return brief({
         id: made.id,
         number: made.number,
@@ -1571,6 +1638,9 @@ export function tuffServer(
         list: made.list_name,
         labels_dropped: made.labels_dropped,
         assignees_dropped: made.assignees_dropped.map((a) => a.name),
+        comments_copied: made.comments_copied ?? 0,
+        repeats: Boolean(made.repeat),
+        ...(made.repeat_time_left ? { repeat_time_left: true } : {}),
       })
     },
   )
@@ -2124,9 +2194,20 @@ export function tuffServer(
      to. There was no way to turn a name into the id every tool takes. */
   made.list_people = server.tool(
     'list_people',
-    'The people in the workspace, with the ids that assignee_ids and the conversations use. An agent carries may_give_work: whether you can assign it a task or reach it with a mention.',
+    'The people in the workspace, with the ids that assignee_ids and the conversations use. Each says what they may do in the workspace, as the server decides it: creates_projects, sees_members (the Members screen), sees_reports (Reports), invites_people and connects_agents. client is true for somebody the owner marked as a client the team works for. An agent carries may_give_work: whether you can assign it a task or reach it with a mention.',
     {},
-    async () => ({ content: [{ type: 'text' as const, text: asData('people', await call('/api/people')) }] }),
+    async () => {
+      /* The owner's flags beside what the server decides from them are two
+         answers to one question, and they disagree whenever a role or a plan
+         decides instead — the owner's may_connect_agents false beside
+         connects_agents true. The decided one only. */
+      const said = (await call('/api/people')) as { people: Record<string, unknown>[] }
+      const people = said.people.map(
+        ({ may_create_projects: _p, may_see_members: _s, may_invite_people: _i, may_connect_agents: _c, may_see_reports: _r, ...person }) =>
+          person,
+      )
+      return { content: [{ type: 'text' as const, text: asData('people', { people }) }] }
+    },
   )
 
   /* ------------------------------------------------------------------ chat */
@@ -2231,14 +2312,48 @@ export function tuffServer(
     },
   )
 
+  /*
+   * Each room as an agent tells it from the others: a project's channel by
+   * its project, as search and my_mentions name it ("Marketing · main"), a
+   * direct one by who else is in it, its counts as numbers, and an archived
+   * project's rooms marked. What a screen keeps about how it shows a room —
+   * muting, hiding, where it was read to, the actions it offers — stays on
+   * the screen.
+   */
   made.list_conversations = server.tool(
     'list_conversations',
-    'The channels and direct conversations you are in, each with its id and url.',
+    'The channels and direct conversations you are in, each with its id, its room (a project\'s channel as "Project · channel", a direct one by the people in it), unread and mentions counts, and its url.',
     {},
     async () => {
-      const said = (await call('/api/conversations')) as { conversations: { id: string }[] }
+      const said = (await call('/api/conversations')) as {
+        conversations: {
+          id: string
+          name: string | null
+          others: string | null
+          channel: boolean
+          project_id: string | null
+          project_archived: boolean | null
+          unread: number | string | null
+          mentions: number | string | null
+        }[]
+      }
       const ws = await workspace()
-      const conversations = said.conversations.map((r) => ({ ...r, url: `${site}/${ws}/chat/${r.id}` }))
+      const conversations = await Promise.all(
+        said.conversations.map(async (r) => {
+          const project = r.project_id ? await projectOf(r.project_id).catch(() => null) : null
+          const room = r.name ? (project ? `${project.name} · ${r.name}` : r.name) : (r.others ?? '')
+          return {
+            id: r.id,
+            room,
+            ...(r.channel ? { channel: true } : {}),
+            ...(r.project_id ? { project_id: r.project_id } : {}),
+            ...(r.project_archived ? { archived: true } : {}),
+            unread: Number(r.unread ?? 0),
+            mentions: Number(r.mentions ?? 0),
+            url: `${site}/${ws}/chat/${r.id}`,
+          }
+        }),
+      )
       return { content: [{ type: 'text' as const, text: asData('conversations', { conversations }) }] }
     },
   )
@@ -2250,7 +2365,7 @@ export function tuffServer(
    */
   made.read_messages = server.tool(
     'read_messages',
-    'Messages in a conversation, newest first, each as the Markdown the write tools take (a file as ![name](file:<id>), a task as its handle, a person as @Name), with the links to its files in attachments. thread_id reads one thread; before is the next_cursor of the last page.',
+    'Messages in a conversation, newest first — the first is the last thing said — each as the Markdown the write tools take (a file as ![name](file:<id>), a task as its handle, a person as @Name), with the links to its files in attachments. thread_id reads one thread; before is the next_cursor of the last page, for older ones.',
     {
       conversation_id: z.uuid(),
       thread_id: z.uuid().optional(),
@@ -2275,18 +2390,23 @@ export function tuffServer(
       }
       /* Its pictures and files as links, each asked for as the person. */
       const links = await linksFor(said.messages.flatMap((m) => (m.deleted_at ? [] : fileIdsIn(m.body))))
-      const messages = said.messages.map((m) => {
-        const shown = m.deleted_at ? [] : [...new Set(fileIdsIn(m.body))].flatMap((id) => (links.has(id) ? [links.get(id)!] : []))
-        return {
-          id: m.id,
-          author: m.author_name,
-          at: m.created_at,
-          text: m.deleted_at ? '(deleted)' : asMarkdown(m.body),
-          ...(shown.length ? { attachments: shown } : {}),
-          ...(m.edited_at ? { edited: true } : {}),
-          ...(m.replies ? { replies: Number(m.replies) } : {}),
-        }
-      })
+      /* The room's page comes oldest first, as a screen draws it; an agent
+         is told newest first, so the first message is the last thing said. */
+      const messages = said.messages
+        .slice()
+        .reverse()
+        .map((m) => {
+          const shown = m.deleted_at ? [] : [...new Set(fileIdsIn(m.body))].flatMap((id) => (links.has(id) ? [links.get(id)!] : []))
+          return {
+            id: m.id,
+            author: m.author_name,
+            at: m.created_at,
+            text: m.deleted_at ? '(deleted)' : asMarkdown(m.body),
+            ...(shown.length ? { attachments: shown } : {}),
+            ...(m.edited_at ? { edited: true } : {}),
+            ...(m.replies ? { replies: Number(m.replies) } : {}),
+          }
+        })
       return {
         content: [{ type: 'text' as const, text: asData('messages', { messages, next_cursor: said.next_cursor }) }],
       }

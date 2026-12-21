@@ -20,6 +20,14 @@ import { Switch } from './controls.jsx'
 export const PANEL_WIDTH = 264
 /** Tall enough for what it holds, said once so the opener can place it. */
 export const PANEL_HEIGHT = 452
+/** And a task's, one switch taller — Open on its date. */
+export const panelHeight = (onDate: boolean) => (onDate ? PANEL_HEIGHT + 52 : PANEL_HEIGHT)
+
+/**
+ * Whether the next one opens when its date comes, done or not — a task's,
+ * not an event's.
+ */
+export type OnDate = { on: boolean; set: (on: boolean) => void }
 
 const UNITS = ['day', 'week', 'month', 'year'] as const
 const same = (a: Repeat | null, b: Repeat | null) => JSON.stringify(a) === JSON.stringify(b)
@@ -44,6 +52,7 @@ export function RepeatPanel({
   said,
   at,
   onPick,
+  onDate,
 }: {
   value: Repeat | null
   /** The time on it: these days are its schedule's. */
@@ -54,6 +63,8 @@ export function RepeatPanel({
   at: { left: number; top: number }
   /** `close` when the choice is the whole answer — a suggestion, or none. */
   onPick: (rule: Repeat | null, close: boolean) => void
+  /** A task's switch; an event has none. */
+  onDate?: OnDate | undefined
 }) {
   const rule = value ? filled(value, anchor) : null
   const n = rule?.interval ?? 1
@@ -72,6 +83,9 @@ export function RepeatPanel({
     onPick(filled({ ...rest, every }, anchor), false)
   }
   const [, am, ad] = anchor.split('-').map(Number)
+  /* Beside a rule counted from the due date with no time on it, and only
+     there: anywhere else it means nothing, and the server keeps it off. */
+  const dated = rule !== null && rule.from !== 'done' && !scheduled
 
   return (
     <div
@@ -180,6 +194,25 @@ export function RepeatPanel({
               <span className="px-1 text-base text-ink-3">{W.onDate(monthDay(rule.month ?? am!, rule.day ?? ad!))}</span>
             )}
           </div>
+          {/* Whether the next one opens on its date, done or not. Drawn
+              whatever is chosen, and off where it cannot be, so the panel
+              is one height. */}
+          {onDate && (
+            <label
+              title={W.onItsDateSaid}
+              className="box-content flex h-8 items-center justify-between gap-2 border-t pt-2 text-base text-ink-2"
+              style={{ borderColor: 'var(--line)' }}
+            >
+              <span className="truncate">{W.onItsDate}</span>
+              <Switch
+                on={dated && onDate.on}
+                said={W.onItsDate}
+                testId="repeat-on-date"
+                disabled={!dated}
+                onChange={(on) => onDate.set(on)}
+              />
+            </label>
+          )}
           {/* With a time, the days are its schedule's, and the foot says so in
               place of counting from done — which a time cannot sit beside,
               and which took the time off without a word. Same

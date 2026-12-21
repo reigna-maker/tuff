@@ -18,6 +18,8 @@ export const REPEAT: Words<typeof en.REPEAT> = {
   lastDay: 'Dernier jour',
   onDate: (date: string) => `Le ${date}`,
   fromDone: 'À compter de la fin',
+  onItsDate: 'Créer à sa date',
+  onItsDateSaid: 'La suivante est créée à sa date, même si celle-ci n’est pas terminée',
   said: (rule: Repeat, on: RuleWords): string => {
     const n = rule.interval ?? 1
     if (rule.from === 'done') {

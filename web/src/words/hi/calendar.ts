@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: 'कैलेंडर',
+  status: 'स्टेटस',
+  month: 'महीना',
+  week: 'हफ़्ता',
+  agenda: 'एजेंडा',
+  tomorrow: 'कल',
+  show: 'दिखाएं',
+  showTasks: 'टास्क',
+  showEvents: 'इवेंट',
+  people: 'लोग',
+  showOnTask: 'हर टास्क पर दिखाएं',
+  repeats: 'दोहराव',
+  previousMonth: 'पिछला महीना',
+  nextMonth: 'अगला महीना',
+  previousWeek: 'पिछला हफ़्ता',
+  nextWeek: 'अगला हफ़्ता',
+  noDate: 'कोई तारीख नहीं',
+  noneWithoutDate: 'हर टास्क की तारीख है',
+  more: (n: number) => `+${n} और`,
+  addOn: (day: string) => `${day} को टास्क जोड़ें`,
+  addEventOn: (day: string) => `${day} को इवेंट जोड़ें`,
+  nothingThisMonth: 'इस महीने कुछ नहीं',
+  nothingThisMonthBody: 'तारीख वाले टास्क यहां दिखते हैं।',
+  agendaEmpty: 'कैलेंडर पर कुछ नहीं',
+  agendaEmptyEvents: 'आपके जोड़े गए इवेंट यहां दिन-ब-दिन दिखते हैं।',
+  agendaEmptyBoth: 'इवेंट और तारीख वाले टास्क यहां दिन-ब-दिन दिखते हैं।',
+  agendaEmptyTasks: 'तारीख वाले टास्क यहां दिन-ब-दिन दिखते हैं।',
+}

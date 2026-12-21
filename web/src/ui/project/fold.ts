@@ -21,6 +21,13 @@ type State = {
   moving: boolean
   /** The place under the open project's row, while the sidebar draws one. */
   slot: HTMLElement | null
+  /**
+   * The project's home is the open tab, and its tools are put away for it
+   * — in the column and under the row alike. The person's choice above is
+   * left as it is, so a tool opened from the home brings back whichever
+   * they had.
+   */
+  resting: boolean
 }
 
 let state: State = {
@@ -33,6 +40,7 @@ let state: State = {
   })(),
   moving: false,
   slot: null,
+  resting: false,
 }
 
 const heard = new Set<() => void>()
@@ -72,6 +80,27 @@ export function foldSlot(el: HTMLElement | null) {
 
 /** Whether a press came from a key: a click a key made has no pointer. */
 export const byKey = (e: React.MouseEvent) => e.detail === 0
+
+/** Said by the project screen while its home is the open tab. */
+export function rest(yes: boolean) {
+  if (state.resting !== yes) tell({ resting: yes })
+}
+
+/*
+ * Whether the last thing the person did was a key rather than a pointer.
+ *
+ * The home and a tool are changed between by a card, a row, the column's
+ * name or a digit, and the screen that answers does not know which. A key's
+ * answer is not animated, so the column the
+ * home puts away travels only after a pointer — read here, at the moment
+ * the tab changes, from the last press the window heard.
+ */
+let lastKey = false
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => (lastKey = true), true)
+  window.addEventListener('pointerdown', () => (lastKey = false), true)
+}
+export const lastByKey = () => lastKey
 
 export function useFold(): State {
   return useSyncExternalStore(

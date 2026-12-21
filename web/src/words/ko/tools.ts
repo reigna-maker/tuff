@@ -7,6 +7,7 @@ export const TOOLS: Words<typeof en.TOOLS> = {
   posts: '공지',
   messages: '채팅',
   files: '파일',
+  home: '홈',
   activity: '활동',
   settings: '설정',
 }

@@ -174,4 +174,9 @@ export type WebEdition = {
   /** Whether help (`/help`) and the legal pages (`/terms`, `/privacy`) are here to link to. */
   help: boolean
   legal: boolean
+  /**
+   * Whether the sidebar asks, once, for a star on GitHub — the open-source
+   * edition only, never the service:
+   */
+  star: boolean
 }

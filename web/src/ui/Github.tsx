@@ -689,7 +689,7 @@ function MergeDialog({
  * guessed from a tinted logo and a grey caption. A draft is a draft before it
  * is open — GitHub says "Draft", not "Open", on one.
  */
-export function standing(p: Pick<PullOnTask, 'state' | 'draft'>): {
+export function standing(p: { state: string; draft: boolean }): {
   key: 'open' | 'merged' | 'closed' | 'draft'
   glyph: 'pullOpen' | 'pullMerged' | 'pullClosed' | 'pullDraft'
   color: string
@@ -703,7 +703,7 @@ export function standing(p: Pick<PullOnTask, 'state' | 'draft'>): {
 
 /* The state as a word in its colour, on a wash of it — the label pill's
    family, at its height, and never shortened. */
-function StatePill({ p }: { p: PullOnTask }) {
+export function StatePill({ p }: { p: { state: string; draft: boolean } }) {
   const s = standing(p)
   return (
     <span
@@ -722,7 +722,7 @@ function StatePill({ p }: { p: PullOnTask }) {
 }
 
 /* What the reviewers said, while there is still something for them to say. */
-function review(p: PullOnTask): string | null {
+export function review(p: { state: string; review?: string | null }): string | null {
   if (p.state !== 'open') return null
   if (p.review === 'approved') return W.approved
   if (p.review === 'changes') return W.changes
@@ -732,7 +732,7 @@ function review(p: PullOnTask): string | null {
 
 /* The checks as one mark, apart from the state: a tick, a cross, or an amber
    dot while they run. Named for whoever cannot see the colour. */
-function ChecksMark({ p }: { p: PullOnTask }) {
+export function ChecksMark({ p }: { p: { state: string; checks?: string | null } }) {
   if (p.state !== 'open' || !p.checks) return null
   const [label, color] =
     p.checks === 'success'

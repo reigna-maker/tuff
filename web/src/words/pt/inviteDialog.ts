@@ -29,9 +29,13 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   noProjects: 'Nenhum projeto ainda.',
   permissions: 'Permissões',
   permissionsHint: 'Só quem gerencia estes projetos pode dar mais do que criar tarefas e canais.',
+  inTheWorkspace: 'No espaço de trabalho',
   copy: 'Copiar',
   byHandTitle: 'Este servidor não consegue enviar e-mails',
   byHandHint:
     'Copie cada link e envie você mesmo para a pessoa. Um link funciona uma vez, só com esse endereço de e-mail, e expira em 7 dias.',
   copyLinkFor: (email: string) => `Copiar o link para ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Quem você convidar aparece aqui.',
+  stageMany: (n: number) => `${n} pessoas`,
 }

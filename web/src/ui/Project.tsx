@@ -1,3 +1,4 @@
+import { ProjectHome } from './project/ProjectHome.jsx'
 import type { ProjectInList } from '@tracker/shared-schema'
 import { numbered, type Numbered, type SharedKind, type TimeSpan } from '../data/route.js'
 import { Tasks } from './Tasks.jsx'
@@ -173,9 +174,13 @@ export function Project({
     toolsWidth,
     setToolsWidth,
     toolsInitial,
+    grabToolsEdge,
+    foldByEdge,
     wide,
     phone,
     shown,
+    resting,
+    restMoving,
     held,
     setThreadWide,
     objectHead,
@@ -323,12 +328,15 @@ export function Project({
         toolsWidth,
         setToolsWidth,
         toolsInitial,
+        grabToolsEdge,
+        foldByEdge,
         wide,
         shown,
         waiting,
         warmRooms,
         folded,
-        moving: foldMoving,
+        resting,
+        moving: foldMoving || restMoving,
         slot: foldPlace,
         liftTool,
       })}
@@ -449,7 +457,7 @@ export function Project({
            sat under it and read as the list stopping short of the screen.
            The chat's foot is its typing slot's twenty and four more: the
            twenty-four under the line to write on read as a gap. */
-            className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-[var(--gutter)] ${roomBar ? '' : 'pt-3'} ${shown === 'messages' ? 'pb-1' : 'pb-6'} max-sm:pb-[var(--gutter)] ${held}`}
+            className={`mx-auto flex min-h-0 w-full flex-1 flex-col px-[var(--gutter)] ${roomBar || shown === 'home' ? '' : 'pt-3'} ${shown === 'messages' ? 'pb-1' : 'pb-6'} max-sm:pb-[var(--gutter)] ${held}`}
           >
             {/* Tasks and the Calendar are one screen drawn two ways, so going
                 from one tab to the other keeps what was read. */}
@@ -484,6 +492,8 @@ export function Project({
                 canMake={can.includes('task.create')}
                 canDelete={can.includes('task.delete')}
                 canRemind={can.includes('task.remind')}
+                /* A 👍 on a task. */
+                canVote={can.includes('task.vote')}
                 /* A task's own history is drawn beside it, behind the same
                permission as the project's feed. */
                 canReadActivity={canReadActivity}
@@ -642,6 +652,17 @@ export function Project({
                 onRoom={(id, how) => onNavigate({ objectId: id }, how)}
                 shared={shared}
                 onShared={(k, id) => onNavigate({ objectId: id, ...(k ? { shared: k } : {}) })}
+              />
+            )}
+
+            {/* Its home, a page of cards. */}
+            {shown === 'home' && (
+              <ProjectHome
+                project={project}
+                canReadActivity={canReadActivity}
+                canSettings={canSettings}
+                revision={revision + beat}
+                onNavigate={onNavigate}
               />
             )}
 

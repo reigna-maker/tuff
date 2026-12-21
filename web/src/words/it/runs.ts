@@ -52,6 +52,8 @@ export const RUNS: Words<typeof en.RUNS> = {
   folderHeld: 'Un’esecuzione precedente ha modificato un file nella sua cartella che esegue cose da solo. Controllalo su quel computer',
   pushUnlocked:
     'La sua configurazione git su quel computer aggira il blocco del runner sul push, quindi l’esecuzione non è partita. Rimuovi lì pushInsteadOf o pushurl, oppure approva il push',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: 'Git su quel computer è più vecchio della 2.38, quindi l’esecuzione non è partita. Aggiorna git lì, poi riprova',
   cliMissing: (cli: string, machine: string | null) => (machine ? `${cli} non è installato su ${machine}` : `${cli} non è installato`),
   cliBroken: (cli: string, machine: string | null) =>
     machine ? `${cli} è installato su ${machine} ma non si avvia` : `${cli} è installato ma non si avvia`,

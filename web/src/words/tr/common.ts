@@ -15,6 +15,7 @@ export const BAR: Words<typeof en.BAR> = {
 
 export const PLACES: Words<typeof en.PLACES> = {
   myTasks: 'Görevlerim',
+  reports: 'Raporlar',
   members: 'Kişiler ve ajanlar',
   project: 'Proje',
   startAConversation: 'Sohbet başlat',

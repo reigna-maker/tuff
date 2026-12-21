@@ -95,6 +95,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   weekendHint: 'Дни, которые показываются выходными в календарях и на временной шкале.',
   severalOn: 'Несколько исполнителей задачи',
   severalHint: 'Позволяет назначить задачу нескольким людям.',
+  homeOn: 'Главная страница проекта',
+  homeHint: 'Открывает проект на странице с карточкой для каждого инструмента.',
   makeACopy: 'Создать копию',
   copy: 'Копировать',
   copyOf: (name: string) => `${name} (копия)`,

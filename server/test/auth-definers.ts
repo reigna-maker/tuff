@@ -20,6 +20,8 @@ export const AUTH_DEFINERS = [
   /* 345: which app began a start, for the Mac app's way back. */
   'auth_app_start_client',
   'auth_app_start_once',
+  /* 495: signing out of every device ends the calendar links with the sessions. */
+  'auth_calendar_links_end',
   'auth_change_password',
   'auth_claim_email',
   'auth_confirm_email',
@@ -73,6 +75,8 @@ export const AUTH_DEFINERS = [
   'auth_totp_secret',
   'auth_totp_secret_for',
   'auth_totp_spend',
+  /* 495: a person's calendar link, made or replaced. */
+  'calendar_feed_make',
   'delete_my_account',
   'digest_off',
   'github_person_retoken',

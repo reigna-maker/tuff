@@ -21,7 +21,17 @@ export const SENT_ES: Sent = {
       'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido cambiar cómo envía correos este servidor. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
     whoLeave:
       'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido eliminarla o transferir un espacio de trabajo. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
+    whoExport:
+      'Alguien con la sesión iniciada en tu cuenta de Tuff ha pedido exportar un espacio de trabajo entero del que eres propietario. Si no has sido tú, no compartas el código y cierra la sesión en tus otros dispositivos desde tu cuenta.',
     open: 'Abrir Tuff',
+  },
+  /* A whole workspace's archive is ready — `workspaceExport.ts`. */
+  exportReady: {
+    subject: (name: string) => `Tu exportación de ${name} está lista`,
+    ready: (mb: number) =>
+      `Todo el espacio de trabajo está en un archivo de ${mb} MB. Puedes descargarlo desde Configuración durante 7 días.`,
+    who: 'Si no lo has exportado tú, cambia tu contraseña y cierra la sesión en tus otros dispositivos desde tu cuenta.',
+    open: 'Abrir Configuración',
   },
   factorOn: {
     subject: 'Autenticación en dos pasos activada en tu cuenta de Tuff',
@@ -213,6 +223,8 @@ export const SENT_ES: Sent = {
     unsent: 'Mensaje no enviado',
     deploy_failed: 'Error en el despliegue',
     signed_in: 'Nuevo inicio de sesión',
+    calendar_link_made: 'Enlace del calendario creado',
+    calendar_link_stopped: 'Enlace del calendario desactivado',
     aMessage: 'Un mensaje',
     something: 'Sin título',
   },
@@ -225,6 +237,22 @@ export const SENT_ES: Sent = {
     what: (where: string, when: string) => `Se ha iniciado sesión en tu cuenta de Tuff en ${where}, ${when}.`,
     then: 'Si has sido tú, no tienes que hacer nada. Si no, cierra la sesión en ese dispositivo desde Cuenta y cambia tu contraseña.',
     review: 'Revisar dispositivos',
+  },
+  calendarLink: {
+    madeLine: 'Se creó un enlace privado a tus tareas y eventos. ¿No fuiste tú? Desactívalo en Configuración › Calendario.',
+    unreadLine: 'Ningún calendario lo leyó en 90 días, así que se desactivó. Obtén un enlace nuevo en Configuración › Calendario.',
+    signedOutLine: 'Cerrar sesión en todos los dispositivos lo desactivó. Obtén un enlace nuevo en Configuración › Calendario.',
+    madeSubject: 'Se creó un enlace de calendario para tu cuenta de Tuff',
+    madeWhat:
+      'Se acaba de crear un enlace de calendario privado a tus tareas y eventos de Tuff. Cualquier persona con el enlace puede ver sus títulos y fechas.',
+    madeThen: 'Si no fuiste tú, desactívalo en Configuración › Calendario y cierra sesión en tus otros dispositivos.',
+    stoppedSubject: 'Tu enlace de calendario de Tuff se desactivó',
+    stoppedUnread:
+      'Ningún calendario leyó tu enlace de calendario de Tuff en 90 días, así que se desactivó. Tu app de calendario ya no recibirá tareas ni eventos nuevos por él.',
+    stoppedSignedOut:
+      'Cerrar sesión en todos los dispositivos también desactivó tu enlace de calendario de Tuff. Tu app de calendario ya no recibirá tareas ni eventos nuevos por él.',
+    stoppedThen: 'Para volver a verlos en tu calendario, obtén un enlace nuevo en Configuración › Calendario y suscríbete a él.',
+    open: 'Abrir la configuración del calendario',
   },
   digest: {
     subject: (n: number) => (one(n, 'es') ? 'Una cosa te espera en Tuff' : `${n} cosas te esperan en Tuff`),

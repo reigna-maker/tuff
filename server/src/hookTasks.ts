@@ -1,5 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { formulas } from '@tracker/shared-schema'
 import type { Tx } from './db.js'
+import { BODY_MOST } from './http/body.js'
+import { readMarkdown, type Doc } from './mcp/markdownPool.js'
 import { safeHref } from './slackIn.js'
 import { say, type Language } from './words.js'
 
@@ -7,14 +10,17 @@ import { say, type Language } from './words.js'
  * What Sentry, Vercel, GitHub Actions or any JSON sends a task hook, read
  * into a task.
  *
- * Pure: a payload in, a title, a description and a fingerprint out, or the
- * word for why there is nothing to make. Everything taken from the payload
- * is somebody else's text — anybody who can make an application throw
- * writes a Sentry error's message — so it is cut, kept to one line where
- * it is a fact, stripped of control and direction characters, and put in
- * nodes that notify, fetch and link nothing: paragraphs, a list, a code
- * block, bold for our own labels, and links that are http(s) or mail with
- * the address itself as their words.
+ * Pure but for one step: a payload in, a title, a description and a
+ * fingerprint out, or the word for why there is nothing to make. The step
+ * is Other's text, which is Markdown — a GitHub issue's body, a script's
+ * report — and is read by the Markdown pool's workers (`messageOf`).
+ * Everything taken from the payload is somebody else's text — anybody who
+ * can make an application throw writes a Sentry error's message — so it is
+ * cut, kept to one line where it is a fact, stripped of control and
+ * direction characters, and put in nodes that notify, fetch and link
+ * nothing: paragraphs, lists, quotes, tables, code, bold for our own
+ * labels, and links that are http(s) or mail whose words cannot say they
+ * go somewhere else.
  */
 
 export const TASK_SOURCES = ['sentry', 'vercel', 'github', 'generic'] as const
@@ -27,6 +33,9 @@ const SOURCE_NAME: Record<TaskSource, string | null> = { sentry: 'Sentry', verce
 export const TITLE_MOST = 200
 const VALUE_MOST = 200
 const MESSAGE_MOST = 2_000
+/* Other's text: a GitHub issue's body is at most 65 536 characters, so an
+   issue sent on by an Action arrives whole. */
+const TEXT_MOST = 65_536
 const TRACE_MOST = 8_000
 const TRACE_LINES = 80
 const FRAMES_MOST = 40
@@ -39,7 +48,7 @@ type Block =
   | { type: 'paragraph'; content?: Text[] }
   | { type: 'codeBlock'; attrs: { language: string }; content?: Text[] }
   | { type: 'bulletList'; content: { type: 'listItem'; content: Block[] }[] }
-export type TaskDoc = { type: 'doc'; content: Block[] }
+export type TaskDoc = { type: 'doc'; content: (Block | Doc)[] }
 
 /** What a delivery comes to. */
 export type Read =
@@ -134,9 +143,14 @@ const INVISIBLE =
 const CONTROL = new RegExp(`[\\u0000-\\u0008\\u000b-\\u001f${INVISIBLE}]`, 'gu')
 /* The same, asked of an address: one carrying any of them is not a link. */
 const HIDDEN = new RegExp(`[\\u0000-\\u001f${INVISIBLE}]`, 'u')
-/** An address that may be a link — `safeHref`'s, and nothing hidden or turned round in it. */
+/** An address that may be a link — `safeHref`'s, nothing hidden or turned
+    round in it, and no name or password before its host:
+    `https://good.example@evil.example` goes to evil.example. */
 export function href(v: unknown): string | null {
-  return typeof v === 'string' && !HIDDEN.test(v) ? safeHref(v) : null
+  const safe = typeof v === 'string' && !HIDDEN.test(v) ? safeHref(v) : null
+  if (!safe || !/^https?:/i.test(safe)) return safe
+  const u = new URL(safe)
+  return u.username || u.password ? null : safe
 }
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
@@ -391,7 +405,7 @@ function generic(p: Record<string, unknown>): Read {
     title,
     url: href(p.url) ?? href(p.link),
     facts: [],
-    message: lines(rest, MESSAGE_MOST),
+    message: lines(rest, TEXT_MOST),
     trace: lines(str(p.log) ?? str(p.stack) ?? str(p.stacktrace), TRACE_MOST, TRACE_LINES),
     key: fp ? `fingerprint:${fp}` : `title:${title}`,
     once: line(p.id, 100),
@@ -433,28 +447,301 @@ const plain = (t: string): Text => ({ type: 'text', text: t })
 /* The address is its own words: no words can say a link goes elsewhere. */
 const linked = (href: string): Text => ({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] })
 
+/* ------------------------------------------------------ the message */
+
+/** A delivery's message, read: the blocks it is drawn as in the task. */
+export type Message = Doc[]
+
+/* What a hook's Markdown may come to: words and their shapes, nothing that
+   fetches, notifies or points at anything of the workspace's. */
+const BLOCKS = new Set([
+  'paragraph',
+  'heading',
+  'bulletList',
+  'orderedList',
+  'listItem',
+  'blockquote',
+  'codeBlock',
+  'horizontalRule',
+  'table',
+  'tableRow',
+  'tableHeader',
+  'tableCell',
+  'callout',
+  'details',
+  'detailsSummary',
+  'detailsContent',
+])
+const INLINE = new Set(['text', 'hardBreak'])
+const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link'])
+/* The blocks whose children are words rather than other blocks. */
+const WORDED = new Set(['paragraph', 'heading', 'detailsSummary'])
+
+/* Whatever a node says, as words: a file of the workspace the text named
+   (`![x](file:<id>)`) is written back as it was typed, and is not a file. */
+function wordsIn(n: Doc): string {
+  if (n.type === 'attachment') {
+    const caption = typeof n.attrs?.caption === 'string' ? n.attrs.caption : ''
+    return `![${caption}](file:${String(n.attrs?.fileId ?? '')})`
+  }
+  if (typeof n.text === 'string') return n.text
+  return (n.content ?? []).map(wordsIn).join(' ')
+}
+
+/* A link's words may be its address, written whole or without its scheme. */
+function saysWhere(words: string, to: string): boolean {
+  const w = words.trim()
+  return w === to || `https://${w}` === to || `http://${w}` === to || `mailto:${w}` === to
+}
+
+/*
+ * The address is its own words: no words can say a link goes elsewhere.
+ * Markdown's `[words](address)` lets them — `[https://good.example](https://evil.example)`
+ * — so a link whose words are not its address keeps its words as words and
+ * is followed by the address it really goes to, as the link: *the docs
+ * (https://x.example/docs)*. An address that is not one a hook may link —
+ * not http(s) or mail, holding a hidden character, a quote or an angle
+ * bracket, or a name before its host — is no link at all: its words, and
+ * the address after them in brackets as words, with nothing hidden in it.
+ */
+function honestLinks(content: Doc[]): Doc[] {
+  const out: Doc[] = []
+  let k = 0
+  while (k < content.length) {
+    const n = content[k]!
+    const to = n.type === 'text' ? n.marks?.find((m) => m.type === 'link')?.attrs?.href : undefined
+    if (typeof to !== 'string') {
+      out.push(n)
+      k++
+      continue
+    }
+    /* One link is every run of words beside each other that goes to the same address. */
+    const run: Doc[] = []
+    while (k < content.length) {
+      const m = content[k]!
+      const h = m.type === 'text' ? m.marks?.find((x) => x.type === 'link')?.attrs?.href : undefined
+      if (h !== to) break
+      run.push(m)
+      k++
+    }
+    const safe = href(to)
+    const shown = run.map((r) => r.text ?? '').join('')
+    if (safe === to && saysWhere(shown, to)) {
+      out.push(...run)
+      continue
+    }
+    for (const r of run) {
+      const marks = (r.marks ?? []).filter((m) => m.type !== 'link')
+      out.push(marks.length ? { ...r, marks } : { type: 'text', text: r.text ?? '' })
+    }
+    if (safe) out.push(plain(' ('), linked(safe), plain(')'))
+    else {
+      /* Said once: words that are the address already are not written twice. */
+      const said = to.replace(CONTROL, '')
+      if (said && !saysWhere(shown, to)) out.push(plain(` (${said})`))
+    }
+  }
+  return out
+}
+
+/* Words beside each other with the same marks are one run, as the editor
+   joins them: `**x $b**` and a link's `**c$**` that lost its link are
+   `x $bc$` once drawn, and asked about as that. */
+function joined(content: Doc[]): Doc[] {
+  const out: Doc[] = []
+  for (const n of content) {
+    const last = out[out.length - 1]
+    if (last?.type === 'text' && n.type === 'text' && JSON.stringify(last.marks ?? []) === JSON.stringify(n.marks ?? [])) {
+      out[out.length - 1] = { ...last, text: (last.text ?? '') + (n.text ?? '') }
+    } else out.push(n)
+  }
+  return out
+}
+
+/*
+ * Words that would be drawn as a formula, held in code instead. A formula
+ * in a line is its words: `Doc` and the editor
+ * typeset any `$…$` in plain words, and `${base}${path}` in a stranger's
+ * report came out as *base* in italics. A hook's words are a report, not a
+ * page somebody typeset, so whatever the rule would draw is shown in code,
+ * as written — widened to the whitespace round it, so `${base}${path}` is
+ * one piece of code and not two halves. Linear: `formulas` reads the words
+ * once, every character is stepped over at most once widening, and what
+ * is left between the pieces is asked once more — widened afresh from
+ * each formula, `$a$-$a$-…` of 65 536 characters took 23 seconds.
+ */
+function noFormulas(n: Doc): Doc[] {
+  const text = n.text ?? ''
+  if (n.marks?.some((m) => m.type === 'code' || m.type === 'link')) return [n]
+  const found = formulas(text)
+  if (!found.length) return [n]
+  const coded = [...(n.marks ?? []), { type: 'code' }]
+  const piece = (from: number, to: number, code: boolean): Doc => ({
+    ...n,
+    text: text.slice(from, to),
+    ...(code ? { marks: coded } : {}),
+  })
+  const spans: [number, number][] = []
+  for (const f of found) {
+    const last = spans[spans.length - 1]
+    const end = f.index + f.text.length
+    /* Inside the last piece already: only what runs past its end is new. */
+    if (last && f.index < last[1]) {
+      let to = Math.max(end, last[1])
+      while (to < text.length && !/\s/.test(text[to]!)) to++
+      last[1] = to
+      continue
+    }
+    /* Back no further than the last piece's end, which ends at a space or
+       touches this one. */
+    const floor = last?.[1] ?? 0
+    let from = f.index
+    while (from > floor && !/\s/.test(text[from - 1]!)) from--
+    let to = end
+    while (to < text.length && !/\s/.test(text[to]!)) to++
+    if (last && from <= last[1]) last[1] = to
+    else spans.push([from, to])
+  }
+  const out: Doc[] = []
+  let at = 0
+  for (const [from, to] of spans) {
+    /* Between two pieces of code, words the rule still reads as a formula
+       — it should not, but the rule is not this file's — are code too. */
+    if (from > at) out.push(piece(at, from, formulas(text.slice(at, from)).length > 0))
+    out.push(piece(from, to, true))
+    at = to
+  }
+  if (at < text.length) out.push(piece(at, text.length, formulas(text.slice(at)).length > 0))
+  return out
+}
+
+/* A run of words as a report holds them: known marks only, links that say
+   where they go, nothing drawn as a formula. */
+function words(content: Doc[]): Doc[] {
+  const kept = content.map((n): Doc => {
+    if (n.type === 'text') {
+      const marks = (n.marks ?? []).filter((m) => MARKS.has(m.type))
+      return marks.length ? { ...n, marks } : { type: 'text', text: n.text ?? '' }
+    }
+    return INLINE.has(n.type) ? n : { type: 'text', text: wordsIn(n) }
+  })
+  return joined(honestLinks(kept).filter((n) => n.type !== 'text' || n.text)).flatMap((n) => (n.type === 'text' ? noFormulas(n) : [n]))
+}
+
+/* What a code block of a stranger's is drawn as: a formula block is its
+   LaTeX, a diagram's (```mermaid```, ```mmd```) and one with no language —
+   which the web draws as a diagram when it looks like one — plain text. */
+function codeLanguage(language: unknown): string {
+  const said = typeof language === 'string' ? language.trim() : ''
+  if (/^(math|katex)$/i.test(said)) return 'latex'
+  if (!said || /^(mermaid|mmd)$/i.test(said)) return 'plaintext'
+  return said
+}
+
+/* A block as a report holds it: one it may not hold is its words in a
+   paragraph, read as words are; a code block in a language that is drawn
+   rather than shown, as code. */
+function block(n: Doc): Doc {
+  if (!BLOCKS.has(n.type)) return { type: 'paragraph', content: words([{ type: 'text', text: wordsIn(n) }]) }
+  if (n.type === 'codeBlock') return { ...n, attrs: { ...n.attrs, language: codeLanguage(n.attrs?.language) } }
+  if (!n.content) return n
+  return { ...n, content: WORDED.has(n.type) ? words(n.content) : n.content.map(block) }
+}
+
+/** Somebody else's document, made fit for a hook's task — the nodes above, and no others. */
+export function asReport(doc: Doc): Message {
+  return (doc.content ?? []).map(block).filter((n) => n.type !== 'paragraph' || n.content?.length)
+}
+
+/** Paragraphs split on blank lines, each line kept on its own — nothing read into the words. */
+export function plainMessage(text: string): Message {
+  const out: Doc[] = []
+  for (const para of text.split(/\n{2,}/)) {
+    const content: Doc[] = []
+    for (const one of para.split('\n')) {
+      const t = one.trim()
+      if (!t) continue
+      if (content.length) content.push({ type: 'hardBreak' })
+      content.push(plain(t))
+    }
+    if (content.length) out.push({ type: 'paragraph', content: words(content) })
+  }
+  return out
+}
+
+/**
+ * A delivery's message, as the task draws it.
+ * Other's is Markdown, read by the pool's workers, half a
+ * second and 128 MB at most: what an Action sends from a GitHub issue is
+ * the issue's own Markdown, headings, lists, tables and code. Sentry's and
+ * Vercel's are an error's text, where `__init__` and `*args` are words and
+ * not marks, so they stay paragraphs as they were.
+ *
+ * Never refused: a text too complex to read in time, a pool too busy (one
+ * hook has two in hand at most — `caller`), or a fault in the parser keeps
+ * the words as plain paragraphs with their lines, and the task is made all
+ * the same. The tool that sent it may never send it again.
+ */
+export async function messageOf(source: TaskSource, message: string | null, caller?: string): Promise<Message> {
+  if (!message) return []
+  if (source !== 'generic') {
+    const out: Doc[] = []
+    for (const para of message.split(/\n{2,}/).slice(0, 20)) {
+      const t = para.replace(/\n/g, ' ').trim()
+      if (t) out.push({ type: 'paragraph', content: words([plain(t)]) })
+    }
+    return out
+  }
+  try {
+    return asReport(await readMarkdown(message, caller, HOOK_READS))
+  } catch (e) {
+    /* Its length, never its words. */
+    console.error(`[hook-tasks] a message of ${message.length} characters was kept as plain words: ${(e as Error).message}`)
+    return plainMessage(message)
+  }
+}
+
+/** How many of one hook's texts the pool holds at once. */
+export const HOOK_READS = 2
+
+/* What a hook's description may weigh as stored: under what the task's
+   description may weigh when it is written back (`BODY_MOST.page`), with
+   room for whoever edits it. Code round formulas and an address written
+   after a link's words can make a document many times its words — `$a$ `
+   over and over came to 1.3 MB. */
+const DOC_MOST = BODY_MOST.page - 128 * 1024
+
 /** The task's description: where it came from, the link, the facts, the message, the trace. */
-export function taskDoc(source: TaskSource, hookName: string, read: Extract<Read, { kind: 'task' }>, l: Language): TaskDoc {
+export function taskDoc(
+  source: TaskSource,
+  hookName: string,
+  read: Extract<Read, { kind: 'task' }>,
+  l: Language,
+  message: Message,
+): TaskDoc {
   const W = HOOK_WORDS(l)
-  const content: Block[] = [{ type: 'paragraph', content: [plain(W.from(SOURCE_NAME[source], hookName))] }]
+  const content: (Block | Doc)[] = [{ type: 'paragraph', content: words([plain(W.from(SOURCE_NAME[source], hookName))]) as Text[] }]
   if (read.url) content.push({ type: 'paragraph', content: [linked(read.url)] })
   if (read.facts.length) {
     content.push({
       type: 'bulletList',
       content: read.facts.map(([k, v]) => ({
         type: 'listItem',
-        content: [{ type: 'paragraph', content: [bold(`${k}:`), plain(` ${v}`)] }],
+        content: [{ type: 'paragraph', content: [bold(`${k}:`), ...(words([plain(` ${v}`)]) as Text[])] }],
       })),
     })
   }
-  if (read.message) {
-    for (const para of read.message.split(/\n{2,}/).slice(0, 20)) {
-      const t = para.replace(/\n/g, ' ').trim()
-      if (t) content.push({ type: 'paragraph', content: [plain(t)] })
-    }
-  }
+  const head = content.length
+  content.push(...message)
   if (read.trace) content.push({ type: 'codeBlock', attrs: { language: 'plaintext' }, content: [plain(read.trace)] })
-  return { type: 'doc', content }
+  const doc: TaskDoc = { type: 'doc', content }
+  /* Past its weight, the message is its words in one plain-text block,
+     which is never much more than the words: nothing in it is a mark, a
+     link or a formula. */
+  if (read.message && Buffer.byteLength(JSON.stringify(doc)) > DOC_MOST) {
+    content.splice(head, message.length, { type: 'codeBlock', attrs: { language: 'plaintext' }, content: [plain(read.message)] })
+  }
+  return doc
 }
 
 /** The repeat's comment: how many times, when last, and the latest link. */

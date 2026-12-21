@@ -25,6 +25,8 @@ export type Note = {
     | 'unsent'
     | 'deploy_failed'
     | 'signed_in'
+    | 'calendar_link_made'
+    | 'calendar_link_stopped'
   object_type: string
   /** What happened, in the product's words — `docs/specs/notifications.md`. */
   what?: string | null
@@ -323,6 +325,8 @@ const REASON: Record<Note['reason'], { icon: IconName; said: string }> = {
   unsent: { icon: 'clock', said: W.unsent },
   deploy_failed: { icon: 'close', said: W.deployFailed },
   signed_in: { icon: 'lock', said: W.newSignIn },
+  calendar_link_made: { icon: 'cal', said: W.calendarLinkMade },
+  calendar_link_stopped: { icon: 'cal', said: W.calendarLinkStopped },
 }
 
 /* What somebody did, after their name, for a note with no line of its own. */
@@ -391,6 +395,9 @@ const BY_REASON: Record<Note['reason'], { icon: IconName; tone: string }> = {
   deploy_failed: { icon: 'close', tone: 'var(--danger)' },
   /* A sign-in on a new device — docs/specs/new-sign-in.md. */
   signed_in: { icon: 'lock', tone: 'var(--accent)' },
+  /* A calendar link made, or stopped by itself. */
+  calendar_link_made: { icon: 'cal', tone: 'var(--accent)' },
+  calendar_link_stopped: { icon: 'cal', tone: 'var(--ink-3)' },
 }
 function glyphOf(n: Note): { icon: IconName; tone: string } {
   /* An event: put on it, moved, cancelled. */
@@ -407,12 +414,17 @@ function glyphOf(n: Note): { icon: IconName; tone: string } {
  */
 const NEW_GROUND = 'color-mix(in srgb, var(--accent) 8%, var(--panel))'
 
+/** A note about the person's calendar link: its title is the reason, its line the server's. */
+const calendarNote = (n: Note) => n.reason === 'calendar_link_made' || n.reason === 'calendar_link_stopped'
+
 /** What a note is about, in words: the task's handle and title, the room. */
 function noteSubject(n: Note): string {
   /* About you, and naming no room: where the message waits. */
   if (n.reason === 'unsent') return W.scheduledMessages
   /* The device and where, as the server said them. */
   if (n.reason === 'signed_in') return n.what ?? ''
+  /* What happened to the calendar link and what to do, as the server said it. */
+  if (calendarNote(n)) return n.what ?? ''
   if (n.object_type === 'task' && n.project_key && n.task_number) return `${n.project_key}-${n.task_number} ${n.title ?? ''}`.trim()
   /* A room, or one message in it — a reminder on a message says its room. */
   if (n.object_type === 'conversation' || n.object_type === 'message') {
@@ -484,7 +496,7 @@ function NoteFace({ n, fresh, onGo }: { n: Note; fresh: boolean; onGo: () => voi
      the rest follows it; a line that does not ("Due tomorrow") is said
      as it is. */
   /* A sign-in's `what` is the device, said as its subject. */
-  const line = (n.reason === 'signed_in' ? null : n.what) ?? (who ? (DID[n.reason] ?? why.said) : why.said)
+  const line = (n.reason === 'signed_in' || calendarNote(n) ? null : n.what) ?? (who ? (DID[n.reason] ?? why.said) : why.said)
   const named = who && (n.what ? n.what.startsWith(who) : true)
   const rest = named && n.what ? n.what.slice(who!.length) : named ? ` ${line}` : line
   const ground = fresh ? NEW_GROUND : 'var(--panel)'

@@ -7,6 +7,7 @@ export const TOOLS: Words<typeof en.TOOLS> = {
   posts: 'Annonces',
   messages: 'Discussion',
   files: 'Fichiers',
+  home: 'Accueil',
   activity: 'Activité',
   settings: 'Paramètres',
 }

@@ -57,6 +57,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: '你的密码',
   codeOrRecovery: '验证器应用中的验证码或恢复码',
   couldntChangePassword: '无法更改密码，请重试。',
+  couldntSignOutOthers: '无法让其他设备退出登录，请重试。',
   changePassword: '更改密码',
   changing: '正在更改…',
   staySignedIn: '你在这里会保持登录，其他设备将退出登录。',

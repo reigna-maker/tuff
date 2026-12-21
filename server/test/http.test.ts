@@ -473,6 +473,34 @@ test('a project named in Cyrillic is given a Latin address, and it comes back at
   assert.equal(((await more.json()) as { slug: string }).slug, 'more-2')
 })
 
+/*
+ * A letter with a mark is the letter under it, not a dash.
+ *
+ * `latinise` knew Cyrillic and nothing else, so «Yazılım ve Altyapı» became
+ * `yaz-l-m-ve-altyap` and its channel `yaz-l-m-ve-altyap-main`; a Turkish team
+ * renamed their projects to keep their own letters out (issue #21 on the
+ * public repository). Migration 501.
+ */
+test('a project named in Turkish or French is given its letters without their marks', async () => {
+  const { token } = await makeOwner()
+  const make = async (name: string) => {
+    const made = await app.request('/api/projects', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ name }),
+    })
+    assert.equal(made.status, 201)
+    return (await made.json()) as { slug: string; key: string }
+  }
+  const turkish = await make('Yazılım ve Altyapı')
+  assert.equal(turkish.slug, 'yazilim-ve-altyapi')
+  assert.equal(turkish.key, 'YAZ')
+  assert.equal((await make('İş Ğüöç Şube')).slug, 'is-guoc-sube')
+  assert.equal((await make('Café Niño Ação')).slug, 'cafe-nino-acao')
+  /* é typed as e and a combining accent meets the same letter. */
+  assert.equal((await make('Re\u0301sume\u0301')).slug, 'resume')
+})
+
 /**
  * Words on a task.
  *

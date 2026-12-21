@@ -1,11 +1,12 @@
 import type { AgentStatus, Repeat, RepeatAt } from '@tracker/shared-schema'
-import { type PullOnTask, type PersonInWorkspace } from '@tracker/shared-schema'
+import { type ChangeOnTask, type PullOnTask, type PersonInWorkspace } from '@tracker/shared-schema'
 import { api } from '../../data/api.js'
 import { type Priority, type Label, whoOf } from '../kit.jsx'
 import { primeUrls } from '../../data/files.js'
 import { warmPictures as warmFiles } from '../../data/warm.js'
 import { recall, remember } from '../../data/memory.js'
 import { type Comment } from '../Comments.jsx'
+import type { Reaction } from '../Reactions.jsx'
 import { type Event } from '../../data/said.js'
 import { SHOWN } from './time.jsx'
 import type { Run } from '../../data/runs.js'
@@ -73,10 +74,19 @@ export type Full = {
   parent_id?: string | null
   /** How it repeats, or nothing. */
   repeat?: Repeat | null
+  /** Whether its next one opens on its date, and the day it does. */
+  repeat_on_date?: boolean
+  repeat_opens_on?: string | null
   /** The time on its repeat, who set it and its next run. */
   repeat_at?: RepeatAt | null
   repeat_by?: string | null
   repeat_run_at?: string | null
+  /** Its 👍: how many, who and their names. */
+  votes?: number
+  voter_ids?: string[]
+  voter_names?: string[]
+  /** Every emoji on it, the 👍 among them being its votes. */
+  reactions?: Reaction[]
 }
 /**
  * What a list already knows about a task, kept for the screen that opens it.
@@ -102,6 +112,9 @@ export function seen(row: {
   labels?: Label[]
   completed_at?: string | null
   list_id?: string | null
+  votes?: number
+  voter_ids?: string[]
+  voter_names?: string[]
 }): void {
   const had = recall<Read>(`task:${row.id}`)
   if (had) return
@@ -125,6 +138,8 @@ export function seen(row: {
       list_id: row.list_id ?? null,
       author_id: '',
       author_name: '',
+      /* The count the row said, so the fact opens on it. */
+      ...(row.voter_ids ? { votes: row.votes ?? row.voter_ids.length, voter_ids: row.voter_ids, voter_names: row.voter_names ?? [] } : {}),
     },
   })
 }
@@ -306,6 +321,8 @@ export type Read = {
   sizes?: Record<string, number>
   /** What GitHub says about it. */
   github?: { pulls: PullOnTask[]; issue?: { number: number; repo_name: string; url: string } | null }
+  /** What GitLab or Gitea says about it. */
+  forge?: { changes: ChangeOnTask[] }
   /** Asked for on the project's feedback page. */
   feedback?: { email: string | null } | null
 }

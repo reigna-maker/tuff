@@ -19,6 +19,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   themeDark: '다크',
   notifications: '알림',
   notificationsAbout: '어떤 알림을 언제 받을지.',
+  calendar: '캘린더',
+  calendarAbout: 'Google 캘린더, Apple 캘린더 또는 Outlook에서 보는 내 작업과 일정.',
   security: '보안',
   securityAbout: '2단계 인증, 로그인 방법, 로그인된 기기.',
   tokens: 'API 토큰',
@@ -35,6 +37,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   integrationsAbout: 'GitHub, Slack, 웹후크.',
   import: '가져오기',
   importAbout: '다른 도구에서 프로젝트와 작업을 가져옵니다.',
+  export: '내보내기',
+  exportAbout: '워크스페이스 전체를 파일 하나로 다운로드하세요.',
   audit: '감사 로그',
   auditAbout: '이 워크스페이스에서 누가 무엇을 했는지.',
 }

@@ -141,6 +141,7 @@ export async function addPerson(
     mayCreateChannels: true,
     maySeeMembers: null,
     mayInvitePeople: null,
+    maySeeReports: null,
     mayConnectAgents: false,
     agent: false,
     operator: false,

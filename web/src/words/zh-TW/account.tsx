@@ -57,6 +57,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: '你的密碼',
   codeOrRecovery: '驗證器中的驗證碼或復原碼',
   couldntChangePassword: '無法變更密碼，請再試一次。',
+  couldntSignOutOthers: '無法登出其他裝置，請再試一次。',
   changePassword: '變更密碼',
   changing: '正在變更…',
   staySignedIn: '你在這裡會保持登入，其他裝置會被登出。',

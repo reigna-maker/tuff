@@ -123,7 +123,10 @@ test('what was signed before the split works for its lifetime, and no longer', a
   assert.equal(readFileCookie(`x.${exp}.${hex(raw, `files.x.${exp}`)}`), null)
   // An old file cookie is taken and said to be nearly done, so the next
   // answer sets one under the new key.
-  const cexp = Math.floor(Date.now() / 1000) + 3 * 86_400
+  // Three days, or less when the old key ends sooner: a cookie claiming to
+  // outlast it is refused, as the long token above is, and in the last three
+  // days before the date a plain three days made this test refuse its own.
+  const cexp = Math.min(Math.floor(Date.now() / 1000) + 3 * 86_400, Math.floor(LEGACY_UNTIL / 1000) - 60)
   const oldCookie = readFileCookie(`${me}.${cexp}.${hex(raw, `files.${me}.${cexp}`)}`)
   assert.equal(oldCookie !== null, oldStillTaken)
   if (oldCookie) assert.ok(oldCookie.left <= 86_400)

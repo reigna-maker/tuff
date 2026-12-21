@@ -55,7 +55,7 @@ export const site = [
   '/terms',
   '/refunds',
   /* The site in each of its other languages — `docs/specs/languages.md`, "The public site". */
-  ...['fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy'].flatMap((t) => [`/${t}`, `/${t}/*`]),
+  ...['fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy', 'pl', 'hi', 'ja'].flatMap((t) => [`/${t}`, `/${t}/*`]),
   '/signin',
   '/signup',
   '/forgot',
@@ -66,6 +66,8 @@ export const site = [
   '/verify/eml_*',
   '/verify/apv_*',
   '/d/*',
+  /* A project's board shared to the web. */
+  '/s/*',
   '/b/*',
   '/f/*',
   '/agent-board',

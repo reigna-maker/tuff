@@ -28,8 +28,12 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   noProjects: '아직 프로젝트가 없어요.',
   permissions: '권한',
   permissionsHint: '새 작업과 채널 외의 권한은 이 프로젝트를 관리하는 사람만 줄 수 있어요.',
+  inTheWorkspace: '워크스페이스에서',
   copy: '복사',
   byHandTitle: '이 서버는 이메일을 보낼 수 없어요',
   byHandHint: '링크를 각각 복사해서 그 사람에게 직접 보내세요. 링크는 한 번만, 그 이메일 주소로만 쓸 수 있고 7일 후 만료돼요.',
   copyLinkFor: (email: string) => `${email}의 링크 복사`,
+  /* The window's stage. */
+  stageNobody: '초대하는 사람이 여기에 표시돼요.',
+  stageMany: (n: number) => `${n}명`,
 }

@@ -10,6 +10,16 @@ export function membersDoor(can: readonly string[]): boolean {
 }
 
 /**
+ * Whether somebody may open Reports. Its own
+ * right, `reports.read`, which follows the Members screen's switch until
+ * the owner says otherwise about one person. The column's row, More's row,
+ * the palette and the address all ask here.
+ */
+export function reportsDoor(can: readonly string[]): boolean {
+  return can.includes('reports.read')
+}
+
+/**
  * Whether somebody is offered the workspace's sections of Settings.
  *
  * Only somebody who may change something there: its owner — the plan, the

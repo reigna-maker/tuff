@@ -62,6 +62,7 @@ export const ACCOUNT = say('account', 'ACCOUNT', {
   yourPassword: 'Your password',
   codeOrRecovery: 'Code from your authenticator, or a recovery code',
   couldntChangePassword: 'Couldn’t change the password. Try again.',
+  couldntSignOutOthers: 'Couldn’t sign out the other devices. Try again.',
   changePassword: 'Change password',
   changing: 'Changing…',
   staySignedIn: 'You’ll stay signed in here. Your other devices will be signed out.',

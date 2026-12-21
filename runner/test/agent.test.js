@@ -3,10 +3,10 @@
    the CLIs have on the machine, said in the hello by name. */
 import assert from 'node:assert/strict'
 import { chmodSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 import { test } from 'node:test'
 import { capabilities, inventory, MAX_MCP, MAX_SKILLS } from '../src/capabilities.js'
-import { agentOf, argv } from '../src/fields.js'
+import { agentOf, argv, fullPath } from '../src/fields.js'
 import { chooseCli } from '../src/run.js'
 import { checkDirs } from '../src/settings.js'
 import { aRun, fakeTuff, records, runnerFor, stub, tmp, until } from './helpers.js'
@@ -100,6 +100,15 @@ test('Antigravity: -p and stream-json, its folder and settings as one argument e
     !bad.some((v) => v.startsWith('--add-dir') || v.startsWith('--settings') || v.startsWith('--model') || v.startsWith('--effort')),
   )
   assert.ok(!bad.includes('--conversation') && !bad.includes('--dangerously-skip-permissions'))
+})
+
+test('a whole path is one on Windows too: a drive letter or a share, so a run there keeps its folder, its settings and its more folders', () => {
+  for (const p of ['C:\\Users\\me\\AppData\\Local\\Temp\\tuff-runner-x\\workspace', 'D:/work', '\\\\server\\share\\repo']) {
+    assert.ok(fullPath(p, win32.isAbsolute), p)
+    assert.ok(!fullPath(p, posix.isAbsolute), `${p} is not one on a Mac or Linux`)
+  }
+  for (const p of ['relative', '-x', 'C:relative', 'C:\\x\nrm', 'C:\\x\0', 42, null]) assert.ok(!fullPath(p, win32.isAbsolute), String(p))
+  assert.ok(fullPath('/tmp/tuff-runner-x/workspace', posix.isAbsolute))
 })
 
 test('more folders are --add-dir, one argument each: Claude Code’s followed by a flag, Codex’s before resume', () => {

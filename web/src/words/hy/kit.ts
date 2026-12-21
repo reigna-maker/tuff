@@ -1,5 +1,6 @@
 import type * as en from '../kit.js'
 import type { Words } from '../../data/words.js'
+import { count } from './grammar.js'
 
 export const KIT: Words<typeof en.KIT> = {
   backlog: 'Backlog',
@@ -48,6 +49,7 @@ export const KIT: Words<typeof en.KIT> = {
   minutes: (n: number) => `${n} ր`,
   hours: (h: number, m: number) => (m ? `${h} ժ ${m} ր` : `${h} ժ`),
   noOne: 'Ոչ ոք',
+  loadOf: (open: number, late: number) => `${count(open)} բաց${late ? ` · ${count(late)} ուշացած` : ''}`,
   agent: 'Գործակալ',
   agentAwaySince: (when: string) => `Գործակալ · բացակա է՝ սկսած ${when}`,
   agentNotYet: 'Գործակալ · դեռ միացված չէ',
@@ -78,6 +80,9 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${from.slice(8)}.${from.slice(5, 7)}–${to.slice(8)}.${to.slice(5, 7)}`,
   uploading: (name: string) => `Վերբեռնվում է՝ ${name}`,
   removeNamed: (name: string) => `Հեռացնել՝ ${name}`,
+  nLines: (n: number) => `${count(n)} տող`,
+  pasteAsText: 'Տեղադրել որպես տեքստ',
+  pastedText: 'Տեղադրված տեքստ',
   couldNotSendCode: 'Չհաջողվեց ուղարկել կոդը։ Նորից փորձեք։',
   sixDigitCode: '6 թվանշանանոց կոդ',
   sendAgain: 'Ուղարկել նորից',

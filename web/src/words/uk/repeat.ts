@@ -40,6 +40,8 @@ export const REPEAT: Words<typeof en.REPEAT> = {
   lastDay: 'Останній день',
   onDate: (date: string) => date,
   fromDone: 'Рахувати від виконання',
+  onItsDate: 'Створювати у свій день',
+  onItsDateSaid: 'Наступна з’явиться у свій день, навіть якщо ця не виконана',
   said: (rule: Repeat, on: RuleWords): string => {
     const n = rule.interval ?? 1
     const single = n <= 1

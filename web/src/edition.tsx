@@ -32,4 +32,6 @@ export const edition: WebEdition = {
   desktop: null,
   help: false,
   legal: false,
+  /* Once, in the sidebar, a week after this browser first opened the server. */
+  star: true,
 }

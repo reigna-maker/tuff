@@ -267,6 +267,7 @@ test('the connect window offers a runner, and hands over the command with its to
   await asked.locator('[data-agent-reach="runner"]').click()
   await expect(asked.locator('[data-agent-runner-how]')).toBeVisible()
   await asked.getByTestId('agent-name').fill(`Runner ${Date.now()}`)
+  await asked.getByTestId('agent-connect-next').click()
   await asked.locator('[data-agent-project]').filter({ hasText: 'Website' }).click()
   await asked.getByTestId('agent-connect-go').click()
   const made = page.getByTestId('agent-made')

@@ -34,6 +34,22 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
   copyLabels: (names: string) => `Étiquettes non reprises : ${names}.`,
   copyUnassigned: (names: string, p: string) => `Non attribuée à ${names}. Ils ne sont pas membres de ${p}.`,
   copyNotCarried: 'Les commentaires, l’historique, le temps et le sprint restent avec l’originale.',
+  copyNotCarriedButComments: 'L’historique, le temps et le sprint restent avec l’originale.',
+  copyComments: 'Copier aussi les commentaires',
+  copyCommentsGo: (n: number) =>
+    n === 1
+      ? '1 commentaire est copié, sous le nom de son auteur. Personne n’est notifié.'
+      : `${n} commentaires sont copiés, sous le nom de leurs auteurs. Personne n’est notifié.`,
+  copyCommentFiles: (n: number) => (n === 1 ? '1 fichier des commentaires est copié.' : `${n} fichiers des commentaires sont copiés.`),
+  copyTooManyComments: 'Trop de commentaires à copier. Copiez la tâche sans les commentaires.',
+  copyCommentsEdited: (n: number) =>
+    n === 1
+      ? '1 commentaire modifié par quelqu’un d’autre reste avec l’originale.'
+      : `${n} commentaires modifiés par quelqu’un d’autre restent avec l’originale.`,
+  copyRepeats:
+    'Elle se répète comme l’originale. Si la copie la remplace, réglez l’originale sur « Ne se répète pas », sinon les deux continueront de se répéter.',
+  copyRepeatTime: 'La programmation reste avec l’originale. Définissez-la à nouveau sur la copie.',
+  copyRepeatDropped: (l: string) => `Elle arrive terminée dans ${l}, elle ne se répétera donc pas.`,
   copyGithubTo: (p: string) => `Elle deviendra un ticket dans le dépôt GitHub de ${p}.`,
   copy: 'Copier',
   copying: 'Copie…',

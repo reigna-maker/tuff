@@ -70,4 +70,11 @@ const STALE_TASK = {
 const STALE_POST = {
   error: { code: 'stale', message: 'This announcement changed after you read it. Read it again and write the body on what it says now.' },
 }
-export const staleBody = (what: 'task' | 'announcement') => (what === 'task' ? STALE_TASK : STALE_POST)
+const STALE_EVENT = {
+  error: {
+    code: 'stale',
+    message: 'This event changed after you read it. Read it again and write its notes or its people on what it says now.',
+  },
+}
+export const staleBody = (what: 'task' | 'announcement' | 'event') =>
+  what === 'task' ? STALE_TASK : what === 'event' ? STALE_EVENT : STALE_POST

@@ -75,6 +75,11 @@ test('Members can be kept to the owner, and nobody leaves the pickers', async ({
   await expect(them.getByTestId('nav-members')).toHaveCount(0)
   await them.goto(`/${made.slug}/members`)
   await expect(them.locator('[data-members-closed]')).toBeVisible({ timeout: 15_000 })
+  // Reports go with it: no row, and the address is the nothing a wrong one
+  // gets.
+  await expect(them.getByTestId('nav-reports')).toHaveCount(0)
+  await them.goto(`/${made.slug}/reports`)
+  await expect(them.locator('[data-reports-closed]')).toBeVisible({ timeout: 15_000 })
   // Everybody is still there to be picked.
   const listed = await them.evaluate(async () => {
     const s = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }
@@ -92,6 +97,10 @@ test('Members can be kept to the owner, and nobody leaves the pickers', async ({
   await saved
   await them.goto(`/${made.slug}`)
   await expect(them.getByTestId('nav-members')).toBeVisible({ timeout: 15_000 })
+  await expect(them.getByTestId('nav-reports')).toBeVisible()
+  // A member reads the projects they are on, and Reports says so.
+  await them.getByTestId('nav-reports').click()
+  await expect(them.locator('[data-reports-slice]')).toBeVisible({ timeout: 15_000 })
   await them.context().close()
 })
 

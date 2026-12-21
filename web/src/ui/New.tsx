@@ -179,6 +179,8 @@ type Draft = {
   due: string
   /** How it repeats, set in the due date's calendar. */
   repeat: Repeat | null
+  /** Whether its next one opens on its date — "Open on its date". */
+  onDate?: boolean
   priority: Priority | null
   labels: Label[]
   cycle: string
@@ -1164,8 +1166,9 @@ function useTaskMaking({ what, d, setD, onClose, onMade, onMore, tabs }: TaskMak
             {namesOf(people, d.assignees) || takes?.name || (chips ? MORE.assigned : W.noOne)}
           </span>
         </Fact>
-        <Fact chip={chips} icon="tag" label={FACTS.labels} testId="new-labels">
+        <Fact chip={chips} grow icon="tag" label={FACTS.labels} testId="new-labels">
           <LabelPick
+            wrap={!chips}
             all={labels}
             value={d.labels}
             said={named}
@@ -1220,7 +1223,12 @@ function useTaskMaking({ what, d, setD, onClose, onMade, onMore, tabs }: TaskMak
               const both = datesInOrder({ starts_on: d.start || null, due_on: d.due || null }, { due_on: to })
               set({ start: both.starts_on ?? '', due: both.due_on ?? '' })
             }}
-            repeat={{ value: d.repeat, onPick: (rule, due) => set({ repeat: rule, ...(due ? { due } : {}) }) }}
+            repeat={{
+              value: d.repeat,
+              onPick: (rule, due) =>
+                set({ repeat: rule, ...(due ? { due } : {}), ...(rule && rule.from !== 'done' ? {} : { onDate: false }) }),
+              onDate: { on: d.onDate ?? false, set: (on) => set({ onDate: on }) },
+            }}
           >
             {d.due ? (
               <span className="flex min-w-0 items-center gap-2">
@@ -1357,6 +1365,7 @@ async function make(what: What, d: Draft, title: string, kept = false): Promise<
       due_on: d.due || null,
       starts_on: d.start || null,
       ...(d.repeat ? { repeat: d.repeat } : {}),
+      ...(d.repeat && d.onDate ? { repeat_on_date: true } : {}),
       priority: d.priority,
       labels: d.labels.map((l) => l.id),
       cycle_id: d.cycle || null,

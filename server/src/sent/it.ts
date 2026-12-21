@@ -21,7 +21,16 @@ export const SENT_IT: Sent = {
       'Qualcuno che ha effettuato l’accesso al tuo account Tuff ha chiesto di cambiare il modo in cui questo server invia le email. Se non sei stato tu, non condividere il codice e disconnetti gli altri dispositivi dal tuo account.',
     whoLeave:
       'Qualcuno che ha effettuato l’accesso al tuo account Tuff ha chiesto di eliminarlo o di trasferire un’area di lavoro. Se non sei stato tu, non condividere il codice e disconnetti gli altri dispositivi dal tuo account.',
+    whoExport:
+      'Qualcuno che ha effettuato l’accesso al tuo account Tuff ha chiesto di esportare un’intera area di lavoro di cui sei proprietario. Se non sei stato tu, non condividere il codice e disconnetti gli altri dispositivi dal tuo account.',
     open: 'Apri Tuff',
+  },
+  /* A whole workspace's archive is ready — `workspaceExport.ts`. */
+  exportReady: {
+    subject: (name: string) => `La tua esportazione di ${name} è pronta`,
+    ready: (mb: number) => `L’intera area di lavoro è in un file di ${mb} MB. Puoi scaricarlo da Impostazioni per 7 giorni.`,
+    who: 'Se non l’hai esportata tu, cambia la password e disconnetti gli altri dispositivi dal tuo account.',
+    open: 'Apri Impostazioni',
   },
   factorOn: {
     subject: 'Autenticazione a due fattori attiva sul tuo account Tuff',
@@ -213,6 +222,8 @@ export const SENT_IT: Sent = {
     unsent: 'Messaggio non inviato',
     deploy_failed: 'Deploy non riuscito',
     signed_in: 'Nuovo accesso',
+    calendar_link_made: 'Link del calendario creato',
+    calendar_link_stopped: 'Link del calendario disattivato',
     aMessage: 'Un messaggio',
     something: 'Senza titolo',
   },
@@ -225,6 +236,24 @@ export const SENT_IT: Sent = {
     what: (where: string, when: string) => `È stato effettuato l’accesso al tuo account Tuff da ${where}, ${when}.`,
     then: 'Se sei stato tu, non devi fare nulla. Altrimenti disconnetti quel dispositivo in Account e cambia la password.',
     review: 'Controlla i dispositivi',
+  },
+  calendarLink: {
+    madeLine:
+      'È stato creato un link privato alle tue attività e ai tuoi eventi. Non sei stato tu? Disattivalo in Impostazioni › Calendario.',
+    unreadLine:
+      'Nessun calendario lo ha letto per 90 giorni, quindi è stato disattivato. Ottieni un nuovo link in Impostazioni › Calendario.',
+    signedOutLine: 'L’uscita da tutti i dispositivi lo ha disattivato. Ottieni un nuovo link in Impostazioni › Calendario.',
+    madeSubject: 'È stato creato un link del calendario per il tuo account Tuff',
+    madeWhat:
+      'È stato appena creato un link privato del calendario alle tue attività e ai tuoi eventi su Tuff. Chiunque abbia il link può vederne i titoli e le date.',
+    madeThen: 'Se non sei stato tu, disattivalo in Impostazioni › Calendario ed esci dagli altri dispositivi.',
+    stoppedSubject: 'Il tuo link del calendario Tuff è stato disattivato',
+    stoppedUnread:
+      'Nessun calendario ha letto il tuo link del calendario Tuff per 90 giorni, quindi è stato disattivato. La tua app calendario non riceverà più nuove attività ed eventi da questo link.',
+    stoppedSignedOut:
+      'L’uscita da tutti i dispositivi ha disattivato anche il tuo link del calendario Tuff. La tua app calendario non riceverà più nuove attività ed eventi da questo link.',
+    stoppedThen: 'Per rivederli nel calendario, ottieni un nuovo link in Impostazioni › Calendario e iscriviti di nuovo.',
+    open: 'Apri le impostazioni del calendario',
   },
   digest: {
     subject: (n: number) => (one(n, 'it') ? 'Una cosa ti aspetta su Tuff' : `${n} cose ti aspettano su Tuff`),

@@ -195,7 +195,10 @@ address ending `_(film)` keeps its bracket. `www.` is given `https://`. A
 word stuck to the front (`awww.`, `me@www.…`) is not an address. Nothing in
 code — a span or a block — is ever linked, nor anything already inside a
 link, and only the web: `javascript:` or `data:` written out stays words. A
-long address breaks where it must rather than widening its column.
+name or a password before the host is not an address either —
+`https://good.example@evil.example` reads as one place and goes to another
+ — and stays words, nothing in it linked. A long address breaks
+where it must rather than widening its column.
 
 Not in a notification: its preview sits inside the row that opens the
 thing, and a link inside a button is two doors in one place.

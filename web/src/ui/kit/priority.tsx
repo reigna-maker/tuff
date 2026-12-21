@@ -118,6 +118,8 @@ export function PriorityPick({
         aria-haspopup="menu"
         aria-expanded={at !== null}
         disabled={disabled}
+        /* A value somebody may read and not change: drawn whole (`theme.css`). */
+        data-reads={disabled || undefined}
         onClick={() => {
           if (at) return setAt(null)
           const box = mark.current?.getBoundingClientRect()

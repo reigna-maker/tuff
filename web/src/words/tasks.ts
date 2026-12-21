@@ -134,4 +134,16 @@ export const TASKS = say('tasks', 'TASKS', {
   listStopped: (made: number, n: number) => `Stopped after ${made} of ${n}. The rest were not made.`,
   pasteAsOne: 'Paste as one task',
   cancel: 'Cancel',
+
+  /* The 👍 on a task. Said on a column while a
+     card is held over it, "Sorted by votes"; the View menu's order and the
+     task's fact; the button for whoever cannot see it; under the pointer,
+     "You and Sam voted". */
+  sortVotes: 'votes',
+  votesWord: 'Votes',
+  voteFor: (title: string) => `Vote for ${title}`,
+  unvoteFor: (title: string) => `Remove your vote for ${title}`,
+  nVotes: (n: number) => (one(n) ? '1 vote' : `${n} votes`),
+  noVotes: 'No votes',
+  voted: (_you: boolean, _many: boolean): string => ' voted',
 })

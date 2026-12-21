@@ -30,6 +30,12 @@
       inside four fifths of its tile and one that fills the square stands
       taller than everything beside it. The favicon below is not: a tab icon
       is sixteen pixels, and a margin there is four of them thrown away.
+
+      The manifest names its icons with a version, `?v=2`. Chrome keeps the
+      icon an installed copy was made with until the manifest names a
+      different one, and the mark changed on 26 October under the same
+      file names: copies installed before that kept the old blue tick in
+      the Dock. A new drawing of the icon raises the number.
     -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <!--
@@ -192,7 +198,7 @@
 
       The numbers are the app's: the bar's 48px, `--lift` and `--r-lift`,
       `useColumn('sidebar-width', 248, 200, 380)` and its 56 shut,
-      `useWidth('tools-width', 212, 168, 320)` and whether it is folded, the screen names `route.ts`
+      `useWidth('tools-width', 256, 168, 320)` and whether it is folded, the screen names `route.ts`
       refuses as projects. Change one there and change it here.
     -->
     <div id="frame" aria-hidden="true"></div>
@@ -217,7 +223,7 @@
           var frame = document.getElementById('frame')
           frame.style.paddingLeft = 'calc(var(--lift) * 2 + ' + side + 'px)'
           frame.innerHTML =
-            (project ? '<div style="width:' + size('tools-width', 212, 168, 320) + 'px"></div>' : '') +
+            (project ? '<div style="width:' + size('tools-width', 256, 168, 320) + 'px"></div>' : '') +
             '<div style="flex:1"></div>'
         }
       } catch (e) {}

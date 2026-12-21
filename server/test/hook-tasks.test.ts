@@ -7,7 +7,9 @@ import { closeRealtime } from '../src/realtime.js'
 import { spendOn } from '../src/http/limits.js'
 import { HOOK_TASKS_PER_HOUR } from '../src/http/hooks.js'
 import { HOOK_WAKES_PER_HOUR } from '../src/notify.js'
-import { FROM_HOOK_SAID, fingerprintOf, href, readDelivery, taskDoc, type Read } from '../src/hookTasks.js'
+import { FROM_HOOK_SAID, HOOK_READS, fingerprintOf, href, messageOf, readDelivery, taskDoc, type Read } from '../src/hookTasks.js'
+import { Busy, createPool, setMarkdownPool, type Doc, type Pool } from '../src/mcp/markdownPool.js'
+import { fromMarkdown } from '../src/mcp/markdown.js'
 import { addPerson, bearerFor, closeDb, makeOwner, makeProject, uuidv7, withActor } from './helpers.js'
 
 /*
@@ -19,6 +21,7 @@ import { addPerson, bearerFor, closeDb, makeOwner, makeProject, uuidv7, withActo
 const owner = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 
 after(async () => {
+  await setMarkdownPool(null)
   await owner.end()
   await closeRealtime()
   await closeDb()
@@ -333,18 +336,18 @@ test('the payload’s text is cut, one-lined, stripped of control and direction 
   assert.equal(r.url, null, 'a link that is not http(s) is dropped')
   assert.ok(r.trace!.length <= 8000)
   assert.ok(r.trace!.split('\n').length <= 81)
-  const doc = taskDoc('generic', 'Ops', r, 'en')
+  const doc = taskDoc('generic', 'Ops', r, 'en', [])
   const k = kinds(doc)
   for (const n of k.nodes)
     assert.ok(['doc', 'paragraph', 'text', 'bulletList', 'listItem', 'codeBlock'].includes(n), `unexpected node ${n}`)
   for (const m of k.marks) assert.ok(['bold', 'link', 'code'].includes(m), `unexpected mark ${m}`)
   /* No mention, reference, file or picture can be made of a payload. */
   const s = asTask(readDelivery('generic', { title: '@everyone <@U1> /tasks/1 ![x](file:abc)', url: 'https://ok.example/a' }, none, 'en'))
-  const sk = kinds(taskDoc('generic', 'Ops', s, 'en'))
+  const sk = kinds(taskDoc('generic', 'Ops', s, 'en', []))
   assert.ok(![...sk.nodes].some((n) => /mention|docref|taskref|image|file/i.test(n)))
   /* A link's words are its address. */
   assert.deepEqual(sk.hrefs, ['https://ok.example/a'])
-  assert.ok(words(taskDoc('generic', 'Ops', s, 'en')).includes('"text":"https://ok.example/a"'))
+  assert.ok(words(taskDoc('generic', 'Ops', s, 'en', [])).includes('"text":"https://ok.example/a"'))
   /* A Sentry trace holds forty frames at most. */
   const deep = sentryEvent('9')
   deep.data.event.exception.values[0]!.stacktrace.frames = Array.from({ length: 300 }, (_, i) => ({
@@ -1012,4 +1015,394 @@ test('the worker clears deliveries past three days and a removed hook’s, and l
   const [may] = await owner<{ ok: boolean }[]>`
     select has_function_privilege('tracker_worker', 'hook_deliveries_clear()', 'execute') as ok`
   assert.equal(may!.ok, true)
+})
+
+/* ------------------------------------------------- Other's Markdown */
+
+/* The issue that came through an Action as one run of
+   punctuation, and drew `${base}${path}` as a formula. */
+const ISSUE = [
+  'The MCP server cannot clear a date. Calling `update_task` with `due_on: null` is ignored.',
+  '',
+  "## 1. `update_task` can't take a due date off",
+  '',
+  '```diff',
+  '- if (due_on) patch.due_on = due_on',
+  '+ if (due_on !== undefined) patch.due_on = due_on',
+  '```',
+  '',
+  '**Steps to reproduce**',
+  '',
+  '1. Make a task with a due date.',
+  '2. Call `update_task` with `due_on: null`.',
+  '3. Read the task.',
+  '',
+  '**Expected:** the date is gone.',
+  '**Actual:** the date is still there.',
+  '',
+  'The client builds the address as ${base}${path} before it sends.',
+  '',
+  '| Field | Sent | Kept | Expected |',
+  '| --- | --- | --- | --- |',
+  '| due_on | null | 2026-12-01 | null |',
+  '| start_on | null | 2026-11-20 | null |',
+  '| title | "x" | "x" | "x" |',
+  '',
+  'Opened by somebody on GitHub: https://github.com/usetuff/tuff/issues/77',
+].join('\n')
+
+type N = {
+  type: string
+  text?: string
+  attrs?: Record<string, unknown>
+  marks?: { type: string; attrs?: { href?: string } }[]
+  content?: N[]
+}
+const all = (n: N): N[] => [n, ...(n.content ?? []).flatMap(all)]
+const textOf = (n: N): string => n.text ?? (n.content ?? []).map(textOf).join('')
+
+test('Other’s text is Markdown: headings, a numbered list, a diff, a table, bold — and ${…} stays words, never a formula', async () => {
+  const r = asTask(
+    readDelivery(
+      'generic',
+      {
+        title: 'update_task cannot take a due date off',
+        text: ISSUE,
+        url: 'https://github.com/usetuff/tuff/issues/77',
+        fingerprint: 'gh-77',
+        id: 'gh-77-opened',
+      },
+      none,
+      'en',
+    ),
+  )
+  assert.equal(r.message, ISSUE.trim(), 'the whole issue, nothing cut')
+  const doc = taskDoc('generic', 'GitHub issues', r, 'en', await messageOf('generic', r.message)) as unknown as N
+  const nodes = all(doc)
+  /* Our own head and link stay first, as they were. */
+  assert.equal(textOf(doc.content![0]!), 'Through the webhook GitHub issues.')
+  assert.equal(doc.content![1]!.content![0]!.text, 'https://github.com/usetuff/tuff/issues/77')
+
+  const heading = nodes.find((n) => n.type === 'heading')!
+  assert.equal(textOf(heading), "1. update_task can't take a due date off")
+  assert.ok(heading.content!.some((n) => n.text === 'update_task' && n.marks?.some((m) => m.type === 'code')))
+  const diff = nodes.find((n) => n.type === 'codeBlock')!
+  assert.equal(diff.attrs?.language, 'diff')
+  assert.match(textOf(diff), /^- if \(due_on\)[^\n]*\n\+ if \(due_on !== undefined\)/)
+  const steps = nodes.find((n) => n.type === 'orderedList')!
+  assert.equal(steps.content!.length, 3)
+  assert.ok(nodes.some((n) => n.text === 'Steps to reproduce' && n.marks?.some((m) => m.type === 'bold')))
+  assert.ok(nodes.some((n) => n.text === 'Expected:' && n.marks?.some((m) => m.type === 'bold')))
+  assert.ok(nodes.some((n) => n.text === 'Actual:' && n.marks?.some((m) => m.type === 'bold')))
+  const table = nodes.find((n) => n.type === 'table')!
+  assert.equal(table.content!.length, 4, 'a head and three rows')
+  assert.equal(textOf(table.content![1]!.content![0]!), 'due_on')
+  assert.ok(nodes.some((n) => n.type === 'text' && n.marks?.some((m) => m.type === 'code') && n.text === 'due_on: null'))
+
+  /* `${base}${path}` is its words, whole, in code — which nothing draws as a formula. */
+  const sentence = nodes.find((n) => n.type === 'paragraph' && textOf(n).startsWith('The client builds'))!
+  assert.equal(textOf(sentence), 'The client builds the address as ${base}${path} before it sends.')
+  const dollars = sentence.content!.find((n) => n.text?.includes('$'))!
+  assert.equal(dollars.text, '${base}${path}')
+  assert.deepEqual(dollars.marks, [{ type: 'code' }])
+  assert.ok(!nodes.some((n) => n.type === 'codeBlock' && /^(math|katex)$/i.test(String(n.attrs?.language))), 'no formula block')
+  assert.ok(!nodes.some((n) => /math|formula/i.test(n.type)), 'no math node')
+
+  /* Still only words and their shapes: no mention, reference, file or picture. */
+  for (const n of nodes)
+    assert.ok(
+      [
+        'doc',
+        'paragraph',
+        'text',
+        'heading',
+        'orderedList',
+        'bulletList',
+        'listItem',
+        'codeBlock',
+        'table',
+        'tableRow',
+        'tableHeader',
+        'tableCell',
+      ].includes(n.type),
+      `unexpected node ${n.type}`,
+    )
+  /* The address at its foot is a link to itself. */
+  assert.deepEqual(kinds(doc).hrefs, ['https://github.com/usetuff/tuff/issues/77', 'https://github.com/usetuff/tuff/issues/77'])
+})
+
+test('a link in Other’s Markdown cannot say it goes somewhere else: its address is drawn after its words', async () => {
+  const doc = (await messageOf(
+    'generic',
+    [
+      'Sign in at [https://good.example](https://evil.example/login) now.',
+      'See [the docs](https://docs.example/a) and www.plain.example and https://bare.example/x.',
+      '[**bold** words](https://one.example) and [x](javascript:alert(1)) and [y](https://a.example/\u200bz)',
+      '',
+      '![logo](file:0190f0c4-0000-7000-8000-000000000001)',
+      '',
+      '$$',
+      'E = mc^2',
+      '$$',
+      '',
+      'Costs $5 and $10.',
+      '',
+      'And $x$ is not drawn.',
+    ].join('\n'),
+  )) as unknown as N[]
+  const d = { type: 'doc', content: doc } as N
+  const first = d.content![0]!
+  /* The words a stranger typed stay words; the link is the address it really goes to. */
+  assert.ok(textOf(first).startsWith('Sign in at https://good.example (https://evil.example/login) now.'), textOf(first))
+  const links = all(d).filter((n) => n.marks?.some((m) => m.type === 'link'))
+  for (const l of links) {
+    const to = l.marks!.find((m) => m.type === 'link')!.attrs!.href!
+    assert.ok(l.text === to || `https://${l.text}` === to, `${l.text} → ${to}`)
+  }
+  assert.deepEqual(
+    links.map((l) => l.text),
+    ['https://evil.example/login', 'https://docs.example/a', 'www.plain.example', 'https://bare.example/x', 'https://one.example'],
+  )
+  assert.ok(textOf(first).includes('the docs (https://docs.example/a)'))
+  /* Bold kept on the words, off the link. */
+  assert.ok(all(d).some((n) => n.text === 'bold' && n.marks?.some((m) => m.type === 'bold') && !n.marks.some((m) => m.type === 'link')))
+  /* A link that is not http(s), or hides a character, is no link at all. */
+  assert.ok(!kinds(d).hrefs.some((h) => /javascript|a\.example/.test(h)))
+  /* A file of the workspace named in the text is the words it was typed as. */
+  assert.ok(!all(d).some((n) => n.type === 'attachment'))
+  assert.ok(all(d).some((n) => n.text === '![logo](file:0190f0c4-0000-7000-8000-000000000001)'))
+  /* A formula block is its LaTeX, as code; a price is a price, and `$x$` is code. */
+  const block = all(d).find((n) => n.type === 'codeBlock')!
+  assert.equal(block.attrs?.language, 'latex')
+  const price = d.content![d.content!.length - 2]!
+  assert.deepEqual(price.content, [{ type: 'text', text: 'Costs $5 and $10.' }])
+  const last = d.content![d.content!.length - 1]!
+  assert.deepEqual(
+    last.content!.map((n) => [n.text, n.marks?.map((m) => m.type) ?? []]),
+    [
+      ['And ', []],
+      ['$x$', ['code']],
+      [' is not drawn.', []],
+    ],
+  )
+})
+
+test('Other’s text too complex to read in time, a parser that fails or a pool too busy is kept as plain words, lines and all', async () => {
+  const HOSTILE = new URL('./markdown-hostile-worker.ts', import.meta.url)
+  const plain = (text: string) => [{ type: 'paragraph', content: [{ type: 'text', text }] }]
+  try {
+    await setMarkdownPool(createPool({ file: HOSTILE, size: 1, timeoutMs: 200 }))
+    assert.deepEqual(await messageOf('generic', 'spin'), plain('spin'), 'past its time')
+    assert.deepEqual(await messageOf('generic', 'throw'), plain('throw'), 'the parser failing')
+    await setMarkdownPool(createPool({ file: HOSTILE, size: 1, maxQueue: 0 }))
+    assert.deepEqual(
+      await messageOf('generic', '## one\nline *two* ${a}$\n\nthree'),
+      [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: '## one' },
+            { type: 'hardBreak' },
+            { type: 'text', text: 'line *two* ' },
+            { type: 'text', text: '${a}$', marks: [{ type: 'code' }] },
+          ],
+        },
+        ...plain('three'),
+      ],
+      'busy: paragraphs, each line its own, nothing read into them, nothing drawn as a formula',
+    )
+  } finally {
+    await setMarkdownPool(null)
+  }
+  /* Sentry's and Vercel's messages are an error's words, not Markdown. */
+  assert.deepEqual(await messageOf('sentry', 'NameError in __init__: *args\nnext'), plain('NameError in __init__: *args next'))
+})
+
+test('an issue sent on by an Action through an Other hook is a task whose description is the issue’s Markdown', async () => {
+  const { boss, room, bugs } = await world()
+  const hook = await taskHook(boss.token, room, bugs, 'generic')
+  const body = JSON.stringify({
+    title: 'update_task cannot take a due date off',
+    text: ISSUE,
+    url: 'https://github.com/usetuff/tuff/issues/77',
+    fingerprint: 'gh-77',
+    id: 'gh-77-opened',
+  })
+  assert.deepEqual(await deliver(hook.url, body), { status: 200, said: 'ok' })
+  const [task] = await tasksIn(bugs)
+  const k = kinds(task!.body)
+  for (const n of ['heading', 'orderedList', 'codeBlock', 'table']) assert.ok(k.nodes.has(n), n)
+  assert.ok(k.marks.has('bold') && k.marks.has('code'))
+  const kept = all(task!.body as N).find((n) => n.text?.includes('${base}'))!
+  assert.equal(kept.text, '${base}${path}')
+  assert.deepEqual(kept.marks, [{ type: 'code' }])
+})
+
+/* -------------------------------------- the review of's first build */
+
+const bytes = (v: unknown) => Buffer.byteLength(JSON.stringify(v))
+const flat = (ns: N[]): string => ns.map(textOf).join('')
+
+test('a chain of formulas with no space in it is read whole, as one piece of code, at the full length', async () => {
+  const chain = '$a$-'.repeat(16_000)
+  const r = asTask(readDelivery('generic', { title: 'x', text: chain }, none, 'en'))
+  const message = (await messageOf('generic', r.message)) as unknown as N[]
+  assert.equal(flat(message), chain, 'every character kept')
+  const coded = all({ type: 'doc', content: message }).filter((n) => n.type === 'text')
+  assert.ok(coded.every((n) => n.marks?.some((m) => m.type === 'code')))
+  assert.ok(bytes(taskDoc('generic', 'Ops', r, 'en', message as never)) < 1024 * 1024)
+})
+
+test('a description that would weigh past what a task may save is its words in one plain-text block', async () => {
+  for (const text of ['$a$ '.repeat(16_000), `**${'$a$ $a$ '.repeat(8_000)}** `, `${'[w](https://a.example/x) '.repeat(2_500)}`]) {
+    const r = asTask(readDelivery('generic', { title: 'x', text }, none, 'en'))
+    const doc = taskDoc('generic', 'Ops', r, 'en', await messageOf('generic', r.message)) as unknown as N
+    assert.ok(bytes(doc) <= 1024 * 1024 - 128 * 1024, `${bytes(doc)} bytes`)
+    if (/\$a\$ /.test(text)) {
+      const last = doc.content![doc.content!.length - 1]!
+      assert.deepEqual([last.type, last.attrs?.language, textOf(last)], ['codeBlock', 'plaintext', r.message])
+    }
+  }
+})
+
+test('Other’s text past 65 536 characters is cut there, with an ellipsis', () => {
+  const r = asTask(readDelivery('generic', { title: 'x', text: 'w'.repeat(70_000) }, none, 'en'))
+  assert.equal(r.message!.length, 65_536)
+  assert.ok(r.message!.endsWith('w…'))
+})
+
+test('links: data and script addresses are words, a scheme in capitals is read as itself, and a name before the host is no link', async () => {
+  assert.equal(href('https://good.example@evil.example/'), null)
+  assert.equal(href('https://user:pw@evil.example/'), null)
+  assert.equal(href('HTTPS://ok.example/a'), 'HTTPS://ok.example/a')
+  const d = {
+    type: 'doc',
+    content: (await messageOf(
+      'generic',
+      [
+        '[a](data:text/html,<script>x</script>) [b](JavaScript:alert(1))',
+        '[HTTPS://ok.example/a](HTTPS://ok.example/a) [https://good.example](HTTPS://evil.example)',
+        '[https://good.example@evil.example](https://good.example@evil.example) [q](https://q.example/"x)',
+        'and see http://u:p@other.example plainly.',
+      ].join('\n'),
+    )) as unknown as N[],
+  } as N
+  const hrefs = kinds(d).hrefs
+  assert.deepEqual(hrefs, ['HTTPS://ok.example/a', 'HTTPS://evil.example'])
+  const said = textOf(d)
+  assert.ok(said.includes('https://good.example (HTTPS://evil.example)'), said)
+  /* The address that is no link is still on the page, as words — once. */
+  assert.equal(said.split('https://good.example@evil.example').length - 1, 1, said)
+  assert.ok(said.includes('q (https://q.example/"x)'), said)
+  /* Typed bare, it is words, not a link a screen would draw to the host after the @. */
+  assert.ok(said.includes('see http://u:p@other.example plainly.'), said)
+  assert.ok(!hrefs.some((h) => h.includes('@')))
+  assert.ok(!said.includes('data:') || !hrefs.some((h) => h.startsWith('data:')))
+})
+
+test('a formula split across two runs, or in a file’s caption, is code too', async () => {
+  const d = {
+    type: 'doc',
+    content: (await messageOf(
+      'generic',
+      '**x $b**[**c$**](https://e.example)\n\n![$x$](file:0190f0c4-0000-7000-8000-000000000001)',
+    )) as unknown as N[],
+  } as N
+  const plainRuns = all(d).filter((n) => n.type === 'text' && !n.marks?.some((m) => m.type === 'code' || m.type === 'link'))
+  for (const n of plainRuns) assert.ok(!/\$\w+\$|\$b|c\$/.test(n.text!), JSON.stringify(n))
+  assert.ok(all(d).some((n) => n.text === '$bc$' && n.marks?.some((m) => m.type === 'code') && n.marks.some((m) => m.type === 'bold')))
+  assert.ok(all(d).some((n) => n.text?.startsWith('![$x$]') && n.marks?.some((m) => m.type === 'code')))
+})
+
+test('a diagram, and code with no language that a screen would draw as one, are plain text', async () => {
+  const d = {
+    type: 'doc',
+    content: (await messageOf(
+      'generic',
+      '```mermaid\ngraph TD; A-->B\n```\n\n```\ngraph TD; A-->B\n```\n\n```mmd\nx\n```\n\n```ts\nlet a\n```',
+    )) as unknown as N[],
+  } as N
+  assert.deepEqual(
+    all(d)
+      .filter((n) => n.type === 'codeBlock')
+      .map((n) => n.attrs?.language),
+    ['plaintext', 'plaintext', 'plaintext', 'ts'],
+  )
+})
+
+test('one hook has two texts in the pool at once at most; the third is busy, and somebody else is not', async () => {
+  assert.equal(HOOK_READS, 2)
+  const pool = createPool({ file: new URL('./markdown-hostile-worker.ts', import.meta.url), size: 2, timeoutMs: 5_000 })
+  try {
+    const held = [pool.read('slow', 'hook:a', HOOK_READS), pool.read('slow', 'hook:a', HOOK_READS)]
+    await assert.rejects(pool.read('slow', 'hook:a', HOOK_READS), Busy)
+    const other = pool.read('fine', 'hook:b', HOOK_READS)
+    await Promise.all([...held, other])
+  } finally {
+    await pool.close()
+  }
+})
+
+/* A pool that tells what it was asked, and answers when let. */
+function spyPool() {
+  const calls: { caller: string | undefined; most: number | undefined }[] = []
+  let open: () => void = () => {}
+  let asked: () => void = () => {}
+  const gate = new Promise<void>((r) => {
+    open = r
+  })
+  const reached = new Promise<void>((r) => {
+    asked = r
+  })
+  const pool: Pool = {
+    async read(input: string, caller?: string, most?: number) {
+      calls.push({ caller, most })
+      asked()
+      await gate
+      return fromMarkdown(input) as Doc
+    },
+    async close() {},
+  }
+  return { pool, calls, open, reached }
+}
+
+test('the pool is asked only for a delivery the hook takes: never for a wrong secret, never for a repeat; as the hook, two at a time', async () => {
+  const { boss, room, bugs } = await world()
+  const hook = await taskHook(boss.token, room, bugs, 'generic')
+  const spy = spyPool()
+  spy.open()
+  try {
+    await setMarkdownPool(spy.pool)
+    const body = JSON.stringify({ title: 'Disk full', text: '**sda1** at 100%', fingerprint: 'disk' })
+    const wrong = hook.url.replace(/[^/]+$/, 'x'.repeat(43))
+    assert.deepEqual(await deliver(wrong, body), { status: 404, said: 'no_service' })
+    assert.equal(spy.calls.length, 0, 'a wrong secret is never read')
+    assert.deepEqual(await deliver(hook.url, body), { status: 200, said: 'ok' })
+    assert.deepEqual(spy.calls, [{ caller: `hook:${hook.id}`, most: HOOK_READS }])
+    assert.deepEqual(await deliver(hook.url, body), { status: 200, said: 'ok' })
+    assert.equal(spy.calls.length, 1, 'a repeat counts, and reads nothing')
+    /* Its task done, the same error is a new task, and is read. */
+    await owner`update task set completed_at = now() where list_id = ${bugs}`
+    assert.deepEqual(await deliver(hook.url, body), { status: 200, said: 'ok' })
+    assert.equal(spy.calls.length, 2)
+  } finally {
+    await setMarkdownPool(null)
+  }
+})
+
+test('a hook removed while its text is read makes nothing', async () => {
+  const { boss, room, bugs } = await world()
+  const hook = await taskHook(boss.token, room, bugs, 'generic')
+  const spy = spyPool()
+  try {
+    await setMarkdownPool(spy.pool)
+    const sent = deliver(hook.url, JSON.stringify({ title: 'Disk full', text: 'words' }))
+    await spy.reached
+    assert.equal((await send('DELETE', `/api/hooks/${hook.id}`, boss.token)).status, 200)
+    spy.open()
+    assert.deepEqual(await sent, { status: 404, said: 'no_service' })
+    assert.equal((await tasksIn(bugs)).length, 0)
+  } finally {
+    await setMarkdownPool(null)
+  }
 })

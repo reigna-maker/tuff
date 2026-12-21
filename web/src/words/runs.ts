@@ -62,6 +62,8 @@ export const RUNS = say('runs', 'RUNS', {
   /* The person's git config pushes past the runner's lock, under a CLI with no hook. */
   pushUnlocked:
     'Its git config on that computer pushes past the runner’s lock, so the run didn’t start. Remove the pushInsteadOf or pushurl there, or approve the push',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: 'Git on that computer is older than 2.38, so the run didn’t start. Update git there, then try again',
   /* The CLI its manager chose is not on the machine that took the run. */
   cliMissing: (cli: string, machine: string | null) => (machine ? `${cli} isn’t installed on ${machine}` : `${cli} isn’t installed`),
   /* There, and the system would not start it. */

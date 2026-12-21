@@ -136,7 +136,7 @@ const LATIN = new Set([
   'usetuff',
 ])
 
-for (const t of ['ru', 'uk', 'ko', 'zh-CN', 'zh-TW', 'hy'] as const) {
+for (const t of ['ru', 'uk', 'ko', 'zh-CN', 'zh-TW', 'hy', 'hi', 'ja'] as const) {
   test(`${t}: no Latin words but names`, () => {
     for (const [key, said] of written(SENT_IN[t] as never, SENT as never)) {
       const words = said.replace(KEPT, ' ').match(/[A-Za-z]{2,}/g) ?? []
@@ -192,7 +192,7 @@ test('a subject stays short in every language', () => {
 
 test('the language a person chose is the one their mail is in', () => {
   const pick = (t: Tongue) => SENT_IN[t].passwordChanged.subject
-  assert.equal(new Set(TONGUES.map(pick)).size, TONGUES.length, 'thirteen subjects, each different')
+  assert.equal(new Set(TONGUES.map(pick)).size, TONGUES.length, 'sixteen subjects, each different')
 })
 
 test('a letter’s dates are in its reader’s language and zone, Armenian and Korean too', () => {

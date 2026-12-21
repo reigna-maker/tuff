@@ -406,6 +406,11 @@ const SHAPES = {
     vb: '0 0 16 16',
     body: `<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.44"/><path d="M5.6 9.6a3 3 0 0 0 4.8 0" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/><circle cx="6" cy="6.6" r=".9" fill="currentColor"/><circle cx="10" cy="6.6" r=".9" fill="currentColor"/>`,
   },
+  /* A task's votes, the 👍 drawn as the facts' marks are. */
+  thumb: {
+    vb: '0 0 16 16',
+    body: `<path d="M5 7.2 7.4 2.6c.9 0 1.6.8 1.4 1.7L8.4 6.4h3.5c.9 0 1.5.8 1.3 1.6l-1 4.4c-.1.6-.7 1-1.3 1H5V7.2Z" stroke="currentColor" stroke-width="1.44" stroke-linejoin="round"/><path d="M2.6 7.2H5v6.2H2.6z" stroke="currentColor" stroke-width="1.44" stroke-linejoin="round"/>`,
+  },
   at: {
     vb: '0 0 16 16',
     body: `<circle cx="8" cy="8" r="2.6" stroke="currentColor" stroke-width="1.44"/><path d="M10.6 8v1.2a1.9 1.9 0 0 0 3.8 0V8A6.4 6.4 0 1 0 11 13.6" stroke="currentColor" stroke-width="1.44" stroke-linecap="round"/>`,

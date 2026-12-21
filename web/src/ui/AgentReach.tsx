@@ -37,7 +37,31 @@ export const reachOfRow = (a: { reach: string; webhook_shape?: string | undefine
  * the glyph read as loose). The glyph takes the accent when it is the one
  * chosen.
  */
-function Face({ r, on }: { r: Reach; on: boolean }) {
+function Face({ r, on, row = false }: { r: Reach; on: boolean; row?: boolean }) {
+  if (row) {
+    /* A quarter of the window each: the glyph and the name on one line,
+       the line under both, from the card's edge, on two lines where a
+       language needs them (the four stand one height in their row). */
+    return (
+      <span className="flex min-w-px flex-col gap-1">
+        <span className="flex min-w-px items-center gap-2">
+          <span
+            aria-hidden
+            className="flex size-5 shrink-0 items-center justify-center transition-colors duration-150 ease-[var(--ease-out)]"
+            style={{ color: on ? 'var(--accent)' : 'var(--ink-2)' }}
+          >
+            <Icon name={GLYPH[r]} size={r === 'routine' ? 12 : 16} />
+          </span>
+          <span className="truncate text-base leading-5 font-medium text-ink" data-reach-name>
+            {pickName(r)}
+          </span>
+        </span>
+        <span className="line-clamp-2 text-sm leading-5 text-ink-3" data-reach-line>
+          {reachLine(r)}
+        </span>
+      </span>
+    )
+  }
   return (
     <span className="flex min-w-px items-start gap-2">
       <span
@@ -65,10 +89,15 @@ function Face({ r, on }: { r: Reach; on: boolean }) {
  * the arrows move the choice, at once, with no motion; the press scales a
  * hair, as a button does.
  */
-export function ReachPicker({ value, onChange }: { value: Reach; onChange: (r: Reach) => void }) {
+export function ReachPicker({ value, onChange, row = false }: { value: Reach; onChange: (r: Reach) => void; row?: boolean }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   return (
-    <div role="radiogroup" aria-label={W.reachedHead} data-agent-reach-picker className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+    <div
+      role="radiogroup"
+      aria-label={W.reachedHead}
+      data-agent-reach-picker
+      className={row ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-2 gap-2 max-sm:grid-cols-1'}
+    >
       {REACHES.map((r, i) => {
         const on = value === r
         return (
@@ -96,7 +125,7 @@ export function ReachPicker({ value, onChange }: { value: Reach; onChange: (r: R
             className="flex min-w-px flex-col rounded-[var(--r-card)] bg-sunken px-3 py-3 text-left transition-[box-shadow,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] mouse:hover:bg-[var(--hover)]"
             style={{ boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : 'none' }}
           >
-            <Face r={r} on={on} />
+            <Face r={r} on={on} row={row} />
           </button>
         )
       })}

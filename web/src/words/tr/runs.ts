@@ -51,6 +51,8 @@ export const RUNS: Words<typeof en.RUNS> = {
   folderHeld: 'Önceki bir çalıştırma, klasöründe kendi kendine bir şeyler çalıştıran bir dosyayı değiştirdi. O bilgisayarda kontrol edin',
   pushUnlocked:
     'O bilgisayardaki git yapılandırması runner’ın kilidini aşarak push yapıyor, bu yüzden çalıştırma başlamadı. Oradaki pushInsteadOf veya pushurl ayarını kaldırın ya da push’u onaylayın',
+  /* A git older than 2.38, which ignores `safe.bareRepository`. */
+  gitTooOld: 'O bilgisayardaki git 2.38’den eski, bu yüzden çalıştırma başlamadı. Oradaki git’i güncelleyip tekrar deneyin',
   cliMissing: (cli: string, machine: string | null) => (machine ? `${cli}, ${machine} üzerinde kurulu değil` : `${cli} kurulu değil`),
   cliBroken: (cli: string, machine: string | null) =>
     machine ? `${cli}, ${machine} üzerinde kurulu ama başlamıyor` : `${cli} kurulu ama başlamıyor`,

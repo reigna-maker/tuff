@@ -61,6 +61,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: 'La tua password',
   codeOrRecovery: 'Codice dell’app di autenticazione o codice di recupero',
   couldntChangePassword: 'Impossibile cambiare la password. Riprova.',
+  couldntSignOutOthers: 'Impossibile uscire dagli altri dispositivi. Riprova.',
   changePassword: 'Cambia password',
   changing: 'Modifica in corso…',
   staySignedIn: 'Qui la sessione resta aperta. Sugli altri dispositivi verrà chiusa.',

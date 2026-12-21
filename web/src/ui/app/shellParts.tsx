@@ -1,5 +1,5 @@
 import { edition } from '../../edition.jsx'
-import { doorsAway, membersDoor } from '../../data/doors.js'
+import { doorsAway, membersDoor, reportsDoor } from '../../data/doors.js'
 import { PLACES, HEADS } from '../../data/words.js'
 import { LABEL } from '../../data/tools.js'
 import { APP as W } from '../../words/app.js'
@@ -210,25 +210,27 @@ export function shellParts({
     <span className="min-w-px truncate">
       {view === 'my'
         ? PLACES.myTasks
-        : view === 'members'
-          ? PLACES.members
-          : view === 'projects-all'
-            ? HEADS.projects
-            : view === 'chat'
-              ? (roomTitle ?? W.chat)
-              : view === 'settings'
-                ? settingsTitle
-                : view === 'notifications'
-                  ? HEADS.notifications
-                  : view === 'more'
-                    ? W.more
-                    : view === 'search'
-                      ? W.search
-                      : view === 'admin' && edition.admin
-                        ? edition.admin.label
-                        : view === 'instance'
-                          ? INSTANCE.title
-                          : PLACES.myTasks}
+        : view === 'reports'
+          ? PLACES.reports
+          : view === 'members'
+            ? PLACES.members
+            : view === 'projects-all'
+              ? HEADS.projects
+              : view === 'chat'
+                ? (roomTitle ?? W.chat)
+                : view === 'settings'
+                  ? settingsTitle
+                  : view === 'notifications'
+                    ? HEADS.notifications
+                    : view === 'more'
+                      ? W.more
+                      : view === 'search'
+                        ? W.search
+                        : view === 'admin' && edition.admin
+                          ? edition.admin.label
+                          : view === 'instance'
+                            ? INSTANCE.title
+                            : PLACES.myTasks}
     </span>
   )
 
@@ -246,25 +248,27 @@ export function shellParts({
           ? `# ${roomTitle}`
           : (roomTitle ?? W.chat)
         : W.chat
-      : view === 'members'
-        ? [PLACES.members, theirName].filter(Boolean).join(' › ')
-        : view === 'projects-all'
-          ? HEADS.projects
-          : view === 'settings'
-            ? [SETTINGS.title, beneath.view === 'settings' && beneath.section ? sectionName(beneath.section) : null]
-                .filter(Boolean)
-                .join(' › ')
-            : view === 'notifications'
-              ? HEADS.notifications
-              : view === 'more'
-                ? W.more
-                : view === 'search'
-                  ? W.search
-                  : view === 'admin' && edition.admin
-                    ? edition.admin.label
-                    : view === 'instance'
-                      ? INSTANCE.title
-                      : PLACES.myTasks
+      : view === 'reports'
+        ? PLACES.reports
+        : view === 'members'
+          ? [PLACES.members, theirName].filter(Boolean).join(' › ')
+          : view === 'projects-all'
+            ? HEADS.projects
+            : view === 'settings'
+              ? [SETTINGS.title, beneath.view === 'settings' && beneath.section ? sectionName(beneath.section) : null]
+                  .filter(Boolean)
+                  .join(' › ')
+              : view === 'notifications'
+                ? HEADS.notifications
+                : view === 'more'
+                  ? W.more
+                  : view === 'search'
+                    ? W.search
+                    : view === 'admin' && edition.admin
+                      ? edition.admin.label
+                      : view === 'instance'
+                        ? INSTANCE.title
+                        : PLACES.myTasks
 
   /* Still standing: not used, not revoked, not expired. A used invitation is
      history, and this is a list of things to act on. */
@@ -280,8 +284,10 @@ export function shellParts({
   const reachable =
     /* No 'search' here: it is this palette, and a row inside it offering to
        open itself is a door back into the room you are standing in. */
-    (['my', 'projects-all', 'notifications', 'members', 'settings', 'admin', 'instance'] as const).filter((v) => {
+    (['my', 'reports', 'projects-all', 'notifications', 'members', 'settings', 'admin', 'instance'] as const).filter((v) => {
       if (v === 'instance') return me.can.includes('instance')
+      /* The column's door, by the same answer. */
+      if (v === 'reports') return reportsDoor(me.can)
       if (v === 'members') return membersDoor(me.can)
       /* Settings, the bar's gear, is everybody's: your own sections are in
          it whatever the workspace's are. */

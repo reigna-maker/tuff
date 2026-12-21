@@ -51,6 +51,10 @@ export const Attachment = Node.create({
     /* A blurred twenty-four-pixel glance at it, shown in its room until it
        arrives — `measure` in `data/upload.ts`. */
     blur: { default: null },
+    /* A text file's first lines, kept through an edit so its card in a
+       message or comment still shows them.
+       Not drawn here. */
+    head: { default: null, rendered: false },
     /* Which send this is while it has no file yet — `data/sending.ts`.
        Never saved: `settled` takes nodes still on their way out of what
        leaves the editor. */

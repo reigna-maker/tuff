@@ -8,6 +8,9 @@
 # the version `.env` pins (`TUFF_VERSION`). To build it from this checkout
 # instead, add `docker-compose.build.yml` — that file says how.
 #
+# Behind a Traefik that already holds 80 and 443, add
+# `docker-compose.traefik.yml` instead of running Caddy — that file says how.
+#
 # or, without setup.sh, `docker compose -f docker-compose.prod.yml up -d`
 # with a `.env` filled in from `.env.example`. `docs/self-hosting.md` has
 # every setting; the deploy spec says where this shape stops.

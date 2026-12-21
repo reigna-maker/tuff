@@ -9,7 +9,7 @@ import { SPELLED } from '../src/words/hy/grammar.js'
  * `data/grammar.ts` — `docs/specs/languages.md`, "Grammar". Moving the
  * screens there changed nothing they say in a locale the runtime has:
  * each function against the call it replaced, written out here as the
- * screens wrote it, in all thirteen languages, over a year of days at
+ * screens wrote it, in all sixteen languages, over a year of days at
  * three times of day. Node carries the full ICU, so Armenian is compared
  * too — and is handed a table of nonsense, which a runtime that has the
  * locale never reads.

@@ -96,6 +96,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   weekendHint: 'Días que se muestran como no laborables en los calendarios y en la cronología.',
   severalOn: 'Varias personas en una tarea',
   severalHint: 'Permite asignar una tarea a más de una persona.',
+  homeOn: 'Inicio del proyecto',
+  homeHint: 'Abre el proyecto en una página con una tarjeta para cada herramienta.',
   makeACopy: 'Hacer una copia',
   copy: 'Copiar',
   copyOf: (name: string) => `${name} (copia)`,

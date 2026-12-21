@@ -11,6 +11,9 @@ import { ERRORS_KO } from './errors/ko.js'
 import { ERRORS_ZH_CN } from './errors/zh-CN.js'
 import { ERRORS_ZH_TW } from './errors/zh-TW.js'
 import { ERRORS_HY } from './errors/hy.js'
+import { ERRORS_HI } from './errors/hi.js'
+import { ERRORS_JA } from './errors/ja.js'
+import { ERRORS_PL } from './errors/pl.js'
 
 /**
  * What the server says in a person's language — `docs/specs/languages.md`.
@@ -33,9 +36,9 @@ export type Language = 'en' | 'fr' | 'pt'
  * answers an error and writes mail and pushes in every one; a new project's
  * contents are written in the first three (`Language`) and in English for
  * the rest. The web's list is `web/src/data/tongues.ts`; the column's is
- * migration 482.
+ * migration 505, which also takes `pl`, `hi` and `ja` ahead of their words.
  */
-export const TONGUES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy'] as const
+export const TONGUES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy', 'pl', 'hi', 'ja'] as const
 export type Tongue = (typeof TONGUES)[number]
 
 /**
@@ -82,13 +85,13 @@ export const asLanguage = (v: unknown): Language => {
  * The language a request asks to be answered in. The web sends `x-tongue`
  * with every request; the native apps and agents send nothing and are
  * answered in English, which is what their own screens are written in.
- * Any of the thirteen — the same as `heardTongue`.
+ * Any of the sixteen — the same as `heardTongue`.
  */
 export const heard = heardTongue
 
 /**
  * Somebody's own language, for what is sent to them — `language_of`: any
- * of the thirteen, and English for an account that never said one.
+ * of the sixteen, and English for an account that never said one.
  */
 export async function languageOf(tx: Tx, actorId: string): Promise<Tongue> {
   const [row] = await tx<{ language: string }[]>`select language_of(${actorId}) as language`
@@ -99,7 +102,7 @@ export async function languageOf(tx: Tx, actorId: string): Promise<Tongue> {
  * Somebody's language for a mail, read outside any transaction — the
  * routes that send mail mostly have none.
  *
- * What the account said wins, whichever of the thirteen; an account that
+ * What the account said wins, whichever of the sixteen; an account that
  * never said is `fallback`, which is English for somebody who is not the
  * one asking and the screen's own language (`heard(c)`) for the person who
  * pressed the button — a reset, a confirmation, a code. An invitation is
@@ -125,6 +128,9 @@ export const LOCALES: Record<Tongue, string> = {
   'zh-CN': 'zh-CN',
   'zh-TW': 'zh-TW',
   hy: 'hy-AM',
+  pl: 'pl-PL',
+  hi: 'hi-IN',
+  ja: 'ja-JP',
 }
 
 /** A language as an HTML `lang` names it: the Portuguese is Brazil's, the Chinese by region. */
@@ -142,6 +148,9 @@ export const HTML_LANG: Record<Tongue, string> = {
   'zh-CN': 'zh-CN',
   'zh-TW': 'zh-TW',
   hy: 'hy',
+  pl: 'pl',
+  hi: 'hi',
+  ja: 'ja',
 }
 
 /** Which of a triple `[en, fr, pt]` a language reads: any language but those two reads the English. */
@@ -185,6 +194,29 @@ export function todoPt<T>(en: T): T {
  * fails on one this table has not heard of.
  */
 export const ERRORS_FR: Record<string, string> = {
+  /* A board shared to the web. */
+  'Unarchive this project before sharing its board.': 'Désarchivez ce projet avant de partager son tableau.',
+  'Turn on Tasks before sharing the board.': 'Activez Tâches avant de partager le tableau.',
+  'Use a password of 8 to 200 characters.': 'Utilisez un mot de passe de 8 à 200 caractères.',
+  'Share the board to the web first.': 'Partagez d’abord le tableau sur le web.',
+  'This board isn’t shared.': 'Ce tableau n’est pas partagé.',
+  'Enter the password to see this board.': 'Saisissez le mot de passe pour voir ce tableau.',
+  'Too many tries. Try again later.': 'Trop de tentatives. Réessayez plus tard.',
+  'Wrong password.': 'Mot de passe incorrect.',
+  /* A whole workspace moved. */
+  'An export is already being made.': 'Une exportation est déjà en cours.',
+  'Choose the .zip Tuff made.': 'Choisissez le fichier .zip créé par Tuff.',
+  'Couldn’t read that file. Choose the .zip Tuff made.': 'Impossible de lire ce fichier. Choisissez le fichier .zip créé par Tuff.',
+  'Only the owner can export the workspace.': 'Seul le propriétaire peut exporter l’espace de travail.',
+  'Part of the archive is missing.': 'Une partie de l’archive est manquante.',
+  'That archive is too large to import here.': 'Cette archive est trop volumineuse pour être importée ici.',
+  'That isn’t a Tuff archive.': 'Ce n’est pas une archive Tuff.',
+  'The file is still being read. Try again in a moment.': 'Le fichier est en cours de lecture. Réessayez dans un instant.',
+  'There’s nothing in that archive to import.': 'Cette archive ne contient rien à importer.',
+  'These people were already invited.': 'Ces personnes ont déjà été invitées.',
+  'This archive is from a newer version of Tuff. Update this server and try again.':
+    'Cette archive provient d’une version plus récente de Tuff. Mettez à jour ce serveur et réessayez.',
+  'You can export three times a day. Try again tomorrow.': 'Vous pouvez exporter trois fois par jour. Réessayez demain.',
   /* Mark all as read. */
   'One to five hundred room ids': 'Indiquez de 1 à 500 identifiants de conversation.',
   'A schedule’s time is set by a person, in Tuff.': 'L’heure d’une planification est réglée par une personne, dans Tuff.',
@@ -312,6 +344,8 @@ export const ERRORS_FR: Record<string, string> = {
   /* Account: the name, the password, the address, the second factor, the data. */
   'Enter your name.': 'Saisissez votre nom.',
   'Connected tools can’t change your password.': 'Les outils connectés ne peuvent pas changer votre mot de passe.',
+  'You can only manage your calendar link from Tuff itself, signed in.':
+    'Vous ne pouvez gérer votre lien de calendrier que depuis Tuff, connecté.',
   'Fill in both passwords.': 'Saisissez les deux mots de passe.',
   'Use at least 12 characters.': 'Utilisez au moins 12 caractères.',
   'Your account doesn’t have a password yet.': 'Votre compte n’a pas encore de mot de passe.',
@@ -422,6 +456,8 @@ export const ERRORS_FR: Record<string, string> = {
   'Choose at least one project for these permissions.': 'Choisissez au moins un projet pour ces autorisations.',
   'You can only give these permissions on projects you manage.':
     'Vous ne pouvez donner ces autorisations que sur les projets que vous gérez.',
+  'Only the owner can set what someone may do in the workspace.':
+    'Seul le propriétaire peut décider de ce qu’une personne peut faire dans l’espace de travail.',
   'Only the owner can hand the workspace over.': 'Seul le propriétaire peut transférer l’espace de travail.',
   'Choose who to hand it to.': 'Choisissez à qui le transférer.',
   'You’re the owner already.': 'Vous êtes déjà le propriétaire.',
@@ -525,6 +561,22 @@ export const ERRORS_FR: Record<string, string> = {
     'Seule la personne qui a installé l’application sur GitHub peut la connecter.',
   'That repository is linked to another project.': 'Ce dépôt est lié à un autre projet.',
   'A sample project can’t be linked to a repository.': 'Un projet d’exemple ne peut pas être lié à un dépôt.',
+  'Choose GitLab or Gitea, and give the repository’s address and an access token.':
+    'Choisissez GitLab ou Gitea, puis indiquez l’adresse du dépôt et un jeton d’accès.',
+  'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
+    'Ce n’est pas l’adresse d’un dépôt. Utilisez une adresse comme https://gitlab.com/group/project.',
+  'Tuff can’t reach addresses on a private network from here.': 'Tuff ne peut pas joindre les adresses d’un réseau privé depuis ici.',
+  'Use an https address.': 'Utilisez une adresse https.',
+  'Couldn’t reach that server. Check the address and try again.': 'Impossible de joindre ce serveur. Vérifiez l’adresse et réessayez.',
+  'That token wasn’t accepted.': 'Ce jeton n’a pas été accepté.',
+  'Couldn’t find that repository with this token.': 'Impossible de trouver ce dépôt avec ce jeton.',
+  'That server didn’t accept the request. Try again.': 'Ce serveur n’a pas accepté la demande. Réessayez.',
+  'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
+    'Le jeton doit avoir le rôle Maintainer (droits d’administration sur Gitea) pour ajouter un webhook.',
+  'This project is linked to a GitHub repository. Unlink it first.': 'Ce projet est lié à un dépôt GitHub. Dissociez-le d’abord.',
+  'This project already has a repository. Disconnect it first.': 'Ce projet a déjà un dépôt. Déconnectez-le d’abord.',
+  'This project is linked to a GitLab or Gitea repository. Disconnect it first.':
+    'Ce projet est lié à un dépôt GitLab ou Gitea. Déconnectez-le d’abord.',
   'Somebody you chose isn’t on this project.': 'Une des personnes choisies ne fait pas partie de ce projet.',
   'A project needs at least one tool.': 'Un projet a besoin d’au moins un outil.',
   'A link starts with http:// or https://.': 'Un lien commence par http:// ou https://.',
@@ -552,6 +604,9 @@ export const ERRORS_FR: Record<string, string> = {
   'Couldn’t move the task there. Try again.': 'Impossible de déplacer la tâche à cet endroit. Réessayez.',
   'Couldn’t put the task there. Try again.': 'Impossible de placer la tâche à cet endroit. Réessayez.',
   'The end date can’t be before the start date.': 'La date de fin ne peut pas être antérieure à la date de début.',
+  'A copied comment keeps the words it was copied with.': 'Un commentaire copié garde les mots avec lesquels il a été copié.',
+  'A task with more than 1,000 comments can’t be copied with them.':
+    'Une tâche de plus de 1 000 commentaires ne peut pas être copiée avec eux.',
   'Choose another list to move the tasks to.': 'Choisissez une autre liste où déplacer les tâches.',
   'Choose where to move this list’s tasks.': 'Choisissez où déplacer les tâches de cette liste.',
   'Import isn’t available yet.': 'L’importation n’est pas encore disponible.',
@@ -565,6 +620,7 @@ export const ERRORS_FR: Record<string, string> = {
   'Couldn’t get that file from Slack.': 'Impossible de récupérer ce fichier depuis Slack.',
   'That id is taken': 'Cet identifiant est déjà pris.',
   'One emoji': 'Un seul emoji.',
+  'You can put up to 20 reactions on a task.': 'Vous pouvez mettre jusqu’à 20 réactions sur une tâche.',
   'Only messages in a project can become tasks or posts.': 'Seuls les messages d’un projet peuvent devenir des tâches ou des annonces.',
   /* Docs, files and pictures. */
   'Too many picture uploads. Try again later.': 'Trop d’images importées. Réessayez plus tard.',
@@ -684,6 +740,8 @@ export const ERRORS_FR: Record<string, string> = {
     'Cette tâche a changé depuis votre lecture. Relisez-la et rédigez la description à partir de son contenu actuel.',
   'This announcement changed after you read it. Read it again and write the body on what it says now.':
     'Cette annonce a changé depuis votre lecture. Relisez-la et rédigez le contenu à partir de son contenu actuel.',
+  'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
+    'Cet événement a changé depuis votre lecture. Relisez-le et rédigez ses notes ou ses participants à partir de son contenu actuel.',
   'Send the whole set or what to add and take off, not both.':
     'Envoyez l’ensemble complet ou ce qu’il faut ajouter et retirer, pas les deux.',
   'Read the document first and send its rev as base_rev.': 'Lisez d’abord le document et envoyez sa rev comme base_rev.',
@@ -702,6 +760,11 @@ export const ERRORS_FR: Record<string, string> = {
   'a sprint from another project': 'Ce sprint appartient à un autre projet.',
   'a task from another project': 'Cette tâche appartient à un autre projet.',
   'a folder from another project': 'Ce dossier appartient à un autre projet.',
+  'Say on: true or false.': 'Indiquez on : true ou false.',
+  'Only an agent with a runner can do this.': 'Seul un agent doté d’un runner peut faire cela.',
+  'Only whoever connected this agent or the owner can change this.':
+    'Seule la personne qui a connecté cet agent ou le propriétaire peut modifier cela.',
+  'a copied comment keeps the words it was copied with': 'Un commentaire copié garde les mots avec lesquels il a été copié.',
   /* A tree that would not be one — migration 353. */
   'not a folder': 'Ce n’est pas un dossier.',
   'a deleted folder': 'Ce dossier a été supprimé.',
@@ -769,6 +832,29 @@ export const ERRORS_FR: Record<string, string> = {
 
 /* The Portuguese, keyed the same way. */
 export const ERRORS_PT: Record<string, string> = {
+  /* A board shared to the web. */
+  'Unarchive this project before sharing its board.': 'Desarquive este projeto antes de compartilhar o quadro.',
+  'Turn on Tasks before sharing the board.': 'Ative Tarefas antes de compartilhar o quadro.',
+  'Use a password of 8 to 200 characters.': 'Use uma senha de 8 a 200 caracteres.',
+  'Share the board to the web first.': 'Compartilhe o quadro na web primeiro.',
+  'This board isn’t shared.': 'Este quadro não está compartilhado.',
+  'Enter the password to see this board.': 'Digite a senha para ver este quadro.',
+  'Too many tries. Try again later.': 'Muitas tentativas. Tente novamente mais tarde.',
+  'Wrong password.': 'Senha incorreta.',
+  /* A whole workspace moved. */
+  'An export is already being made.': 'Já há uma exportação em andamento.',
+  'Choose the .zip Tuff made.': 'Escolha o arquivo .zip criado pelo Tuff.',
+  'Couldn’t read that file. Choose the .zip Tuff made.': 'Não foi possível ler esse arquivo. Escolha o arquivo .zip criado pelo Tuff.',
+  'Only the owner can export the workspace.': 'Somente o proprietário pode exportar o espaço de trabalho.',
+  'Part of the archive is missing.': 'Falta uma parte do arquivo compactado.',
+  'That archive is too large to import here.': 'Esse arquivo compactado é grande demais para importar aqui.',
+  'That isn’t a Tuff archive.': 'Esse não é um arquivo compactado do Tuff.',
+  'The file is still being read. Try again in a moment.': 'O arquivo ainda está sendo lido. Tente de novo em instantes.',
+  'There’s nothing in that archive to import.': 'Não há nada para importar nesse arquivo compactado.',
+  'These people were already invited.': 'Essas pessoas já foram convidadas.',
+  'This archive is from a newer version of Tuff. Update this server and try again.':
+    'Esse arquivo compactado é de uma versão mais recente do Tuff. Atualize este servidor e tente de novo.',
+  'You can export three times a day. Try again tomorrow.': 'Você pode exportar três vezes por dia. Tente de novo amanhã.',
   /* Mark all as read. */
   'One to five hundred room ids': 'Informe de 1 a 500 ids de conversa.',
   'A schedule’s time is set by a person, in Tuff.': 'O horário de um agendamento é definido por uma pessoa, no Tuff.',
@@ -894,6 +980,8 @@ export const ERRORS_PT: Record<string, string> = {
   /* Account: the name, the password, the address, the second factor, the data. */
   'Enter your name.': 'Digite seu nome.',
   'Connected tools can’t change your password.': 'Ferramentas conectadas não podem mudar sua senha.',
+  'You can only manage your calendar link from Tuff itself, signed in.':
+    'Você só pode gerenciar seu link do calendário pelo próprio Tuff, com a sessão iniciada.',
   'Fill in both passwords.': 'Preencha as duas senhas.',
   'Use at least 12 characters.': 'Use pelo menos 12 caracteres.',
   'Your account doesn’t have a password yet.': 'Sua conta ainda não tem senha.',
@@ -1002,6 +1090,8 @@ export const ERRORS_PT: Record<string, string> = {
     'Um espaço de trabalho tem um único proprietário. Convide a pessoa como membro e depois transfira o espaço de trabalho nas configurações dele.',
   'Choose at least one project for these permissions.': 'Escolha pelo menos um projeto para essas permissões.',
   'You can only give these permissions on projects you manage.': 'Você só pode dar essas permissões em projetos que você gerencia.',
+  'Only the owner can set what someone may do in the workspace.':
+    'Só o proprietário pode decidir o que alguém pode fazer no espaço de trabalho.',
   'Only the owner can hand the workspace over.': 'Só o proprietário pode transferir o espaço de trabalho.',
   'Choose who to hand it to.': 'Escolha para quem transferir.',
   'You’re the owner already.': 'Você já é o proprietário.',
@@ -1103,6 +1193,24 @@ export const ERRORS_PT: Record<string, string> = {
   'Only whoever installed the app on GitHub can connect it.': 'Só quem instalou o app no GitHub pode conectá-lo.',
   'That repository is linked to another project.': 'Esse repositório está vinculado a outro projeto.',
   'A sample project can’t be linked to a repository.': 'Um projeto de exemplo não pode ser vinculado a um repositório.',
+  'Choose GitLab or Gitea, and give the repository’s address and an access token.':
+    'Escolha GitLab ou Gitea e informe o endereço do repositório e um token de acesso.',
+  'That isn’t a repository address. Use one like https://gitlab.com/group/project.':
+    'Isso não é o endereço de um repositório. Use um como https://gitlab.com/group/project.',
+  'Tuff can’t reach addresses on a private network from here.': 'O Tuff não consegue acessar endereços de uma rede privada daqui.',
+  'Use an https address.': 'Use um endereço https.',
+  'Couldn’t reach that server. Check the address and try again.':
+    'Não foi possível acessar esse servidor. Verifique o endereço e tente de novo.',
+  'That token wasn’t accepted.': 'Esse token não foi aceito.',
+  'Couldn’t find that repository with this token.': 'Não foi possível encontrar esse repositório com este token.',
+  'That server didn’t accept the request. Try again.': 'Esse servidor não aceitou a solicitação. Tente de novo.',
+  'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
+    'O token precisa do papel Maintainer (direitos de administrador no Gitea) para adicionar um webhook.',
+  'This project is linked to a GitHub repository. Unlink it first.':
+    'Este projeto está vinculado a um repositório do GitHub. Desvincule-o primeiro.',
+  'This project already has a repository. Disconnect it first.': 'Este projeto já tem um repositório. Desconecte-o primeiro.',
+  'This project is linked to a GitLab or Gitea repository. Disconnect it first.':
+    'Este projeto está vinculado a um repositório do GitLab ou do Gitea. Desconecte-o primeiro.',
   'Somebody you chose isn’t on this project.': 'Alguém que você escolheu não está neste projeto.',
   'A project needs at least one tool.': 'Um projeto precisa de pelo menos uma ferramenta.',
   'A link starts with http:// or https://.': 'Um link começa com http:// ou https://.',
@@ -1129,6 +1237,9 @@ export const ERRORS_PT: Record<string, string> = {
   'Couldn’t move the task there. Try again.': 'Não foi possível mover a tarefa para lá. Tente novamente.',
   'Couldn’t put the task there. Try again.': 'Não foi possível colocar a tarefa lá. Tente novamente.',
   'The end date can’t be before the start date.': 'A data de término não pode ser anterior à data de início.',
+  'A copied comment keeps the words it was copied with.': 'Um comentário copiado mantém as palavras com que foi copiado.',
+  'A task with more than 1,000 comments can’t be copied with them.':
+    'Uma tarefa com mais de 1.000 comentários não pode ser copiada com eles.',
   'Choose another list to move the tasks to.': 'Escolha outra lista para onde mover as tarefas.',
   'Choose where to move this list’s tasks.': 'Escolha para onde mover as tarefas desta lista.',
   'Import isn’t available yet.': 'A importação ainda não está disponível.',
@@ -1142,6 +1253,7 @@ export const ERRORS_PT: Record<string, string> = {
   'Couldn’t get that file from Slack.': 'Não foi possível obter esse arquivo do Slack.',
   'That id is taken': 'Esse id já está em uso.',
   'One emoji': 'Um emoji.',
+  'You can put up to 20 reactions on a task.': 'Você pode colocar até 20 reações em uma tarefa.',
   'Only messages in a project can become tasks or posts.': 'Só mensagens de um projeto podem virar tarefas ou comunicados.',
   /* Docs, files and pictures. */
   'Too many picture uploads. Try again later.': 'Muitos envios de imagens. Tente novamente mais tarde.',
@@ -1259,6 +1371,8 @@ export const ERRORS_PT: Record<string, string> = {
     'Esta tarefa mudou depois que você a leu. Leia-a de novo e escreva a descrição sobre o que ela diz agora.',
   'This announcement changed after you read it. Read it again and write the body on what it says now.':
     'Este comunicado mudou depois que você o leu. Leia-o de novo e escreva o corpo sobre o que ele diz agora.',
+  'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
+    'Este evento mudou depois que você o leu. Leia-o de novo e escreva as notas ou as pessoas sobre o que ele diz agora.',
   'Send the whole set or what to add and take off, not both.': 'Envie o conjunto inteiro ou o que adicionar e remover, não os dois.',
   'Read the document first and send its rev as base_rev.': 'Leia o documento primeiro e envie a rev dele como base_rev.',
   'Couldn’t move it there. Try again.': 'Não foi possível mover para lá. Tente novamente.',
@@ -1276,6 +1390,10 @@ export const ERRORS_PT: Record<string, string> = {
   'a sprint from another project': 'Esse sprint pertence a outro projeto.',
   'a task from another project': 'Essa tarefa pertence a outro projeto.',
   'a folder from another project': 'Essa pasta pertence a outro projeto.',
+  'Say on: true or false.': 'Informe on: true ou false.',
+  'Only an agent with a runner can do this.': 'Só um agente com runner pode fazer isso.',
+  'Only whoever connected this agent or the owner can change this.': 'Só quem conectou este agente ou o proprietário pode alterar isso.',
+  'a copied comment keeps the words it was copied with': 'Um comentário copiado mantém as palavras com que foi copiado.',
   /* A tree that would not be one — migration 353. */
   'not a folder': 'Isso não é uma pasta.',
   'a deleted folder': 'Essa pasta foi excluída.',
@@ -1560,6 +1678,9 @@ export const ERRORS: Partial<Record<Tongue, ErrorWords>> = {
   'zh-CN': ERRORS_ZH_CN,
   'zh-TW': ERRORS_ZH_TW,
   hy: ERRORS_HY,
+  pl: ERRORS_PL,
+  hi: ERRORS_HI,
+  ja: ERRORS_JA,
 }
 
 /** An error's message in a language: the English as it is, or looked up by it. */

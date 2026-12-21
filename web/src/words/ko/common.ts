@@ -15,6 +15,7 @@ export const BAR: Words<typeof en.BAR> = {
 
 export const PLACES: Words<typeof en.PLACES> = {
   myTasks: '내 작업',
+  reports: '보고서',
   members: '사람 및 에이전트',
   project: '프로젝트',
   startAConversation: '대화 시작',

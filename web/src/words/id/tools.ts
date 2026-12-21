@@ -7,6 +7,7 @@ export const TOOLS: Words<typeof en.TOOLS> = {
   posts: 'Pengumuman',
   messages: 'Obrolan',
   files: 'File',
+  home: 'Beranda',
   activity: 'Aktivitas',
   settings: 'Pengaturan',
 }

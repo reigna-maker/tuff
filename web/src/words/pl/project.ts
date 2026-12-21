@@ -1,0 +1,43 @@
+import type * as en from '../project.js'
+import type { Words } from '../../data/words.js'
+import { count, plural } from './grammar.js'
+
+export const PROJECT_SAID: Words<typeof en.PROJECT_SAID> = {
+  tooLarge: (mb: number) => `Plik jest za duży. Pliki mogą mieć do ${count(mb)} MB.`,
+  couldNotUpload: 'Nie udało się przesłać. Spróbuj ponownie.',
+  switchTab: 'Przełącz kartę',
+  postsHint: 'Używaj ogłoszeń do informowania o nowościach i decyzjach.',
+  postsWait: 'Gdy ktoś opublikuje ogłoszenie, pojawi się ono tutaj.',
+  asked: (when: string) => ` · pytanie: ${when}`,
+  replies: (n: number) => `${count(n)} ${plural(n, { one: 'odpowiedź', few: 'odpowiedzi', many: 'odpowiedzi', other: 'odpowiedzi' })}`,
+  findInDocs: 'Szukaj w plikach',
+  addToDocs: 'Dodaj do plików',
+  uploadFile: 'Prześlij plik',
+  docsHint: 'Napisz dokument, prześlij plik lub dodaj link.',
+  docsWait: 'Gdy ktoś doda dokument, pojawi się on tutaj.',
+  noResults: (q: string) => `Brak wyników dla „${q}”.`,
+  noDocuments: 'Nie ma tu jeszcze dokumentów.',
+  noImages: 'Nie ma tu jeszcze obrazów.',
+  noLinks: 'Nie ma tu jeszcze linków. Wklej link w dowolnym miejscu tej strony, aby go dodać.',
+  noFiles: 'Nie ma tu jeszcze przesłanych plików.',
+  noneMine: 'Nic od ciebie jeszcze tu nie ma.',
+  noneShared: 'Nic od innych jeszcze tu nie ma.',
+  viewActivity: 'Zobacz aktywność',
+  activeLately: 'Aktywni w ostatnich 30 dniach',
+  homeNoTasks: 'Nie ma jeszcze zadań.',
+  homeNoMessages: 'Nie ma jeszcze wiadomości.',
+  homeNoEvents: 'Nic nie jest zaplanowane.',
+  homeNoFiles: 'Nie ma jeszcze plików.',
+  homeNoPosts: 'Nie ma jeszcze ogłoszeń.',
+  homeAttachment: 'Załącznik',
+  leaveProject: 'Opuść projekt',
+  toolsToSidebar: 'Pokaż na pasku bocznym',
+  toolsToColumn: 'Pokaż jako kolumnę',
+  leaveName: (name: string) => `Opuścić projekt „${name}”?`,
+  leaveSays:
+    'Nie będziesz już widzieć jego zadań, czatu, plików ani ogłoszeń. Każdy w projekcie lub właściciel przestrzeni roboczej może dodać cię z powrotem.',
+  leaveSaysOwner: 'Znikniesz z listy osób projektu. Jako właściciel przestrzeni roboczej nadal możesz go otworzyć i dodać się z powrotem.',
+  leave: 'Opuść',
+  leaving: 'Opuszczanie…',
+  couldntLeave: 'Nie udało się opuścić projektu. Spróbuj ponownie.',
+}

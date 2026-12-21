@@ -541,3 +541,147 @@ test('a removed due date reads as removed in the feed: meta keeps its nulls', as
     JSON.stringify(metas),
   )
 })
+
+/* ----------------------------------- the agent-experience audit of 12 December */
+
+test("an event's notes or people written whole on an old read are refused as stale; people are added and taken off on who is on it", async () => {
+  const w = await world()
+  const sam = await addPerson(w.owner.ctx, w.owner.workspaceId, 'member', [w.project.id])
+  const vera = await addPerson(w.owner.ctx, w.owner.workspaceId, 'member', [w.project.id])
+  const day = new Date(Date.now() + 7 * 864e5)
+  const at = (h: number) => new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h)).toISOString()
+  const made = await ok(w.token, 'create_event', {
+    project_id: w.project.id,
+    title: 'Planning',
+    starts_at: at(10),
+    ends_at: at(11),
+    participant_ids: [w.ben.actorId, sam.actorId],
+    notes: 'A\n\nB',
+  })
+  const read = (await ok(w.token, 'read_event', { event_id: made.id })) as { body: string; updated_at: string }
+  assert.equal(typeof read.updated_at, 'string')
+  // A person adds an agenda and Vera after the agent read it.
+  await new Promise((r) => setTimeout(r, 5))
+  const theirs = doc(p(t('A')), p(t('B')), p(t('C, the agenda')))
+  const changed = await rest(w.owner.token, 'PATCH', `/api/events/${made.id}`, {
+    body: theirs,
+    participant_ids: [w.ben.actorId, sam.actorId, vera.actorId],
+  })
+  assert.equal(changed.status, 200)
+  const event = async () =>
+    (await rest(w.owner.token, 'GET', `/api/events/${made.id}`)).body.event as { body: J; participant_ids: string[] }
+  assert.match(
+    await refused(w.token, 'update_event', {
+      event_id: made.id,
+      notes: `${read.body}\n\nRecording`,
+      base_updated_at: read.updated_at,
+    }),
+    /changed after you read it\. Read it again/,
+  )
+  assert.match(
+    await refused(w.token, 'update_event', {
+      event_id: made.id,
+      participant_ids: [w.ben.actorId, sam.actorId],
+      base_updated_at: read.updated_at,
+    }),
+    /changed after you read it/,
+  )
+  assert.deepEqual((await event()).body, theirs)
+  assert.deepEqual((await event()).participant_ids, [w.ben.actorId, sam.actorId, vera.actorId])
+  // Added and taken off on who is on it now: Vera stays.
+  await ok(w.token, 'update_event', { event_id: made.id, participant_ids_remove: [sam.actorId] })
+  assert.deepEqual((await event()).participant_ids, [w.ben.actorId, vera.actorId])
+  const wrote = await ok(w.token, 'update_event', { event_id: made.id, participant_ids_add: [sam.actorId] })
+  assert.deepEqual((await event()).participant_ids, [w.ben.actorId, vera.actorId, sam.actorId])
+  assert.equal(typeof wrote.updated_at, 'string')
+  assert.match(
+    await refused(w.token, 'update_event', { event_id: made.id, participant_ids: [sam.actorId], participant_ids_add: [vera.actorId] }),
+    /not both/,
+  )
+  // Some words of the notes changed in place keep the person's agenda.
+  await ok(w.token, 'update_event', { event_id: made.id, edits: [{ old: 'B', new: 'B, done' }] })
+  const now = (await ok(w.token, 'read_event', { event_id: made.id })) as { body: string; updated_at: string }
+  assert.ok(now.body.includes('B, done') && now.body.includes('C, the agenda'), now.body)
+  assert.match(await refused(w.token, 'update_event', { event_id: made.id, edits: [{ old: 'Nowhere', new: 'x' }] }), /./)
+  assert.match(await refused(w.token, 'update_event', { event_id: made.id, notes: 'x', edits: [{ old: 'A', new: 'a' }] }), /not both/)
+  // On a fresh read, taken; without a base, the write is today's.
+  await ok(w.token, 'update_event', { event_id: made.id, notes: `${now.body}\n\nRecording`, base_updated_at: now.updated_at })
+  await ok(w.token, 'update_event', { event_id: made.id, notes: 'Rewritten.' })
+  // Over REST, the refusal in its own code; the two ways of naming people are one or the other.
+  const stale = await rest(w.owner.token, 'PATCH', `/api/events/${made.id}`, {
+    body: doc(p(t('x'))),
+    base_updated_at: '2020-01-01T00:00:00.000Z',
+  })
+  assert.equal(stale.status, 409)
+  assert.equal((stale.body.error as J).code, 'stale')
+  const both = await rest(w.owner.token, 'PATCH', `/api/events/${made.id}`, { participant_ids: [], participant_ids_add: [sam.actorId] })
+  assert.equal(both.status, 400)
+  // A title alone asks no base.
+  assert.equal(
+    (
+      await rest(w.owner.token, 'PATCH', `/api/events/${made.id}`, {
+        title: 'Planning, again',
+        base_updated_at: '2020-01-01T00:00:00.000Z',
+      })
+    ).status,
+    200,
+  )
+})
+
+test('read_messages is newest first, and before reads the older ones', async () => {
+  const w = await world()
+  const rooms = (await ok(w.token, 'list_conversations')) as { conversations: J[] }
+  const main = rooms.conversations.find((r) => r.room === 'Website · main')
+  assert.ok(main, JSON.stringify(rooms.conversations))
+  for (const said of ['one', 'two', 'three']) {
+    await ok(w.token, 'send_message', { conversation_id: main.id, body: said })
+    await new Promise((r) => setTimeout(r, 5))
+  }
+  const page = (await ok(w.token, 'read_messages', { conversation_id: main.id, limit: 2 })) as {
+    messages: { text: string; at: string }[]
+    next_cursor: string
+  }
+  assert.deepEqual(
+    page.messages.map((m) => m.text),
+    ['three', 'two'],
+  )
+  const older = (await ok(w.token, 'read_messages', { conversation_id: main.id, limit: 2, before: page.next_cursor })) as {
+    messages: { text: string; at: string }[]
+  }
+  assert.equal(older.messages[0]!.text, 'one')
+  assert.ok(older.messages.every((m) => Date.parse(m.at) <= Date.parse(page.messages.at(-1)!.at)))
+})
+
+test('list_conversations names each room by its project and counts in numbers; list_people says each right once', async () => {
+  const w = await world()
+  const rooms = (await ok(w.token, 'list_conversations')) as { conversations: J[] }
+  const main = rooms.conversations.find((r) => r.room === 'Website · main')!
+  assert.equal(main.project_id, w.project.id)
+  assert.equal(typeof main.unread, 'number')
+  assert.equal(typeof main.mentions, 'number')
+  for (const gone of ['can', 'notify', 'read_through', 'hidden', 'left', 'name', 'project_slug']) assert.ok(!(gone in main), gone)
+  const { people } = (await ok(w.token, 'list_people')) as { people: J[] }
+  for (const person of people) {
+    for (const gone of ['may_create_projects', 'may_see_members', 'may_see_reports', 'may_invite_people', 'may_connect_agents'])
+      assert.ok(!(gone in person), gone)
+    for (const kept of ['creates_projects', 'sees_members', 'sees_reports', 'invites_people', 'connects_agents'])
+      assert.equal(typeof person[kept], 'boolean', kept)
+  }
+})
+
+test("a handle is the task it names, never another project's task whose words mention it", async () => {
+  const w = await world()
+  const other = (await ok(w.token, 'create_project', { name: 'Other' })) as { id: string }
+  const made = await ok(w.token, 'create_task', { project_id: other.id, title: 'Placeholder' })
+  const { number } = (await rest(w.owner.token, 'GET', `/api/tasks/${made.id}`)).body.task as { number: number }
+  const handle = `QZX-${number}`
+  await ok(w.token, 'update_task', { task_id: made.id, title: `Follow up on ${handle}` })
+  // Search finds it by its words, with the number asked for — which is what took it before.
+  const found = await rest(w.owner.token, 'GET', `/api/search?${new URLSearchParams({ q: handle, type: 'task' })}`)
+  assert.ok((found.body.results as { id: string; number: number }[]).some((r) => r.id === made.id && r.number === number))
+  assert.match(await refused(w.token, 'read_task', { task: handle }), new RegExp(`No task ${handle} that you can see`))
+  // Its own handle still finds it.
+  const key = ((await rest(w.owner.token, 'GET', `/api/projects/${other.id}`)).body as { key: string }).key
+  const read = (await ok(w.token, 'read_task', { task: `${key}-${number}` })) as { task: { id: string } }
+  assert.equal(read.task.id, made.id)
+})

@@ -404,6 +404,10 @@ githubApi.put('/projects/:id/github', async (c) => {
        one press (`drop_sample`), its link with it. A repository's issues
        synced into it, and written back to GitHub, would be somebody's. */
     if (p.sample) return 'sample' as const
+    /* One code host a project: one on GitLab or Gitea is disconnected
+       first. */
+    const [forge] = await tx`select 1 from forge_link where project_id = ${projectId} and deleted_at is null`
+    if (forge) return 'forge' as const
     const [elsewhere] = await tx`
       select 1 from github_link
       where workspace_id = ${ctx.workspaceId} and repo_id = ${repo.id} and project_id <> ${projectId} and deleted_at is null`
@@ -425,6 +429,11 @@ githubApi.put('/projects/:id/github', async (c) => {
   if (done === 'missing') return c.json(missing, 404)
   if (done === 'sample') return c.json({ error: { code: 'sample', message: 'A sample project can’t be linked to a repository.' } }, 409)
   if (done === 'taken') return c.json({ error: { code: 'conflict', message: 'That repository is linked to another project.' } }, 409)
+  if (done === 'forge')
+    return c.json(
+      { error: { code: 'conflict', message: 'This project is linked to a GitLab or Gitea repository. Disconnect it first.' } },
+      409,
+    )
   return c.json({ repo_name: repo.full_name }, 200)
 })
 

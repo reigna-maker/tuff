@@ -14,20 +14,24 @@ import { fold, byKey, useFold } from './fold.js'
  * bar does not shift on the way into one.
  */
 export function FoldToggle() {
-  const { folded, slot } = useFold()
+  const { folded, slot, resting } = useFold()
   const said = folded ? W.toolsToColumn : W.toolsToSidebar
+  /* Nothing to fold where there is no project, and nothing while its home
+     has put the tools away: its room is
+     kept, so the bar does not shift on the way in or out. */
+  const here = slot !== null && !resting
   return (
     <button
       data-testid="tools-fold"
       data-row
       aria-label={said}
-      aria-pressed={slot ? folded : undefined}
+      aria-pressed={here ? folded : undefined}
       title={said}
-      tabIndex={slot ? undefined : -1}
-      aria-hidden={slot ? undefined : true}
+      tabIndex={here ? undefined : -1}
+      aria-hidden={here ? undefined : true}
       onClick={(e) => fold(!folded, byKey(e))}
       className="flex size-8 shrink-0 items-center justify-center text-ink-3 mouse:hover:text-ink-2"
-      style={{ borderRadius: 'var(--r-row)', visibility: slot ? 'visible' : 'hidden' }}
+      style={{ borderRadius: 'var(--r-row)', visibility: here ? 'visible' : 'hidden' }}
     >
       <Icon name="panel" size={16} />
     </button>

@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const WORDS = join(dirname(fileURLToPath(import.meta.url)), '../src/cloud/words')
-const ORDER = ['es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy']
+const ORDER = ['es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy', 'pl', 'hi', 'ja']
 
 const languages = readdirSync(WORDS, { withFileTypes: true })
   .filter((e) => e.isDirectory())

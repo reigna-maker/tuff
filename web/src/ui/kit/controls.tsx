@@ -144,7 +144,9 @@ export function Switch({
 }) {
   return (
     <span
-      className="relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors duration-150"
+      /* The input is unseen over it, so its focus ring would be too: the
+         track takes the ring, for the keyboard only. */
+      className="relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--accent)] has-focus-visible:outline-solid"
       style={{
         background: on ? 'var(--accent)' : 'color-mix(in oklch, var(--ink) 18%, transparent)',
         opacity: disabled ? 0.5 : 1,

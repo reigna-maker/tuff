@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { membersDoor } from '../../data/doors.js'
+import { membersDoor, reportsDoor } from '../../data/doors.js'
 import { knowSeveral } from '../../data/several.js'
 import { knowWeeks } from '../../data/week.js'
 import { api, stored } from '../../data/api.js'
@@ -7,7 +7,7 @@ import { useRoute, type Route } from '../../data/route.js'
 import { type Room } from '../Sidebar.jsx'
 import { useAgents } from '../Agents.jsx'
 import { usePhone, useWide, useColumn } from '../kit.jsx'
-import { instanceReads, membersReads, ahead, known } from '../../data/ahead.js'
+import { instanceReads, membersReads, reportsReads, ahead, known } from '../../data/ahead.js'
 import { type Me, type Project, useWhole, type Unread, type Invitation, keptCount } from './model.js'
 import { Person } from './person.jsx'
 import { type Note, readable } from './notes.jsx'
@@ -76,6 +76,13 @@ export function useAppState() {
   /* Your own server's, for its owner. */
   const instanceOpen = view === 'instance' && Boolean(me?.can.includes('instance'))
   const instanceWhole = useWhole(instanceOpen ? instanceReads : [], instanceOpen)
+  /* Reports, drawn when its dashboard and the list its address asks for
+     are read. Other lists wait for a press. */
+  const reportsOpen = view === 'reports' && Boolean(me && reportsDoor(me.can))
+  const reportsWhole = useWhole(
+    reportsOpen && beneath.view === 'reports' ? reportsReads(beneath.lens, beneath.who, beneath.on, beneath.person) : [],
+    reportsOpen,
+  )
   const [rooms, setRooms] = useState<Room[]>([])
   /* The rooms as they are now, for the socket's handler, which was made
      once and would otherwise read the list it was made with. */
@@ -283,6 +290,7 @@ export function useAppState() {
     beneath,
     view,
     instanceWhole,
+    reportsWhole,
     rooms,
     setRooms,
     roomsNow,

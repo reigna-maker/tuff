@@ -41,11 +41,15 @@ import {
 } from '../auth/flows.js'
 import { invites, publicInvites } from './invites.js'
 import { publicDocs } from './publicDocs.js'
+import { boardSharing, publicBoards } from './publicBoard.js'
+import { calendarFeed, calendarFeedPublic } from './calendarFeed.js'
+import { calendarLinksEnded, calendarLinksOf } from '../calendarNotice.js'
 import { access, bindBrowser, origin, sendAlreadyHere, sendChoosePassword } from './access.js'
 import { setup } from './setup.js'
 import { addCookies } from './afterward.js'
 import { asksOf, codeFromInbox, itIsThem, tellFactorOn } from '../auth/address.js'
 import { projects } from './projects.js'
+import { home } from './home.js'
 import { places } from './places.js'
 import { labels } from './labels.js'
 import { people } from './people.js'
@@ -74,6 +78,8 @@ import { otherImport } from './otherImport.js'
 import { planeImport } from './planeImport.js'
 import { clickupImport } from './clickupImport.js'
 import { fileImport } from './fileImport.js'
+import { tuffImport } from './tuffImport.js'
+import { workspaceExport } from './workspaceExport.js'
 import { csvImport } from './csvImport.js'
 import { comments } from './objects.js'
 import { approvals } from './approvals.js'
@@ -95,6 +101,7 @@ import { instanceApi } from './instance.js'
 import { serverVersion } from '../updates.js'
 import { feedback, feedbackPublic } from './feedback.js'
 import { githubApi, githubHooks, githubReturns } from './github.js'
+import { forgeApi, forgeHooks } from './forge.js'
 import { incomingHooks, roomHooks } from './hooks.js'
 import { slackApi, slackHooks, slackReturns } from './slack.js'
 import { watching } from '../watchdog.js'
@@ -158,13 +165,25 @@ export const answerError = (e: Error, c: Context) => {
      server with sign-up closed — migration 202.
      Wherever it came from: the database decides, not the route. */
   if (isClosed(e)) return c.json(SIGN_UP_CLOSED, 403)
-  /* A board's address is its key: never written to a log whole. */
-  /* Nor a room's webhook, whose address is its secret. */
-  console.error(
-    `[api] ${c.req.method} ${c.req.path.replace(/^\/b\/[^/]+/, '/b/…').replace(/^\/hooks\/(rooms|tasks)\/.*/, '/hooks/$1/…')}`,
-    e,
-  )
+  console.error(`[api] ${c.req.method} ${loggedPath(c.req.path)}`, e)
   return c.json({ error: { code: 'internal' } }, 500)
+}
+
+/**
+ * A request's path as a log may hold it: every address that is its own
+ * secret cut at the secret. A board's address is its key; a room's
+ * webhook's is its secret; a calendar
+ * link, a shared document's link, an
+ * invitation and a feedback page's confirmation are each their token.
+ */
+export function loggedPath(path: string): string {
+  return path
+    .replace(/^\/b\/[^/]+/, '/b/…')
+    .replace(/^\/hooks\/(rooms|tasks)\/.*/, '/hooks/$1/…')
+    .replace(/^\/api\/public\/(calendar|docs|boards)\/.*/, '/api/public/$1/…')
+    .replace(/^\/s\/[^/]+/, '/s/…')
+    .replace(/^\/(api|auth)\/invite\/[^/]+/, '/$1/invite/…')
+    .replace(/^\/api\/f\/([^/]+)\/confirm\/.*/, '/api/f/$1/confirm/…')
 }
 app.onError(answerError)
 
@@ -213,6 +232,8 @@ app.use('*', async (c, next) => {
   if (path === '/signin' || path === '/setup' || path.startsWith('/auth/')) c.header('referrer-policy', 'no-referrer')
   /* An invitation's page, whose address is its token. */
   if (path.startsWith('/invite/')) c.header('referrer-policy', 'no-referrer')
+  /* And a board shared to the web, whose address is its token. */
+  if (path.startsWith('/s/') || path.startsWith('/api/public/boards/')) c.header('referrer-policy', 'no-referrer')
   /* (The edition's own such addresses are said by the edition, just
      below: `edition.headers`.) */
   /* And a feedback page's confirmation, whose address carries the link's
@@ -256,6 +277,9 @@ app.use('*', async (c, next) => {
 const UPLOAD = /\/(uploads|icon|avatar|display|import\/[a-z]+)$/
 app.use('/auth/*', bodyLimit({ maxSize: 64 * 1024 }))
 app.use('/api/*', async (c, next) => {
+  /* A Tuff archive is gigabytes, streamed to disk with its own ceiling
+     kept as it arrives — `http/tuffImport.ts`, never read here. */
+  if (c.req.path === '/api/import/tuff/archive' && c.req.method === 'POST') return next()
   const max = UPLOAD.test(c.req.path) ? MAX_FILE_BYTES + 1024 * 1024 : 5 * 1024 * 1024
   return bodyLimit({ maxSize: max, onError: (cc) => cc.json({ error: { code: 'too_large' } }, 413) })(c, next)
 })
@@ -297,6 +321,10 @@ app.use('/auth/*', authLimit)
    signature is checked: bounded at what GitHub may send (25 MB), not left
    open. */
 app.use('/hooks/*', bodyLimit({ maxSize: 25 * 1024 * 1024 }))
+/* GitLab's and Gitea's deliveries: a push carries twenty commits at most,
+   a merge request a few kilobytes. */
+app.use('/hooks/gitlab/*', bodyLimit({ maxSize: 5 * 1024 * 1024 }))
+app.use('/hooks/gitea/*', bodyLimit({ maxSize: 5 * 1024 * 1024 }))
 /* Slack's events are a few kilobytes. */
 app.use('/hooks/slack', bodyLimit({ maxSize: 1024 * 1024 }))
 /* A room's incoming webhook takes what Slack's does, a few kilobytes and
@@ -672,6 +700,10 @@ app.route('/', slackReturns)
  * property the whole thing was for.
  */
 app.route('/api/public', publicDocs)
+/* A project's board shared to the web, read by its token. */
+app.route('/api/public', publicBoards)
+/* A person's calendar by its secret link, read as them. */
+app.route('/api/public', calendarFeedPublic)
 /* What the edition answers before anybody signs in, if anything.
    `edition.ts`. */
 edition.open(app)
@@ -687,6 +719,8 @@ app.use('/api/*', async (c, next) => {
   /* And a link card's picture, which an `<img>` asks for with no header
      either — signed over its address instead. `preview.ts`. */
   if (c.req.path.startsWith('/api/blob/') || c.req.path === '/api/preview/image') return next()
+  /* A workspace's archive, by its own signed link to its own person — `workspaceExport.ts`. */
+  if (c.req.method === 'GET' && /^\/api\/workspace\/exports\/[0-9a-f-]{36}\/file$/.test(c.req.path)) return next()
   /* A document shared to the web, read by its token. */
   if (c.req.path.startsWith('/api/public/')) return next()
   /* A feedback page, asked by anybody. Answered above; never past here. */
@@ -1120,6 +1154,9 @@ app.get('/api/sessions', async (c) => {
      id is the browser's own, so it is not sent back. */
   return c.json({
     sessions: rows.map(({ device: _, ...r }) => ({ ...r, current: r.current || r.id === ctx.sessionId })),
+    /* How many calendar links signing the others out would end, in every
+       workspace — so the press can say so first. */
+    calendar_links: ctx.viaMcp ? 0 : await calendarLinksOf(ctx.actorId),
   })
 })
 
@@ -1127,12 +1164,18 @@ app.get('/api/sessions', async (c) => {
 app.delete('/api/sessions', async (c) => {
   const ctx = c.get('ctx')
   if (ctx.viaMcp || !ctx.sessionId) return c.json({ error: { code: 'forbidden' } }, 403)
-  const [r] = await asAuthActor(
-    ctx.actorId,
-    ctx.workspaceId,
-    (tx) => tx<{ n: number }[]>`select auth_revoke_others(${ctx.actorId}, ${ctx.sessionId!}) as n`,
-  )
-  return c.json({ ok: true, ended: r?.n ?? 0 })
+  /* And every calendar link of the person's, in the same transaction: the
+     press that throws everybody else out leaves nothing reading their work
+     by a secret, or ends nothing. A
+     password changed signs the others out inside `auth_change_password`
+     and keeps the link. */
+  const [ended, links] = await asAuthActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const [r] = await tx<{ n: number }[]>`select auth_revoke_others(${ctx.actorId}, ${ctx.sessionId!}) as n`
+    const gone = await tx<{ feed_workspace: string }[]>`select feed_workspace from auth_calendar_links_end(${ctx.actorId})`
+    return [r?.n ?? 0, gone.map((g) => g.feed_workspace)] as const
+  })
+  await calendarLinksEnded(ctx.actorId, links, metaOf(c))
+  return c.json({ ok: true, ended, calendar_links_ended: links.length })
 })
 
 app.delete('/api/sessions/:id', async (c) => {
@@ -1372,8 +1415,13 @@ app.route('/api', invites)
 app.route('/api', confirming)
 app.route('/api', workspaces)
 app.route('/api', projects)
+/* A project's home, in one read. */
+app.route('/api', home)
+app.route('/api', boardSharing)
 app.route('/api', people)
 app.route('/api', tokens)
+/* And the person's own calendar link. */
+app.route('/api', calendarFeed)
 app.route('/api', posts)
 app.route('/api', tasks)
 /* The fifth entity. */
@@ -1402,6 +1450,9 @@ app.route('/api', planeImport)
 app.route('/api', clickupImport)
 /* What every import shares: a file's, read in the browser, and the report. */
 app.route('/api', fileImport)
+/* A whole workspace out, and another Tuff's archive in. */
+app.route('/api', tuffImport)
+app.route('/api', workspaceExport)
 app.route('/api', csvImport)
 app.route('/api', audit)
 app.route('/api', comments)
@@ -1428,6 +1479,7 @@ app.route('/api', password)
 app.route('/api', ownership)
 app.route('/api', oauthApi)
 app.route('/api', githubApi)
+app.route('/api', forgeApi)
 app.route('/api', slackApi)
 app.route('/api', feedback)
 /* Your own server's owner screen — 404 on the service. */
@@ -1435,6 +1487,7 @@ app.route('/api', instanceApi)
 /* What only the edition has, signed in, if anything. `edition.ts`. */
 edition.api(app)
 app.route('/', githubHooks)
+app.route('/', forgeHooks)
 app.route('/', incomingHooks)
 app.route('/', slackHooks)
 app.route('/', oauth)

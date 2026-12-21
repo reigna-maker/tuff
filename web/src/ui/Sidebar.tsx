@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
-import { membersDoor } from '../data/doors.js'
-import { warm, membersReads } from '../data/ahead.js'
+import { membersDoor, reportsDoor } from '../data/doors.js'
+import { warm, membersReads, reportsReads } from '../data/ahead.js'
 import { readPutAway } from './Projects.jsx'
 import { BAR, HEADS, MAKE, PLACES, SAYS, dayMonth, weekday } from '../data/words.js'
 import { CHANNELS as CH } from '../words/channels.js'
@@ -17,9 +17,11 @@ import { WorkspaceMenu } from './TopBar.jsx'
 import { useReorder } from './useReorder.js'
 import { cappedRows, landing } from './capped.js'
 import { Icon, ProjectMark, markOf, markRadius } from './icons.jsx'
+import { StarCard } from './StarCard.jsx'
 
 export type View =
   | 'my'
+  | 'reports'
   | 'projects-all'
   | 'search'
   | 'notifications'
@@ -191,6 +193,7 @@ export function Sidebar({
   onLeave,
   view,
   project,
+  onHome = false,
   room,
   projects,
   rooms,
@@ -223,6 +226,8 @@ export function Sidebar({
 }: {
   view: View
   project: string | null
+  /** The open project's home is on the screen. */
+  onHome?: boolean
   /** The room on the screen, from the column or a project's Chat tab. */
   room: string | null
   projects: Project[]
@@ -294,7 +299,7 @@ export function Sidebar({
   /** A channel left: the list is read again. */
 }) {
   /* Whether the open project's tools are folded under its row. */
-  const { folded: toolsHere } = useFold()
+  const { folded: toolsHere, resting: toolsAway } = useFold()
   /*
    * How many rows the column has room for, so a list is cut only when it
    * would not fit. It stopped at eight whatever the screen, and a tall
@@ -527,6 +532,28 @@ export function Sidebar({
             on={view === 'my'}
             onClick={() => leaving(onView)('my')}
           />
+          {/* What is on everybody, right under what is on you — the same
+            question asked of the team, by decision of 14
+            December 2026. The Members screen's right, so the same people
+            have both doors. */}
+          {reportsDoor(can) && (
+            <Item
+              testId="nav-reports"
+              glyph={
+                shut ? (
+                  <Tile>
+                    <Icon name="chart" size={18} />
+                  </Tile>
+                ) : (
+                  <Icon name="chart" />
+                )
+              }
+              label={PLACES.reports}
+              on={view === 'reports'}
+              onNear={() => warm(reportsReads())}
+              onClick={() => leaving(onView)('reports')}
+            />
+          )}
           {/* The screen, not the people: `members.read` is the fourth switch,
             and who is in the workspace is still in every picker.
             Somebody who may connect agents
@@ -605,15 +632,18 @@ export function Sidebar({
                   label={p.name}
                   /* Lit while it is the open project — unless its tools are
                      folded under it, where the lit tool says where you are
-                     and a second lit row above it said it twice. */
-                  on={view === 'projects' && project === p.id && !(wide && toolsHere)}
+                     and a second lit row above it said it twice. On its
+                     home no tool is lit, and the row is where you are. */
+                  on={view === 'projects' && project === p.id && (!(wide && toolsHere) || onHome)}
                   onClick={() => leaving(onProject)(p.id)}
                   onNear={() => onProjectNear(p.id)}
                 />
                 {/* Flush with the row's end, as it is with its top and foot:
                     the press is the row's height, and four to its right
                     alone read as a gap — the author's catch. */}
-                {wide && !shut && view === 'projects' && project === p.id && (
+                {/* Not on its home, where the tools are put away and there
+                    is no column to fold. */}
+                {wide && !shut && view === 'projects' && project === p.id && !toolsAway && (
                   <span
                     data-fold-press
                     className="absolute top-1/2 right-0 flex -translate-y-1/2 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/fold:opacity-100"
@@ -818,6 +848,9 @@ export function Sidebar({
           workspace, so it went up to the bar with the rest of what is
           about the window. */}
       </div>
+      {/* Under the list, not in it: on a server of one's own, once, the ask
+          for a star. */}
+      <StarCard shut={wide && shut} />
     </aside>
   )
 }

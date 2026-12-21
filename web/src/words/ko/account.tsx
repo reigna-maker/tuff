@@ -59,6 +59,7 @@ export const ACCOUNT: Words<typeof en.ACCOUNT> = {
   yourPassword: '비밀번호',
   codeOrRecovery: '인증 앱의 코드 또는 복구 코드',
   couldntChangePassword: '비밀번호를 변경하지 못했어요. 다시 시도해 주세요.',
+  couldntSignOutOthers: '다른 기기에서 로그아웃하지 못했어요. 다시 시도해 주세요.',
   changePassword: '비밀번호 변경',
   changing: '변경하는 중…',
   staySignedIn: '이 기기에서는 로그인이 유지돼요. 다른 기기에서는 로그아웃돼요.',
