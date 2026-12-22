@@ -767,3 +767,45 @@ test('tasks_from_doc makes only what it can place, and merges with what was writ
   assert.equal(refused.isError, true, refused.content[0]!.text)
   assert.equal(await tasksNow(), counted)
 })
+
+/* Compound: Claude keeps one connector per address, so each workspace is
+   connected at an address of its own, `/mcp/<name>`, to the same server. */
+test('the same server answers at /mcp/<name>, each address its own resource', async () => {
+  const meta = await json(await app.request('/.well-known/oauth-protected-resource/mcp/tso'))
+  assert.match(meta.resource as string, /\/mcp\/tso$/)
+  const server = await json(await app.request('/.well-known/oauth-authorization-server/mcp/tso'))
+  assert.match(server.token_endpoint as string, /\/oauth\/token$/)
+
+  const at = (path: string, token: string | null, body: unknown) =>
+    app.request(path, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    })
+  const no = await at('/mcp/tso', null, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+  assert.equal(no.status, 401)
+  assert.match(no.headers.get('www-authenticate') ?? '', /resource_metadata=".*\/\.well-known\/oauth-protected-resource\/mcp\/tso"/)
+
+  // Connected through the address, the tools are the person's, as at /mcp.
+  const owner = await makeOwner()
+  await makeProject(owner.ctx, owner.workspaceId, 'Second door')
+  const clientId = await register()
+  const { verifier, challenge } = pkce()
+  const code = await allowed(owner.token, clientId, challenge)
+  const got = await trade({ grant_type: 'authorization_code', code, redirect_uri: back, client_id: clientId, code_verifier: verifier })
+  const token = (await json(got)).access_token as string
+  const called = await json(
+    await at('/mcp/tso', token, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_projects', arguments: {} } }),
+  )
+  assert.ok((called.result as { content: { text: string }[] }).content[0]!.text.includes('Second door'))
+  assert.equal((await app.request('/mcp/tso')).status, 405)
+
+  // Only a plain name: nothing deeper, nothing odd.
+  for (const path of ['/mcp/TSO', '/mcp/tso/more', '/mcp/-x', `/mcp/${'a'.repeat(41)}`]) {
+    assert.notEqual((await at(path, token, { jsonrpc: '2.0', id: 3, method: 'tools/list' })).status, 200, path)
+  }
+})

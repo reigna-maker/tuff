@@ -49,6 +49,18 @@ const resource = (c: Context) =>
   })
 oauth.get('/.well-known/oauth-protected-resource', resource)
 oauth.get('/.well-known/oauth-protected-resource/mcp', resource)
+/* Compound: each `/mcp/<name>` address (`mcp/remote.ts`) is its own
+   resource, so a client that checks the metadata against the address it
+   was given finds them equal. Who signs people in is the same. */
+oauth.get('/.well-known/oauth-protected-resource/mcp/:alias{[a-z0-9][a-z0-9-]{0,39}}', (c) =>
+  c.json({
+    resource: `${origin(c)}/mcp/${c.req.param('alias')}`,
+    authorization_servers: [origin(c)],
+    scopes_supported: [SCOPE],
+    bearer_methods_supported: ['header'],
+    resource_name: 'Tuff',
+  }),
+)
 
 /* The three doors (RFC 8414), and what each accepts. */
 const server = (c: Context) =>
@@ -65,6 +77,7 @@ const server = (c: Context) =>
   })
 oauth.get('/.well-known/oauth-authorization-server', server)
 oauth.get('/.well-known/oauth-authorization-server/mcp', server)
+oauth.get('/.well-known/oauth-authorization-server/mcp/:alias{[a-z0-9][a-z0-9-]{0,39}}', server)
 
 /* ----------------------------------------------------------- registration */
 

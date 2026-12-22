@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { authenticate } from '../auth/context.js'
 import { origin } from '../http/oauth.js'
@@ -21,14 +21,23 @@ import { insideHost } from '../tryLocalhost.js'
  */
 export const remote = new Hono()
 
-remote.post('/mcp', async (c) => {
+/* Compound: the same server also answers at `/mcp/<name>` (`/mcp/tso`,
+   `/mcp/triad`), so one Claude account can add a connector per workspace:
+   Claude refuses a second connector at an address it already has. The name
+   only makes the address different; the workspace is still the one chosen
+   on the connect page, and the token decides everything after that. */
+export const MCP_ALIAS = '/mcp/:alias{[a-z0-9][a-z0-9-]{0,39}}'
+
+const serve = async (c: Context) => {
   const header = c.req.header('authorization') ?? ''
   const ctx = header ? await authenticate(header) : null
   /* Only a token: a session's signed token belongs to a window, and the
      matrix's refusals for connected tools are keyed on a token. The 401
      says where to sign in, which is how a client finds out. */
   if (!ctx?.viaMcp) {
-    c.header('www-authenticate', `Bearer resource_metadata="${origin(c)}/.well-known/oauth-protected-resource"`)
+    /* An alias names its own metadata, whose resource is that address. */
+    const meta = c.req.path === '/mcp' ? '' : c.req.path
+    c.header('www-authenticate', `Bearer resource_metadata="${origin(c)}/.well-known/oauth-protected-resource${meta}"`)
     return c.json({ error: 'invalid_token', error_description: 'Connect Tuff to get a token.' }, 401)
   }
 
@@ -85,10 +94,15 @@ remote.post('/mcp', async (c) => {
   /* A token that only reads is offered only the tools that read. */
   await tuffServer(call, origin(c), reader, { readOnly: ctx.readOnly === true, trial: Boolean(ctx.trialRun) }).connect(transport)
   return transport.handleRequest(c.req.raw)
-})
+}
+
+remote.post('/mcp', serve)
+remote.post(MCP_ALIAS, serve)
 
 /* Nothing to stream to a client that has not asked, and no session to end. */
-remote.on(['GET', 'DELETE'], '/mcp', (c) => {
+const notHere = (c: Context) => {
   c.header('allow', 'POST')
   return c.body(null, 405)
-})
+}
+remote.on(['GET', 'DELETE'], '/mcp', notHere)
+remote.on(['GET', 'DELETE'], MCP_ALIAS, notHere)

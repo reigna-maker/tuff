@@ -313,6 +313,7 @@ app.use('/hooks/tasks/*', bodyLimit({ maxSize: 1024 * 1024, onError: (cc) => cc.
    token's own ceiling is what counts for what it does. */
 app.use('/oauth/*', bodyLimit({ maxSize: 64 * 1024 }))
 app.use('/mcp', bodyLimit({ maxSize: 5 * 1024 * 1024 }))
+app.use('/mcp/*', bodyLimit({ maxSize: 5 * 1024 * 1024 }))
 /* And what the edition limits and gates of its own, before any of it is
    read — `edition.ts`. */
 edition.early(app)
