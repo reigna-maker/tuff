@@ -77,6 +77,14 @@ html = html.replaceAll('#090909', '#0e0b16')
 if (!html.includes('compound-theme.css')) {
   html = html.replace('</head>', '    <link rel="stylesheet" href="/compound-theme.css" />\n  </head>')
 }
+/* The workspace's colour (web/src/data/compoundPalette.ts), put on before
+   anything is drawn, as the page puts on light or dark. */
+if (!html.includes('compound-palette:')) {
+  html = html.replace(
+    '</head>',
+    "    <script>try{var p=localStorage.getItem('compound-palette:'+(location.pathname.split('/')[1]||''));if(p)document.documentElement.dataset.palette=p}catch(e){}</script>\n  </head>",
+  )
+}
 writeFileSync(indexPath, html)
 
 console.log(`compound/brand.mjs: name "${NAME}" (${swaps} swaps in ${files} files), ${Object.keys(logos).length} logo files, colours linked.`)

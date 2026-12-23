@@ -185,3 +185,144 @@ html:root:not([data-theme='dark']) [data-band][style*='--col'] {
 html:root:not([data-theme='dark']) [data-band][style*='--col'] [data-band-fold] .tabular-nums {
   color: color-mix(in oklab, var(--col) 70%, #000000);
 }
+
+/*
+ * Workspace colours (data/compoundPalette.ts), as Slack's themes: each
+ * workspace can wear its own, chosen in Settings › Preferences and kept on
+ * the device. Night above is the default; each of these is the same set of
+ * greys turned to its own hue, with its own accent. In the light theme only
+ * the accent changes.
+ */
+html:root[data-theme='dark'][data-palette='ocean'] {
+  --canvas: #0a0f1a;
+  --chrome: #0e1422;
+  --control: #0e1422;
+  --sunken: #080c15;
+  --panel: #141b2c;
+  --card: #151d2e;
+  --surface: #222c42;
+  --art-lo: #34405a;
+  --n-0: #232c3f;
+  --n-1: #1b2335;
+  --n-2: #182030;
+  --n-3: #2a3449;
+  --n-4: #364157;
+  --n-5: #445068;
+  --n-6: #6f7c96;
+  --n-7: #b2bdd0;
+  --n-8: #d9e0ec;
+  --n-9: #f3f6fa;
+  --side-ink: #b8c3d6;
+  --accent: #8cbcff;
+  --accent-soft: #1c2b47;
+  --on-accent: #0a0f1a;
+}
+html:root[data-theme='dark'][data-palette='forest'] {
+  --canvas: #0a120e;
+  --chrome: #0e1712;
+  --control: #0e1712;
+  --sunken: #080f0b;
+  --panel: #142019;
+  --card: #15211a;
+  --surface: #22322a;
+  --art-lo: #33463b;
+  --n-0: #233128;
+  --n-1: #1b2720;
+  --n-2: #18231c;
+  --n-3: #2a392f;
+  --n-4: #36463b;
+  --n-5: #44564a;
+  --n-6: #6f8577;
+  --n-7: #b3c6b9;
+  --n-8: #d9e6dc;
+  --n-9: #f3f8f4;
+  --side-ink: #b9cbbe;
+  --accent: #8edc9a;
+  --accent-soft: #1d3526;
+  --on-accent: #0a120e;
+}
+html:root[data-theme='dark'][data-palette='ember'] {
+  --canvas: #140e0b;
+  --chrome: #1a120e;
+  --control: #1a120e;
+  --sunken: #100b08;
+  --panel: #221813;
+  --card: #231914;
+  --surface: #33251d;
+  --art-lo: #4a382d;
+  --n-0: #32261f;
+  --n-1: #281e18;
+  --n-2: #231a15;
+  --n-3: #3a2c24;
+  --n-4: #47372d;
+  --n-5: #574539;
+  --n-6: #8a7466;
+  --n-7: #ccb8aa;
+  --n-8: #e9dcd2;
+  --n-9: #faf5f1;
+  --side-ink: #d1bfb2;
+  --accent: #ffb899;
+  --accent-soft: #3d261b;
+  --on-accent: #140e0b;
+}
+html:root[data-theme='dark'][data-palette='rose'] {
+  --canvas: #140b11;
+  --chrome: #1a0f16;
+  --control: #1a0f16;
+  --sunken: #10080d;
+  --panel: #22141d;
+  --card: #23151e;
+  --surface: #33212c;
+  --art-lo: #4a3240;
+  --n-0: #31222b;
+  --n-1: #281b23;
+  --n-2: #23171f;
+  --n-3: #3a2833;
+  --n-4: #473340;
+  --n-5: #574150;
+  --n-6: #8a7080;
+  --n-7: #ccb3c2;
+  --n-8: #e9d8e2;
+  --n-9: #faf3f7;
+  --side-ink: #d1bac8;
+  --accent: #ff9fc6;
+  --accent-soft: #3d1f2f;
+  --on-accent: #140b11;
+}
+html:root[data-theme='dark'][data-palette='graphite'] {
+  --canvas: #141416;
+  --chrome: #18181b;
+  --control: #18181b;
+  --sunken: #111113;
+  --panel: #1f1f23;
+  --card: #1f1f23;
+  --surface: #2b2b30;
+  --art-lo: #3c3c42;
+  --n-0: #2a2a2e;
+  --n-1: #222226;
+  --n-2: #1f1f23;
+  --n-3: #323237;
+  --n-4: #3e3e44;
+  --n-5: #4c4c53;
+  --n-6: #6c6c74;
+  --n-7: #b0b0b8;
+  --n-8: #d8d8dd;
+  --n-9: #f5f5f7;
+  --side-ink: #b0b0b8;
+}
+html:root:not([data-theme='dark'])[data-palette='ocean'] {
+  --accent: #2f6fd6;
+  --accent-soft: #e6effd;
+}
+html:root:not([data-theme='dark'])[data-palette='forest'] {
+  --accent: #2f8a45;
+  --accent-soft: #e5f5e9;
+}
+html:root:not([data-theme='dark'])[data-palette='ember'] {
+  --accent: #c2551f;
+  --accent-soft: #fbece4;
+}
+html:root:not([data-theme='dark'])[data-palette='rose'] {
+  --accent: #c2185b;
+  --accent-soft: #fbe7ef;
+}

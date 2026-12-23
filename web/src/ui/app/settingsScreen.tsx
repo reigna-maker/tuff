@@ -35,6 +35,7 @@ import { LeaveWorkspace } from '../Leaving.jsx'
 import { WaysIn } from '../WaysIn.jsx'
 import { HostSecurity } from './hostSignIn.jsx'
 import { ThemeChoice } from '../account/theme.jsx'
+import { PaletteChoice } from '../compound/PaletteChoice.jsx'
 import { type AppState } from './useAppState.js'
 
 /**
@@ -437,6 +438,8 @@ function Body({
         <>
           <Tongue />
           <ThemeChoice />
+          {/* Compound: this workspace's colour. */}
+          <PaletteChoice />
           {edition.desktop?.here() && <edition.desktop.MacLook />}
         </>
       )
