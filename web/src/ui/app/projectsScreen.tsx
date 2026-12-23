@@ -4,6 +4,7 @@ import { api } from '../../data/api.js'
 import { Project as ProjectScreen } from '../Project.jsx'
 import { inviteAway } from '../../data/doors.js'
 import { format } from '../../data/route.js'
+import { viewsIn } from '../../data/compoundViews.js'
 import { EmptyState } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 import { type AppState } from './useAppState.js'
@@ -44,6 +45,11 @@ export function projectsScreen({
 } & Pick<AppLoad, 'load'> &
   Pick<AppPlace, 'onProject' | 'look' | 'at' | 'key' | 'carriedAt'> &
   Pick<ShellParts, 'project' | 'reloadRooms' | 'canCreate'>): React.ReactNode {
+  /* Compound: the view this project opens on, when its Settings chose one —
+     before the one this device last used, as Asana opens a project's
+     default view for everybody (`data/compoundViews.ts`). */
+  const opensOn =
+    beneath.view === 'projects' ? viewsIn(projects.find((p) => p.id === beneath.projectId) as { views?: unknown } | undefined).default : null
   return (
     view === 'projects' &&
     /*
@@ -182,7 +188,7 @@ export function projectsScreen({
             }
             /* Defaults live here, in the one place that reads the
                  address, so no screen has to remember them. */
-            mode={beneath.view === 'projects' ? (beneath.mode ?? look.mode ?? 'list') : 'list'}
+            mode={beneath.view === 'projects' ? (beneath.mode ?? opensOn ?? look.mode ?? 'list') : 'list'}
             group={beneath.view === 'projects' ? (beneath.group ?? look.group ?? 'list') : 'list'}
             sort={beneath.view === 'projects' ? (beneath.sort ?? look.sort ?? 'manual') : 'manual'}
             dir={beneath.view === 'projects' ? (beneath.dir ?? look.dir ?? 'asc') : 'asc'}

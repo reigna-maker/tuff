@@ -11,6 +11,7 @@ import { api, everyPage } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
 import { knowSeveral } from '../data/several.js'
 import { knowWeeks } from '../data/week.js'
+import { knowViews } from '../data/compoundViews.js'
 import { LABEL, TOOL_ORDER, savedTools } from '../data/tools.js'
 import { goTo, known, numbered, parse, type Route } from '../data/route.js'
 import { bodyDoc, oneNamed, type Asked } from '../data/newTaskLink.js'
@@ -716,6 +717,7 @@ export function useProjects(): Marked[] {
         /* And whether each lets a task have several people — `data/several.ts`. */
         knowSeveral(r.projects as { id: string; several_assignees?: boolean }[])
         knowWeeks(r.projects as { id: string; week_starts?: number; weekend?: number[] }[])
+        knowViews(r.projects)
         setProjects(remember(TOP, r.projects))
       })
       .catch(() => {})

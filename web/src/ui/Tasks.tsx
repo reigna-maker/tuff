@@ -13,6 +13,7 @@ import { dayOf as dayOfIso } from './tasks/timeline/scale.js'
 import { useCalendar } from './tasks/calendarBar.jsx'
 import { CALENDAR } from '../words/calendar.js'
 import { useWeek } from '../data/week.js'
+import { useViews } from '../data/compoundViews.js'
 import { underWay, workingAgent } from '../data/agentWorking.js'
 import { WhoPick, usePhone, useWide, whoOf } from './kit.jsx'
 import { given, viewOf, drawnSort } from './tasks/model.jsx'
@@ -152,6 +153,8 @@ export function Tasks({
   /* The calendar's month or week, and the project's week it is laid out
      by — made before the read, which reads the weeks it shows. */
   const week = useWeek(projectId)
+  /* Compound: what this project calls its views, if it renamed them. */
+  const viewNames = useViews(projectId).names ?? {}
   /* A project's Calendar shows its events first — a call. */
   const cal = useCalendar(projectId, week.starts, usePhone(), 'events')
   /* Tasks, events or both; events alone where the project has no Tasks. */
@@ -705,10 +708,12 @@ export function Tasks({
         {!asCalendar && (
           <Segments
             items={[
-              { key: 'list', label: ACTS.list, icon: 'listView' as const, testId: 'view-list-mode' },
-              { key: 'board', label: W.board, icon: 'board' as const, testId: 'view-board' },
+              { key: 'list', label: viewNames.list ?? ACTS.list, icon: 'listView' as const, testId: 'view-list-mode' },
+              { key: 'board', label: viewNames.board ?? W.board, icon: 'board' as const, testId: 'view-board' },
               /* A third drawing, on a desk only. */
-              ...(wide ? [{ key: 'timeline', label: TIMELINE.timeline, icon: 'timeline' as const, testId: 'view-timeline' }] : []),
+              ...(wide
+                ? [{ key: 'timeline', label: viewNames.timeline ?? TIMELINE.timeline, icon: 'timeline' as const, testId: 'view-timeline' }]
+                : []),
             ]}
             value={view === 'list' ? 'list' : view === 'timeline' ? 'timeline' : 'board'}
             onPick={(k) => onNavigate({ mode: k })}

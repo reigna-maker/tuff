@@ -79,7 +79,7 @@ projects.get('/projects', async (c) => {
     (tx) =>
       tx<{ id: string; name: string; created_at: string; icon_key: string | null; cursor_at: string }[]>`
       select p.id, p.slug, p.key, p.name, p.description, p.tools, p.calendar, p.tool_order, p.archived_at, p.sample,
-             p.several_assignees, p.week_starts, p.weekend, p.created_at, p.icon_key, p.mark_icon, p.mark_tint, sp.sort_key,
+             p.several_assignees, p.week_starts, p.weekend, p.views, p.created_at, p.icon_key, p.mark_icon, p.mark_tint, sp.sort_key,
              to_char(p.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
       from project p
       /* Where this person keeps it in their own sidebar, if they have ever
@@ -697,7 +697,7 @@ projects.get('/projects/:id', async (c) => {
   const id = c.req.param('id')
   const row = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [p] = await tx`
-      select id, slug, key, name, description, tools, calendar, tool_order, archived_at, sample, several_assignees, week_starts, weekend, created_at,
+      select id, slug, key, name, description, tools, calendar, tool_order, archived_at, sample, several_assignees, week_starts, weekend, views, created_at,
              /* Its instructions for agents and its skills, read as the
                 asker reads any document of the project: the first, and
                 the others in order. */
@@ -714,6 +714,27 @@ projects.get('/projects/:id', async (c) => {
     can: allowedActions(ctx, { inProject: true, isAuthor: true, rights: ctx.rights[id] ?? [], joined: ctx.rights[id] !== undefined }),
   })
 })
+
+/* Compound: a view's name in one project — short, on one line. */
+const ViewName = z.string().trim().max(30).refine((v) => !/[\r\n]/.test(v))
+type ProjectViews = {
+  default?: 'list' | 'board' | 'timeline' | null | undefined
+  names?: Partial<Record<'list' | 'board' | 'timeline', string | undefined>> | undefined
+}
+/* The views with nothing empty kept: no default when it is the list, no
+   name that is blank. The same object for the same choice, so a save that
+   changes nothing says nothing. */
+function keptViews(v: ProjectViews): ProjectViews {
+  const out: ProjectViews = {}
+  if (v.default && v.default !== 'list') out.default = v.default
+  const names: Partial<Record<'list' | 'board' | 'timeline', string>> = {}
+  for (const k of ['list', 'board', 'timeline'] as const) {
+    const name = v.names?.[k]?.trim()
+    if (name) names[k] = name
+  }
+  if (Object.keys(names).length) out.names = names
+  return out
+}
 
 projects.patch('/projects/:id', async (c) => {
   const ctx = c.get('ctx')
@@ -752,6 +773,18 @@ projects.patch('/projects/:id', async (c) => {
         .max(6)
         .refine((d) => new Set(d).size === d.length)
         .optional(),
+      /* Compound: the view it opens on and what its views are called
+         (migration 484). The whole object, as it is to be; a name left
+         empty is the view's own. */
+      views: z
+        .object({
+          default: z.enum(['list', 'board', 'timeline']).nullish(),
+          names: z
+            .object({ list: ViewName, board: ViewName, timeline: ViewName })
+            .partial()
+            .optional(),
+        })
+        .optional(),
     })
     .safeParse(sent)
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
@@ -774,6 +807,8 @@ projects.patch('/projects/:id', async (c) => {
   /* The order of the tools is a person's arranging, at the screen — never
      through a token, as the order of a sidebar is not. */
   if (body.data.tool_order && (ctx.viaMcp || ctx.viaGithub || ctx.viaImport)) return c.json({ error: { code: 'forbidden' } }, 403)
+  /* Compound: the views as they will be kept, with nothing empty in them. */
+  const views = body.data.views === undefined ? null : keptViews(body.data.views)
 
   const updated = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [was] = await tx<
@@ -788,9 +823,10 @@ projects.patch('/projects/:id', async (c) => {
         several_assignees: boolean
         week_starts: number
         weekend: number[]
+        views: ProjectViews
       }[]
     >`
-      select name, description, tools, calendar, tool_order, mark_icon, mark_tint, several_assignees, week_starts, weekend from project
+      select name, description, tools, calendar, tool_order, mark_icon, mark_tint, several_assignees, week_starts, weekend, views from project
       where id = ${id} and deleted_at is null`
     /* At least one of the five, as it will be. */
     if (was && (body.data.tools ?? was.tools).length === 0 && !(body.data.calendar ?? was.calendar)) return 'no_tools' as const
@@ -805,7 +841,8 @@ projects.patch('/projects/:id', async (c) => {
         mark_tint = ${setsTint ? (body.data.mark_tint ?? null) : tx`mark_tint`},
         several_assignees = coalesce(${body.data.several_assignees ?? null}::boolean, several_assignees),
         week_starts = coalesce(${body.data.week_starts ?? null}::smallint, week_starts),
-        weekend = case when ${body.data.weekend !== undefined} then ${body.data.weekend ?? []}::smallint[] else weekend end
+        weekend = case when ${body.data.weekend !== undefined} then ${body.data.weekend ?? []}::smallint[] else weekend end,
+        views = case when ${views !== null} then ${tx.json((views ?? {}) as never)}::jsonb else views end
       where id = ${id} and deleted_at is null
       returning id`
     /* Which of the three, and the new name if it is that one. "Dev changed
@@ -855,6 +892,10 @@ projects.patch('/projects/:id', async (c) => {
     ) {
       meta.week_starts = body.data.week_starts ?? was.week_starts
       meta.weekend = body.data.weekend ?? was.weekend
+    }
+    /* Compound: the views, as they are now, when they moved. */
+    if (views !== null && was && JSON.stringify(views) !== JSON.stringify(keptViews(was.views ?? {}))) {
+      meta.views = views
     }
     /*
      * And nothing is written when nothing changed.

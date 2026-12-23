@@ -1,5 +1,6 @@
 import { ProjectGithub } from './Github.jsx'
 import { WeekSettings } from './projectSettings/week.jsx'
+import { ViewSettings } from './compound/ViewSettings.jsx'
 import { ProjectSlack } from './Slack.jsx'
 import { FeedbackSettings } from './FeedbackSettings.jsx'
 import { Fragment, useCallback, useEffect, useState } from 'react'
@@ -117,6 +118,8 @@ export function ProjectSettings({
     several_assignees?: boolean | undefined
     week_starts?: number | undefined
     weekend?: number[] | undefined
+    /** Compound: the view it opens on and its views' names. */
+    views?: unknown
   }
   can: string[]
   onChanged: () => Promise<void>
@@ -614,6 +617,9 @@ export function ProjectSettings({
             onChanged={onChanged}
           />
         )}
+
+        {/* Compound: the view it opens on, and what its views are called. */}
+        {tools.includes('tasks') && <ViewSettings projectId={project.id} views={project.views} may={mayTools} onChanged={onChanged} />}
 
         {/* A public page where anybody asks for something. */}
         {tools.includes('tasks') && feedbackRead && (
