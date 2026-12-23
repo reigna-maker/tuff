@@ -34,6 +34,7 @@ import { Wraps } from './editor/wraps.js'
 import type { Collab } from './editor/collab.js'
 import { CommentMark } from './editor/comment.js'
 import { Anchors } from './editor/anchors.js'
+import { androidEnter } from './compound/androidEnter.js'
 import type { EditorView } from '@tiptap/pm/view'
 
 /** What the screen around a body may ask of it. */
@@ -363,6 +364,8 @@ export function Editor({
           caughtUp(view)
           return false
         },
+        /* Compound: Enter on an Android phone (compound/androidEnter.ts). */
+        beforeinput: (view, event) => androidEnter(view, event),
       },
       handlePaste: (_view, event) => take(event.clipboardData),
       /* Where it was let go, between two blocks: a picture dropped in

@@ -7,11 +7,14 @@ import { EMPTY_TASKS, ViewPanel, type ViewProps } from './view.jsx'
 import { ListBar } from './listBar.jsx'
 import { ListTaker } from './listTaker.jsx'
 import { Unread } from './unread.jsx'
-import { markColor } from '../kit/marks.jsx'
+import { listTint } from '../compound/listTint.js'
 
-/* Compound: the colour a list's band is drawn in, as `--col`. */
-const bandTint = (l: { icon: string; color?: string | null } | undefined): React.CSSProperties | undefined =>
-  l ? ({ '--col': markColor(l.icon, l.color) } as React.CSSProperties) : undefined
+/* Compound: the colour a list's band is drawn in, as `--col` — its own, or
+   one by its place in the project when nobody chose one. */
+const bandTint = (
+  l: { icon: string; color?: string | null } | undefined,
+  at: number,
+): React.CSSProperties | undefined => (l ? ({ '--col': listTint(l, at) } as React.CSSProperties) : undefined)
 import { type TasksProps } from '../Tasks.jsx'
 import { type TaskData } from './useTaskData.js'
 import { type ListShape } from './useListShape.js'
@@ -311,7 +314,10 @@ export function listView({
                             data-band
                             data-shut={shut(band.key) ? '' : undefined}
                             /* Compound: a list's band wears its colour (compound/theme.css). */
-                            style={bandTint(group === 'list' ? lists.find((l) => l.id === band.key) : undefined)}
+                            style={bandTint(
+                              group === 'list' ? lists.find((l) => l.id === band.key) : undefined,
+                              lists.findIndex((l) => l.id === band.key),
+                            )}
                             /* Even above and below, not tucked under its rows.
                            It was 14 above and 6 below, which reads as a
                            heading leaning on what follows it — and a band

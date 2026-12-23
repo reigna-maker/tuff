@@ -9,14 +9,16 @@
  * to web/public/compound-theme.css and links it from index.html.
  */
 
-/* Dark: the main look. Tuff's greys tinted towards Night, Lilac as the accent. */
+/* Dark: the main look. Night and its purple greys, as chosen; the text a
+   step brighter than Tuff's, so words read at a glance (December 2026),
+   and colour kept for what tells things apart. */
 html:root[data-theme='dark'] {
   --canvas: #0e0b16;
   --chrome: #130f1e;
   --control: #130f1e;
   --sunken: #0b0911;
-  --panel: #1a1527;
-  --card: #1a1527;
+  --panel: #1b1628;
+  --card: #1c172a;
   --surface: #2a2339;
   --art-lo: #3d3550;
 
@@ -26,10 +28,14 @@ html:root[data-theme='dark'] {
   --n-3: #322b40;
   --n-4: #3f374e;
   --n-5: #4e4560;
-  --n-6: #6b627d;
-  --n-7: #a59db3;
-  --n-8: #d0c8d9;
-  --n-9: #f4eff3;
+  --n-6: #7a7090;
+  --n-7: #bdb4cc;
+  --n-8: #e0d9e8;
+  --n-9: #f7f3f8;
+
+  --side-ink: #c2b9d1;
+  --line: rgb(255 255 255 / 0.08);
+  --hover: rgb(255 255 255 / 0.07);
 
   --accent: #c7b8ff;
   --accent-soft: #2b2445;
@@ -114,13 +120,14 @@ html:root:not([data-theme='dark']) {
 /* A board column wears its list's colour: a band along its top and a
    wash in its well. `--col` is set on the column (tasks/boardView.tsx). */
 html [data-compound-col] {
-  --lane: color-mix(in oklab, var(--col) 13%, var(--sunken));
-  box-shadow: inset 0 3px 0 0 var(--col);
+  --lane: color-mix(in oklab, var(--col) 16%, var(--sunken));
+  box-shadow: inset 0 4px 0 0 var(--col);
 }
-/* Its name and count in the same colour. */
+/* Its name in full white and bold, its count in the colour. */
 html [data-compound-col] .text-lg.text-ink,
 html [data-compound-col] .text-base.text-ink-2 {
-  color: color-mix(in oklab, var(--col) 75%, var(--ink));
+  color: var(--ink);
+  font-weight: 650;
 }
 html [data-compound-col] [data-count] {
   color: var(--col);
@@ -141,11 +148,40 @@ html:root:not([data-theme='dark']) [data-compound-col] {
   --lane: color-mix(in oklab, var(--col) 10%, #f5f5f7);
 }
 
-/* And a list's band in the list view (tasks/listView.tsx). */
-html [data-band][style*='--col'] {
-  background: color-mix(in oklab, var(--col) 14%, transparent);
-  box-shadow: inset 3px 0 0 0 var(--col);
+/*
+ * A section in the list view (tasks/listView.tsx), as Asana draws one: the
+ * heading is the strongest thing in it, not the faintest. Its name in full
+ * white and bold, a thick edge and a light wash in the list's colour, the
+ * chevron and count in the colour; the tasks under it on their own card,
+ * and more air between one section and the next.
+ */
+html [data-sheet] {
+  gap: 22px;
 }
-html [data-band][style*='--col'] [data-band-fold] {
+html [data-band][style*='--col'] {
+  background: color-mix(in oklab, var(--col) 20%, var(--surface));
+  box-shadow: inset 4px 0 0 0 var(--col);
+  border-radius: 8px;
+}
+html [data-band] [data-band-fold] {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 15.5px;
+}
+html [data-band][style*='--col'] [data-band-fold] svg {
   color: var(--col);
+}
+html [data-band][style*='--col'] [data-band-fold] .tabular-nums {
+  color: var(--col);
+  font-weight: 600;
+}
+html:root[data-theme='dark'] [data-band-rows] {
+  background: var(--card);
+  border-radius: 0 0 8px 8px;
+}
+html:root:not([data-theme='dark']) [data-band][style*='--col'] {
+  background: color-mix(in oklab, var(--col) 14%, #ffffff);
+}
+html:root:not([data-theme='dark']) [data-band][style*='--col'] [data-band-fold] .tabular-nums {
+  color: color-mix(in oklab, var(--col) 70%, #000000);
 }

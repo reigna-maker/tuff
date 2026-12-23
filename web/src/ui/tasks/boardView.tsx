@@ -2,7 +2,7 @@ import { SAYS, MAKE } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { NewButton } from '../New.jsx'
 import { Dot, Fluid } from '../kit.jsx'
-import { markColor } from '../kit/marks.jsx'
+import { listTint } from '../compound/listTint.js'
 import { Icon } from '../glyphs.jsx'
 import { SORT_SAID } from './model.jsx'
 import { ViewPanel } from './view.jsx'
@@ -137,7 +137,7 @@ export function boardView({
                * decides before anything is captured.
                */
             >
-              {lists.map((l) => (
+              {lists.map((l, li) => (
                 <div
                   key={l.id}
                   data-list={l.id}
@@ -207,7 +207,7 @@ export function boardView({
                  no edge of its own. The darker ground is what the cards have
                  left to separate against. */
                   style={{
-                    ...({ '--col': markColor(l.icon, l.color) } as React.CSSProperties),
+                    ...({ '--col': listTint(l, li) } as React.CSSProperties),
                     background:
                       drag?.spot?.column === l.id && (isShut(l.id) || sort !== 'manual')
                         ? 'color-mix(in oklch, var(--accent) 18%, var(--lane))'
