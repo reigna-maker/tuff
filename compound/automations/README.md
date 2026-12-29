@@ -47,6 +47,18 @@ itself does never sets a rule off, so rules cannot loop.
 `"on": false` pauses a rule. `"subtasks": true` lets a rule act on subtasks
 too (otherwise only top-level tasks).
 
+`"project"` can be one project, a list of them, or `"every"` for every project
+Automations is on. With `"every"`, a project that lacks a list or person the
+rule names is skipped quietly for that step (a project with no Complete list
+still gets the Slack post). `"move_to"` can take several names, and the first
+one the project has is used: `["Complete", "Done"]`.
+
+The rules running in Compound today are in `rules.json`: finished tasks move to
+Complete and post in #task-alert-updates-and-reports; a task given to someone
+posts in #task-alerts-assigning, messages them and whoever gave it, and posts in
+their team channel; cancelled, due-tomorrow and a morning summary post in the
+updates channel.
+
 ### When (exactly one)
 
 | Trigger | Fires when |
@@ -62,6 +74,13 @@ too (otherwise only top-level tasks).
 | `"priority_set": true` or `"urgent"` … | a task's priority is set (to any, or these) |
 | `"label_added": "Label"` | a task's labels change and it now has this one |
 | `"commented": true` | someone comments on a task |
+| `"due_in": 1` | once a day at `"at"`, for each open task due in that many days (0 is today) |
+| `"overdue": true` | once a day at `"at"`, for each open task past its due date |
+| `"every_day": true` | once a day at `"at"` (goes with `slack_summary`) |
+
+The last three take `"at": "08:00"` (24-hour, in `TIMEZONE`; 08:00 if left out).
+They run once a day at or after that time; if the service starts after it, they
+wait for the next day.
 
 ### If (all must hold, on the task as it is now)
 
@@ -84,6 +103,17 @@ too (otherwise only top-level tasks).
 | `{ "copy_to": "Project", "list": "List" }` | a copy in another project (Automations must be on it) |
 | `{ "message": "text", "to": ["Person", "assignees"] }` | a direct message to each |
 | `{ "post_in_chat": "text", "mention": [...] }` | a message in the project's own chat room |
+| `{ "slack": "#channel", "text": "…" }` | a post in that Slack channel (text optional: each trigger has its own) |
+| `{ "slack_dm": ["assignees", "by"], "text": "…" }` | a Slack message to each; a Compound message if they can't be found in Slack. `by` is skipped when it is the assignee |
+| `{ "slack_team": true }` | a post in each assignee's team channel, from `"teams"` |
+| `{ "slack_summary": "#channel" }` | with `every_day`: one post per workspace of what is due today, overdue, done and cancelled since yesterday |
+
+`"teams"` at the top of `rules.json` maps a person to their team's channel:
+`{ "Temi Okafor": "#apva-comms" }`. `"slack_people"` maps a Compound name to a
+Slack member id when the names differ: `{ "Bidemi Adedire": "U0123ABC" }`.
+Slack text also has `{assignees}`, `{due}` and `{link}`. The same task is never
+posted twice in two minutes to the same place, so "added with someone" and
+"given to someone" don't both post.
 
 In text, `{task}` is the task as a link, and `{title}`, `{project}`, `{list}`
 and `{by}` (who set the rule off) are filled in. In `mention` and `to`,
@@ -127,7 +157,17 @@ A service named `automations`, from this repo, **Root Directory**
 COMPOUND_URL=http://tuff.railway.internal:8080
 COMPOUND_TOKEN=<the Automations agent's token>
 TIMEZONE=Africa/Lagos
+SLACK_BOT_TOKEN=<the Slack app's Bot User OAuth Token, xoxb-…>
+DRY_RUN=1
 ```
+
+The names must be exactly these, in capitals with underscores. More workspaces:
+one agent in each, its token as `COMPOUND_TOKEN_TSO`, `COMPOUND_TOKEN_ZYRA` and
+so on (any name starting `COMPOUND_TOKEN_`). `DRY_RUN=1` logs what it would do
+and does nothing; remove it to switch the rules on. The Slack app needs the bot
+scopes `chat:write`, `chat:write.public`, `channels:read`, `users:read` and
+`im:write`; without `SLACK_BOT_TOKEN`, Slack steps are skipped and the rest runs.
+`node main.mjs --check` prints each workspace's rules and checks Slack.
 
 The token is shown once when the agent is connected (Settings → Agents →
 Connect an agent, name it Automations, reach: MCP). Add Automations to each

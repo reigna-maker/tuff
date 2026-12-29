@@ -42,6 +42,18 @@ export class Api {
   me() {
     return this.call('/api/me')
   }
+  /** The workspace this token works in: its name and the slug its links use. */
+  workspace() {
+    return this.call('/api/workspaces').then((d) => {
+      const all = d.workspaces ?? []
+      return all.find((w) => w.id === d.current) ?? (all.length === 1 ? all[0] : null)
+    })
+  }
+  /** Top-level tasks on some days (from a task's start to its due date), a page at a time. */
+  tasksOnDays(projectId, from, to, cursor) {
+    const q = new URLSearchParams({ from, to, limit: '200', ...(cursor ? { cursor } : {}) })
+    return this.call(`/api/projects/${projectId}/tasks?${q}`)
+  }
   projects() {
     return this.call('/api/projects').then((d) => d.projects ?? [])
   }

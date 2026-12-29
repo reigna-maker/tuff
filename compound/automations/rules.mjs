@@ -17,7 +17,14 @@ export const TRIGGERS = [
   'priority_set',
   'label_added',
   'commented',
+  /* On the clock rather than on something happening: looked at once a day,
+     at "at" (default 08:00 in TIMEZONE). */
+  'due_in',
+  'overdue',
+  'every_day',
 ]
+/* Triggers read from the calendar each morning, not from activity. */
+export const TIMED = ['due_in', 'overdue', 'every_day']
 /* Triggers that fire on a task other than the one the event is about: the
    parent of the subtask that was finished, the tasks a finished task was
    holding up. main.mjs works out which, and asks with these facts. */
@@ -38,7 +45,15 @@ export const ACTIONS = [
   'copy_to',
   'message',
   'post_in_chat',
+  /* Slack (main.mjs, slack.mjs), with the Slack app's own bot token. */
+  'slack',
+  'slack_dm',
+  'slack_team',
+  'slack_summary',
 ]
+/* Actions that need nothing of the task's project but the task: they are
+   kept in an every-project rule whatever lists the project has. */
+const SLACK = ['slack', 'slack_dm', 'slack_team', 'slack_summary']
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low']
 
 const norm = (s) => String(s ?? '').trim().toLowerCase()
@@ -64,17 +79,34 @@ export function compile(config, world) {
   const all = Array.isArray(config?.rules) ? config.rules : []
   all.forEach((raw, i) => {
     const label = `Rule ${i + 1}${raw?.name ? ` "${raw.name}"` : ''}`
-    const say = (msg) => problems.push(`${label}: ${msg}`)
     if (raw?.on === false) return
-    const project = named(world.projects, raw?.project)
-    if (!project) return say(`no project called "${raw?.project}" that Automations is on`)
+    /* "every" (or "*", "all"): each project Automations is on, and a step
+       naming a list a project hasn't is left out there, not the rule. */
+    const every = ['every', '*', 'all'].includes(norm(raw?.project))
+    if (every) {
+      for (const project of world.projects) one(raw, i, project, true, label)
+      return
+    }
+    const names = many(raw?.project)
+    for (const n of names) {
+      const project = named(world.projects, n)
+      if (!project) problems.push(`${label}: no project called "${n}" that Automations is on`)
+      else one(raw, i, project, false, label)
+    }
+  })
+  return { rules, problems }
+
+  function one(raw, i, project, every, label) {
+    const say = (msg) => {
+      if (!every) problems.push(`${label}: ${msg}`)
+    }
 
     const list = (n) => named(project.lists, n)
     const person = (n) => named(project.members, n)
     const tag = (n) => named(project.labels, n)
     let ok = true
     const need = (thing, what, n) => {
-      if (!thing) {
+      if (!thing && !every) {
         say(`no ${what} called "${n}" in ${project.name}`)
         ok = false
       }
@@ -84,17 +116,49 @@ export function compile(config, world) {
     // When: exactly one trigger.
     const when = raw?.when ?? {}
     const keys = Object.keys(when).filter((k) => TRIGGERS.includes(k))
-    if (keys.length !== 1) return say(`"when" needs exactly one of: ${TRIGGERS.join(', ')}`)
+    if (keys.length !== 1) {
+      problems.push(`${label}: "when" needs exactly one of: ${TRIGGERS.join(', ')}`)
+      return
+    }
     const trigger = keys[0]
     let value = when[trigger]
-    if (trigger === 'moved_to') value = many(value).map((n) => need(list(n), 'list', n)?.id)
+    if (trigger === 'moved_to') {
+      value = many(value).map((n) => need(list(n), 'list', n)?.id)
+      if (every) {
+        value = value.filter(Boolean)
+        if (value.length === 0) return // no such list here: nothing to watch
+      }
+    }
+    if (trigger === 'due_in' && !(Number.isInteger(value) && value >= 0 && value <= 60)) {
+      problems.push(`${label}: due_in takes a number of days, 0 to 60`)
+      return
+    }
+    if (trigger === 'overdue' && value !== true) {
+      problems.push(`${label}: overdue takes true`)
+      return
+    }
+    if (trigger === 'every_day' && value !== true) {
+      problems.push(`${label}: every_day takes true; the time is "at"`)
+      return
+    }
+    const at = TIMED.includes(trigger) ? String(raw?.at ?? '08:00') : null
+    if (at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) {
+      problems.push(`${label}: "at" is a time like 08:00`)
+      return
+    }
     if (trigger === 'assigned' && value !== true) value = many(value).map((n) => need(person(n), 'person', n)?.actor_id)
     if (trigger === 'priority_set' && value !== true) {
       value = many(value).map(norm)
-      if (!value.every((p) => PRIORITIES.includes(p))) return say(`priority must be one of ${PRIORITIES.join(', ')}`)
+      if (!value.every((p) => PRIORITIES.includes(p))) {
+        problems.push(`${label}: priority must be one of ${PRIORITIES.join(', ')}`)
+        return
+      }
     }
     if (trigger === 'label_added') value = many(value).map((n) => need(tag(n), 'label', n)?.name)
-    if (RELATED.includes(trigger) && value !== true) return say(`"${trigger}" takes true`)
+    if (RELATED.includes(trigger) && value !== true) {
+      problems.push(`${label}: "${trigger}" takes true`)
+      return
+    }
 
     // If: every condition must hold.
     const cond = {}
@@ -122,7 +186,12 @@ export function compile(config, world) {
         continue
       }
       const v = a[kind]
-      if (kind === 'move_to') steps.push({ kind, list: need(list(v), 'list', v)?.id })
+      if (kind === 'move_to') {
+        /* Several names: the first this project has ("Complete", "Done"). */
+        const names = many(v)
+        const into = names.map((n) => list(n)).find(Boolean) ?? need(null, 'list', names.join('" or "'))
+        if (into || !every) steps.push({ kind, list: into?.id })
+      }
       else if (kind === 'complete' || kind === 'reopen' || kind === 'unassign') steps.push({ kind })
       else if (kind === 'assign' || kind === 'add_assignee') steps.push({ kind, person: need(person(v), 'person', v)?.actor_id })
       else if (kind === 'due_in_days') {
@@ -168,8 +237,24 @@ export function compile(config, world) {
         }
         steps.push({ kind, titles })
       } else if (kind === 'post_in_chat') steps.push({ kind, text: String(v), mention: mentions(a.mention, person, need) })
+      else if (kind === 'slack' || kind === 'slack_summary') {
+        const channel = String(v ?? '').trim().replace(/^#/, '')
+        if (!channel) {
+          problems.push(`${label}: ${kind} names a Slack channel, like "#task-alerts"`)
+          ok = false
+        }
+        if (kind === 'slack_summary' && trigger !== 'every_day') {
+          problems.push(`${label}: slack_summary goes with "every_day"`)
+          ok = false
+        }
+        steps.push({ kind, channel, text: a.text === undefined ? null : String(a.text) })
+      } else if (kind === 'slack_dm') {
+        const to = many(v).map((n) => (['assignees', 'by'].includes(norm(n)) ? norm(n) : need(person(n), 'person', n)?.actor_id))
+        steps.push({ kind, to: to.filter(Boolean), text: String(a.text ?? '') })
+      } else if (kind === 'slack_team') steps.push({ kind, text: String(a.text ?? '') })
     }
     if (steps.length === 0) {
+      if (every) return
       say('"do" needs at least one action')
       ok = false
     }
@@ -181,11 +266,11 @@ export function compile(config, world) {
       subtasks: raw.subtasks === true,
       trigger,
       value,
+      at,
       cond,
       steps,
     })
-  })
-  return { rules, problems }
+  }
 }
 
 /** People to @mention or write to: names, "assignees" for whoever has the
@@ -369,6 +454,8 @@ export function plan(rule, task, { project, people, timeZone, byName, now }) {
         kind: 'chat',
         doc: richText(s.text, { task, project, listName: listName(change.list_id ?? task.list_id), byName, people, mention: s.mention }),
       })
+    else if (s.kind === 'slack' || s.kind === 'slack_dm' || s.kind === 'slack_team')
+      after.push({ kind: s.kind, channel: s.channel ?? null, to: s.to ?? [], text: s.text, listName: listName(change.list_id ?? task.list_id) })
     else if (s.kind === 'message')
       for (const to of whoIs(s.to, task, people))
         after.push({
@@ -380,4 +467,50 @@ export function plan(rule, task, { project, people, timeZone, byName, now }) {
   // Assigning a whole set and adding to it in one go: the set wins.
   if (change.assignee_ids) delete change.assignee_ids_add
   return [...(Object.keys(change).length ? [{ kind: 'change', change }] : []), ...after]
+}
+
+
+/* Slack's own markup: these three are the only ones it needs escaped. */
+const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** A day as people say it: "Fri 2 Jan", in the time zone given. */
+export function sayDay(day, timeZone = 'Africa/Lagos') {
+  if (!day) return 'no due date'
+  const d = new Date(`${String(day).slice(0, 10)}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return String(day)
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(d)
+}
+
+/** What a Slack line says when the rule gives no words of its own. */
+export const SLACK_SAYS = {
+  added: '📌 {task} in *{project}*, for {assignees}, from {by}. Due {due}.',
+  assigned: '📌 {task} in *{project}*: given to {assignees} by {by}. Due {due}.',
+  completed: '✅ {task} in *{project}*: done by {by}.',
+  moved_to: '➡️ {task} in *{project}*: moved to {list} by {by}.',
+  reopened: '↩️ {task} in *{project}*: reopened by {by}.',
+  due_in: '⏰ {task} in *{project}*: due {due}, {assignees}.',
+  overdue: '⚠️ {task} in *{project}*: overdue since {due}, {assignees}.',
+  other: '{task} in *{project}*: {by}.',
+}
+
+/**
+ * A Slack line for a task: {task} as a link with its handle and title,
+ * {title}, {project}, {list}, {by}, {assignees} (their names, or "nobody
+ * yet"), {due} and {link} filled in, and everything the task's people wrote
+ * escaped so a title can't make Slack markup of its own.
+ */
+export function slackText(template, { task, project, listName, byName, people, link, timeZone }) {
+  const names = (task.assignee_ids ?? []).map((id) => people.find((p) => p.actor_id === id)?.name).filter(Boolean)
+  const handle = `${project.key ?? project.name}-${task.number}`
+  const fill = {
+    '{task}': link ? `<${link}|${esc(handle)} ${esc(task.title)}>` : `${esc(handle)} ${esc(task.title)}`,
+    '{title}': esc(task.title),
+    '{project}': esc(project.name),
+    '{list}': esc(listName ?? ''),
+    '{by}': esc(byName ?? 'someone'),
+    '{assignees}': names.length ? esc(names.join(', ')) : 'nobody yet',
+    '{due}': esc(sayDay(task.due_on, timeZone)),
+    '{link}': link ?? '',
+  }
+  return String(template).replace(/\{task\}|\{title\}|\{project\}|\{list\}|\{by\}|\{assignees\}|\{due\}|\{link\}/g, (k) => fill[k])
 }

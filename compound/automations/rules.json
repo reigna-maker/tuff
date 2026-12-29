@@ -1,25 +1,61 @@
 {
+  "teams": {},
+  "slack_people": {},
   "rules": [
     {
-      "name": "Move to complete section, Alert team",
-      "on": false,
-      "project": "(the project this runs in: set once it is in Compound)",
+      "name": "Finished: move to Complete and post the update",
+      "project": "every",
       "when": { "completed": true },
       "do": [
-        { "move_to": "Complete" },
-        { "post_in_chat": "{task} is complete. Done by {by}." }
+        { "move_to": ["Complete", "Completed", "Done"] },
+        { "slack": "#task-alert-updates-and-reports" }
       ]
     },
     {
-      "name": "Alert Bidemi, add to comms, send a DM",
-      "on": false,
-      "project": "(the project this runs in: set once it is in Compound)",
+      "name": "New task with someone on it: announce it and tell them",
+      "project": "every",
+      "when": { "added": true },
+      "if": { "assignee": "anyone" },
+      "do": [
+        { "slack": "#task-alerts-assigning" },
+        { "slack_dm": ["assignees"], "text": "📌 You have a new task: {task} in *{project}*, from {by}. Due {due}." },
+        { "slack_dm": ["by"], "text": "👍 {task} in *{project}* is now with {assignees}." },
+        { "slack_team": true }
+      ]
+    },
+    {
+      "name": "Task given to someone: announce it and tell them",
+      "project": "every",
       "when": { "assigned": true },
       "do": [
-        { "comment": "{task} was just assigned.", "mention": ["Bidemi Adedire"] },
-        { "copy_to": "Comms" },
-        { "message": "You have a new task: {task} in {project}.", "to": ["assignees"] }
+        { "slack": "#task-alerts-assigning" },
+        { "slack_dm": ["assignees"], "text": "📌 You have a new task: {task} in *{project}*, from {by}. Due {due}." },
+        { "slack_dm": ["by"], "text": "👍 {task} in *{project}* is now with {assignees}." },
+        { "slack_team": true }
       ]
+    },
+    {
+      "name": "Cancelled: post the update",
+      "project": "every",
+      "when": { "moved_to": ["Canceled", "Cancelled"] },
+      "do": [{ "slack": "#task-alert-updates-and-reports" }]
+    },
+    {
+      "name": "Due tomorrow: post it and remind them",
+      "project": "every",
+      "when": { "due_in": 1 },
+      "at": "08:00",
+      "do": [
+        { "slack": "#task-alert-updates-and-reports" },
+        { "slack_dm": ["assignees"], "text": "⏰ Reminder: {task} in *{project}* is due tomorrow, {due}." }
+      ]
+    },
+    {
+      "name": "Morning summary",
+      "project": "every",
+      "when": { "every_day": true },
+      "at": "08:00",
+      "do": [{ "slack_summary": "#task-alert-updates-and-reports" }]
     }
   ]
 }

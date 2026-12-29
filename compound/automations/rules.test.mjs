@@ -259,3 +259,117 @@ test('subtasks, the project chat, everyone and assignees', () => {
   assert.equal(triggered(rules[1], { completed: true }, task()), false)
   assert.equal(triggered(rules[2], { unblocked: true }, task()), true)
 })
+
+/* December 2026: rules for every project, Slack, and the morning. */
+import { slackText, sayDay, SLACK_SAYS, TIMED } from './rules.mjs'
+
+test('a rule for "every" project runs in each, keeping what each project has', () => {
+  const { rules, problems } = compile(
+    {
+      rules: [
+        {
+          name: 'Finished',
+          project: 'every',
+          when: { completed: true },
+          do: [{ move_to: ['Complete', 'Done'] }, { slack: '#updates' }],
+        },
+        { name: 'Cancelled', project: 'every', when: { moved_to: ['Canceled', 'Cancelled'] }, do: [{ slack: '#updates' }] },
+      ],
+    },
+    world,
+  )
+  assert.deepEqual(problems, [])
+  const finished = rules.filter((r) => r.name === 'Finished')
+  assert.equal(finished.length, 2)
+  // Awards has a Complete list: moved there, then the Slack line.
+  assert.deepEqual(finished.find((r) => r.project === 'proj-awards').steps.map((s) => s.kind), ['move_to', 'slack'])
+  // Comms has none: only the Slack line, and no problem said.
+  assert.deepEqual(finished.find((r) => r.project === 'proj-comms').steps.map((s) => s.kind), ['slack'])
+  // Neither project has a Canceled list: nothing to watch, and nothing said.
+  assert.equal(rules.filter((r) => r.name === 'Cancelled').length, 0)
+})
+
+test('a named project that does not exist is still said, and a list in a named project still has to', () => {
+  const { problems } = compile(
+    { rules: [{ project: ['Nope', 'Comms'], when: { completed: true }, do: [{ move_to: 'Complete' }] }] },
+    world,
+  )
+  assert.equal(problems.length, 2)
+  assert.match(problems[0], /no project called "Nope"/)
+  assert.match(problems[1], /no list called "Complete" in Comms/)
+})
+
+test('the morning triggers take their hour, and slack_summary only goes with every_day', () => {
+  const ok = compile(
+    {
+      rules: [
+        { project: 'every', when: { due_in: 1 }, do: [{ slack: '#updates' }] },
+        { project: 'every', when: { every_day: true }, at: '07:30', do: [{ slack_summary: '#updates' }] },
+      ],
+    },
+    world,
+  )
+  assert.deepEqual(ok.problems, [])
+  assert.ok(ok.rules.every((r) => TIMED.includes(r.trigger)))
+  assert.equal(ok.rules.find((r) => r.trigger === 'due_in').at, '08:00')
+  assert.equal(ok.rules.find((r) => r.trigger === 'every_day').at, '07:30')
+  const bad = compile(
+    {
+      rules: [
+        { project: 'every', when: { due_in: 'tomorrow' }, do: [{ slack: '#x' }] },
+        { project: 'every', when: { completed: true }, do: [{ slack_summary: '#x' }] },
+        { project: 'every', when: { every_day: true }, at: '8am', do: [{ slack_summary: '#x' }] },
+        { project: 'every', when: { completed: true }, do: [{ slack: '' }] },
+      ],
+    },
+    world,
+  )
+  // Mistakes in the rule itself are said even for every project (once a project).
+  assert.ok(bad.problems.some((p) => /due_in takes a number of days/.test(p)))
+  assert.ok(bad.problems.some((p) => /slack_summary goes with "every_day"/.test(p)))
+  assert.ok(bad.problems.some((p) => /"at" is a time like 08:00/.test(p)))
+  assert.ok(bad.problems.some((p) => /names a Slack channel/.test(p)))
+  assert.equal(bad.rules.length, 0)
+})
+
+test('a rule given to someone plans its Slack lines and messages after the task changes', () => {
+  const { rules } = compile(
+    {
+      rules: [
+        {
+          project: 'APVA Awards 2027',
+          when: { assigned: true },
+          do: [
+            { move_to: 'In Review' },
+            { slack: '#task-alerts-assigning' },
+            { slack_dm: ['assignees', 'by'], text: 'You have {task}' },
+            { slack_team: true },
+          ],
+        },
+      ],
+    },
+    world,
+  )
+  const ops = plan(rules[0], task(), { project: awards, people: awards.members, timeZone: 'Africa/Lagos', byName: 'Bidemi Adedire' })
+  assert.deepEqual(ops.map((o) => o.kind), ['change', 'slack', 'slack_dm', 'slack_team'])
+  assert.equal(ops[1].channel, 'task-alerts-assigning')
+  assert.equal(ops[1].listName, 'In Review') // where it will be, not where it was
+  assert.deepEqual(ops[2].to, ['assignees', 'by'])
+})
+
+test('a Slack line names the task as a link, its people, its due day, and lets no title write Slack markup', () => {
+  const t = task({ title: 'Draft <deck> & notes', number: 7, assignee_ids: [TEMI], due_on: '2027-01-02' })
+  const text = slackText(SLACK_SAYS.assigned, {
+    task: t,
+    project: awards,
+    byName: 'Bidemi Adedire',
+    people: awards.members,
+    link: 'https://compound.adedire.net/ws/apva-awards-2027/tasks/7',
+  })
+  assert.equal(
+    text,
+    '📌 <https://compound.adedire.net/ws/apva-awards-2027/tasks/7|AWD-7 Draft &lt;deck&gt; &amp; notes> in *APVA Awards 2027*: given to Temi Okafor by Bidemi Adedire. Due Sat 2 Jan.',
+  )
+  assert.equal(slackText('{assignees} / {due}', { task: task({ assignee_ids: [], due_on: null }), project: awards, people: [] }), 'nobody yet / no due date')
+  assert.equal(sayDay('2027-01-02'), 'Sat 2 Jan')
+})
